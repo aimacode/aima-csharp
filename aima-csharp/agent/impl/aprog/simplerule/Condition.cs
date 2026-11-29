@@ -12,7 +12,7 @@ namespace aima.core.agent.impl.aprog.simplerule
 
         public override bool Equals(Object o)
         {
-            if(o == null || !(o is Condition))
+            if (o == null || !(o is Condition))
             {
                 return base.Equals(o);
             }

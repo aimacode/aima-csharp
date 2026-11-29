@@ -19,7 +19,7 @@ namespace aima.core.search.framework
         }
 
         // END-Action
-        private CutOffIndicatorAction(): base("CutOff")
+        private CutOffIndicatorAction() : base("CutOff")
         {
 
         }

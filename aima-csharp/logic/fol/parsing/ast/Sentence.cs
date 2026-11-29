@@ -6,6 +6,6 @@ namespace aima.core.logic.fol.parsing.ast
      */
     public interface Sentence : FOLNode
     {
-	Sentence copySentence();
+        Sentence copySentence();
     }
 }

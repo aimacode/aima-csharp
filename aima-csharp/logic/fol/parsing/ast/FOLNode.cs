@@ -8,14 +8,14 @@ namespace aima.core.logic.fol.parsing.ast
      */
     public interface FOLNode : ParseTreeNode
     {
-	String getSymbolicName();
+        String getSymbolicName();
 
-	bool isCompound();
+        bool isCompound();
 
-	List<FOLNode> getArgs();
+        List<FOLNode> getArgs();
 
-	Object accept(FOLVisitor v, Object arg);
+        Object accept(FOLVisitor v, Object arg);
 
-	FOLNode copy();
+        FOLNode copy();
     }
 }

@@ -8,6 +8,6 @@ namespace aima.core.logic.fol.inference.otter
      */
     public interface ClauseSimplifier
     {
-	Clause simplify(Clause c);
+        Clause simplify(Clause c);
     }
 }

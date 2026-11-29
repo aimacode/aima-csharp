@@ -17,7 +17,7 @@ namespace aima.core.search.local
     {
         private List<A> representation = new List<A>();
         private int descendants; // for debugging
-        
+
         /**
 	 * Construct an individual using the provided representation.
 	 * 
@@ -63,8 +63,8 @@ namespace aima.core.search.local
         }
 
         public override string ToString()
-        {            
-            return representation.ToString() + descendants;            
+        {
+            return representation.ToString() + descendants;
         }
     }
 }

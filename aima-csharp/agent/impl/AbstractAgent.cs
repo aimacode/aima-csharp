@@ -30,7 +30,7 @@ namespace aima.core.agent.impl
         //START-Agent
         public virtual Action execute(Percept p)
         {
-            if(null != program)
+            if (null != program)
             {
                 return program.execute(p);
             }

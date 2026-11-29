@@ -52,7 +52,7 @@ namespace aima.core.search.framework
 	 * Constructs a simple problem solving agent which will formulate goals
     	 * indefinitely.
     	 */
-         public SimpleProblemSolvingAgent()
+        public SimpleProblemSolvingAgent()
         {
             formulateGoalsIndefinitely = true;
         }
@@ -64,7 +64,7 @@ namespace aima.core.search.framework
     	 * @param maxGoalsToFormulate
     	 *            the maximum number of goals this agent is to formulate.
 	 */
-         public SimpleProblemSolvingAgent(int maxGoalsToFormulate)
+        public SimpleProblemSolvingAgent(int maxGoalsToFormulate)
         {
             formulateGoalsIndefinitely = false;
             this.maxGoalsToFormulate = maxGoalsToFormulate;
@@ -121,7 +121,7 @@ namespace aima.core.search.framework
         }
 
         // PROTECTED METHODS
-        
+
         protected abstract State updateState(Percept p);
 
         protected abstract System.Object formulateGoal();

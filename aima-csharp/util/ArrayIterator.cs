@@ -48,7 +48,7 @@ namespace aima.core.util
         {
             throw new NotSupportedException();
         }
-               
+
         public bool MoveNext()
         {
             counter++;

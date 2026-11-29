@@ -62,7 +62,7 @@ namespace aima.core.agent.impl
         {
             Debug.Assert(keys.Length == values.Length);
 
-            for(int i = 0; i < keys.Length; i++)
+            for (int i = 0; i < keys.Length; i++)
             {
                 setAttribute(keys[i], values[i]);
             }

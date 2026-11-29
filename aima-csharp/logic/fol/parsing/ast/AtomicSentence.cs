@@ -6,8 +6,8 @@ namespace aima.core.logic.fol.parsing.ast
      */
     public interface AtomicSentence : Sentence
     {
-	new List<Term> getArgs();
+        new List<Term> getArgs();
 
-	new AtomicSentence copy();
+        new AtomicSentence copy();
     }
 }

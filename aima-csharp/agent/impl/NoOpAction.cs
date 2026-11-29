@@ -13,7 +13,7 @@ namespace aima.core.agent.impl
         //END-Action
         private NoOpAction() : base("NoOp")
         {
-            
+
         }
     }
 }

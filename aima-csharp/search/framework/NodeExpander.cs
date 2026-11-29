@@ -25,7 +25,7 @@ namespace aima.core.search.framework
 	 * parent node state to the specified state, creates a new node for the
 	 * specified state, adds it as child of the provided parent, and returns it.
 	 */
-         public Node createNode(System.Object state, Node parent, agent.Action action, double stepCost)
+        public Node createNode(System.Object state, Node parent, agent.Action action, double stepCost)
         {
             return new Node(state, parent, action, parent.PathCost + stepCost);
         }

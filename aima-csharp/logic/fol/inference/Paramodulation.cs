@@ -24,192 +24,192 @@ namespace aima.core.logic.fol.inference
      */
     public class Paramodulation : AbstractModulation
     {
-	private static StandardizeApartIndexical _saIndexical = StandardizeApartIndexicalFactory
-		.newStandardizeApartIndexical('p');
-	private static List<Literal> _emptyLiteralList = new List<Literal>();
-	
-	private StandardizeApart sApart = new StandardizeApart();
+        private static StandardizeApartIndexical _saIndexical = StandardizeApartIndexicalFactory
+            .newStandardizeApartIndexical('p');
+        private static List<Literal> _emptyLiteralList = new List<Literal>();
 
-	public Paramodulation()
-	{
+        private StandardizeApart sApart = new StandardizeApart();
 
-	}
+        public Paramodulation()
+        {
 
-	public List<Clause> apply(Clause c1, Clause c2)
-	{
-	    return apply(c1, c2, false);
-	}
+        }
 
-	public List<Clause> apply(Clause c1, Clause c2, bool standardizeApart)
-	{
-	    List<Clause> paraExpressions = new List<Clause>();
+        public List<Clause> apply(Clause c1, Clause c2)
+        {
+            return apply(c1, c2, false);
+        }
 
-	    for (int i = 0; i < 2; i++)
-	    {
-		Clause topClause, equalityClause;
-		if (i == 0)
-		{
-		    topClause = c1;
-		    equalityClause = c2;
-		}
-		else
-		{
-		    topClause = c2;
-		    equalityClause = c1;
-		}
+        public List<Clause> apply(Clause c1, Clause c2, bool standardizeApart)
+        {
+            List<Clause> paraExpressions = new List<Clause>();
 
-		foreach (Literal possEqLit in equalityClause.getLiterals())
-		{
-		    // Must be a positive term equality to be used
-		    // for paramodulation.
-		    if (possEqLit.isPositiveLiteral()
-			    && possEqLit.getAtomicSentence() is TermEquality)
-		    {
-			TermEquality assertion = (TermEquality)possEqLit
-				.getAtomicSentence();
+            for (int i = 0; i < 2; i++)
+            {
+                Clause topClause, equalityClause;
+                if (i == 0)
+                {
+                    topClause = c1;
+                    equalityClause = c2;
+                }
+                else
+                {
+                    topClause = c2;
+                    equalityClause = c1;
+                }
 
-			// Test matching for both sides of the equality
-			for (int x = 0; x < 2; x++)
-			{
-			    Term toMatch, toReplaceWith;
-			    if (x == 0)
-			    {
-				toMatch = assertion.getTerm1();
-				toReplaceWith = assertion.getTerm2();
-			    }
-			    else
-			    {
-				toMatch = assertion.getTerm2();
-				toReplaceWith = assertion.getTerm1();
-			    }
+                foreach (Literal possEqLit in equalityClause.getLiterals())
+                {
+                    // Must be a positive term equality to be used
+                    // for paramodulation.
+                    if (possEqLit.isPositiveLiteral()
+                        && possEqLit.getAtomicSentence() is TermEquality)
+                    {
+                        TermEquality assertion = (TermEquality)possEqLit
+                            .getAtomicSentence();
 
-			    foreach (Literal l1 in topClause.getLiterals())
-			    {
-				IdentifyCandidateMatchingTerm icm = getMatchingSubstitution(
-					toMatch, l1.getAtomicSentence());
+                        // Test matching for both sides of the equality
+                        for (int x = 0; x < 2; x++)
+                        {
+                            Term toMatch, toReplaceWith;
+                            if (x == 0)
+                            {
+                                toMatch = assertion.getTerm1();
+                                toReplaceWith = assertion.getTerm2();
+                            }
+                            else
+                            {
+                                toMatch = assertion.getTerm2();
+                                toReplaceWith = assertion.getTerm1();
+                            }
 
-				if (null != icm)
-				{
-				    Term replaceWith = substVisitor.subst(icm
-					    .getMatchingSubstitution(),
-					    toReplaceWith);
+                            foreach (Literal l1 in topClause.getLiterals())
+                            {
+                                IdentifyCandidateMatchingTerm icm = getMatchingSubstitution(
+                                    toMatch, l1.getAtomicSentence());
 
-				    // Want to ignore reflexivity axiom situation,
-				    // i.e. x = x
-				    if (icm.getMatchingTerm().Equals(replaceWith))
-				    {
-					continue;
-				    }
+                                if (null != icm)
+                                {
+                                    Term replaceWith = substVisitor.subst(icm
+                                        .getMatchingSubstitution(),
+                                        toReplaceWith);
 
-				    ReplaceMatchingTerm rmt = new ReplaceMatchingTerm();
+                                    // Want to ignore reflexivity axiom situation,
+                                    // i.e. x = x
+                                    if (icm.getMatchingTerm().Equals(replaceWith))
+                                    {
+                                        continue;
+                                    }
 
-				    AtomicSentence altExpression = rmt.replace(l1
-					    .getAtomicSentence(), icm
-					    .getMatchingTerm(), replaceWith);
+                                    ReplaceMatchingTerm rmt = new ReplaceMatchingTerm();
 
-				    // I have an alternative, create a new clause
-				    // with the alternative and the substitution
-				    // applied to all the literals before returning
-				    List<Literal> newLits = new List<Literal>();
-				    foreach (Literal l2 in topClause.getLiterals())
-				    {
-					if (l1.Equals(l2))
-					{
-					    newLits
-						    .Add(l1
-							    .newInstance((AtomicSentence)substVisitor
-								    .subst(
-									    icm
-										    .getMatchingSubstitution(),
-									    altExpression)));
-					}
-					else
-					{
-					    newLits
-						    .Add(substVisitor
-							    .subst(
-								    icm
-									    .getMatchingSubstitution(),
-								    l2));
-					}
-				    }
-				    // Assign the equality clause literals,
-				    // excluding
-				    // the term equality used.
-				    foreach (Literal l2 in equalityClause.getLiterals())
-				    {
-					if (possEqLit.Equals(l2))
-					{
-					    continue;
-					}
-					newLits.Add(substVisitor.subst(icm
-						.getMatchingSubstitution(), l2));
-				    }
+                                    AtomicSentence altExpression = rmt.replace(l1
+                                        .getAtomicSentence(), icm
+                                        .getMatchingTerm(), replaceWith);
 
-				    // Only apply paramodulation at most once
-				    // for each term equality.
-				    Clause nc = null;
-				    if (standardizeApart)
-				    {
-					sApart.standardizeApart(newLits,
-						_emptyLiteralList, _saIndexical);
-					nc = new Clause(newLits);
+                                    // I have an alternative, create a new clause
+                                    // with the alternative and the substitution
+                                    // applied to all the literals before returning
+                                    List<Literal> newLits = new List<Literal>();
+                                    foreach (Literal l2 in topClause.getLiterals())
+                                    {
+                                        if (l1.Equals(l2))
+                                        {
+                                            newLits
+                                                .Add(l1
+                                                    .newInstance((AtomicSentence)substVisitor
+                                                        .subst(
+                                                            icm
+                                                                .getMatchingSubstitution(),
+                                                            altExpression)));
+                                        }
+                                        else
+                                        {
+                                            newLits
+                                                .Add(substVisitor
+                                                    .subst(
+                                                        icm
+                                                            .getMatchingSubstitution(),
+                                                        l2));
+                                        }
+                                    }
+                                    // Assign the equality clause literals,
+                                    // excluding
+                                    // the term equality used.
+                                    foreach (Literal l2 in equalityClause.getLiterals())
+                                    {
+                                        if (possEqLit.Equals(l2))
+                                        {
+                                            continue;
+                                        }
+                                        newLits.Add(substVisitor.subst(icm
+                                            .getMatchingSubstitution(), l2));
+                                    }
 
-				    }
-				    else
-				    {
-					nc = new Clause(newLits);
-				    }
-				    nc
-					    .setProofStep(new ProofStepClauseParamodulation(
-						    nc, topClause, equalityClause,
-						    assertion));
-				    if (c1.isImmutable())
-				    {
-					nc.setImmutable();
-				    }
-				    if (!c1.isStandardizedApartCheckRequired())
-				    {
-					c1.setStandardizedApartCheckNotRequired();
-				    }
-				    paraExpressions.Add(nc);
-				    break;
-				}
-			    }
-			}
-		    }
-		}
-	    }
-	    return paraExpressions;
-	}
-	
-	// PROTECTED METHODS
-	
-	public override bool isValidMatch(Term toMatch,
-		List<Variable> toMatchVariables, Term possibleMatch,
-		Dictionary<Variable, Term> substitution)
-	{
+                                    // Only apply paramodulation at most once
+                                    // for each term equality.
+                                    Clause nc = null;
+                                    if (standardizeApart)
+                                    {
+                                        sApart.standardizeApart(newLits,
+                                            _emptyLiteralList, _saIndexical);
+                                        nc = new Clause(newLits);
 
-	    if (possibleMatch != null && substitution != null)
-	    {
-		// Note:
-		// [Brand 1975] showed that paramodulation into
-		// variables is unnecessary.
-		if (!(possibleMatch is Variable))
-		{
-		    // TODO: Find out whether the following statement from:
-		    // http://www.cs.miami.edu/~geoff/Courses/CSC648-07F/Content/
-		    // Paramodulation.shtml
-		    // is actually the case, as it was not positive but
-		    // intuitively makes sense:
-		    // "Similarly, depending on how paramodulation is used, it is
-		    // often unnecessary to paramodulate from variables."
-		    // if (!(toMatch is Variable)) {
-		    return true;
-		    // }
-		}
-	    }
-	    return false;
-	}
+                                    }
+                                    else
+                                    {
+                                        nc = new Clause(newLits);
+                                    }
+                                    nc
+                                        .setProofStep(new ProofStepClauseParamodulation(
+                                            nc, topClause, equalityClause,
+                                            assertion));
+                                    if (c1.isImmutable())
+                                    {
+                                        nc.setImmutable();
+                                    }
+                                    if (!c1.isStandardizedApartCheckRequired())
+                                    {
+                                        c1.setStandardizedApartCheckNotRequired();
+                                    }
+                                    paraExpressions.Add(nc);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return paraExpressions;
+        }
+
+        // PROTECTED METHODS
+
+        public override bool isValidMatch(Term toMatch,
+            List<Variable> toMatchVariables, Term possibleMatch,
+            Dictionary<Variable, Term> substitution)
+        {
+
+            if (possibleMatch != null && substitution != null)
+            {
+                // Note:
+                // [Brand 1975] showed that paramodulation into
+                // variables is unnecessary.
+                if (!(possibleMatch is Variable))
+                {
+                    // TODO: Find out whether the following statement from:
+                    // http://www.cs.miami.edu/~geoff/Courses/CSC648-07F/Content/
+                    // Paramodulation.shtml
+                    // is actually the case, as it was not positive but
+                    // intuitively makes sense:
+                    // "Similarly, depending on how paramodulation is used, it is
+                    // often unnecessary to paramodulate from variables."
+                    // if (!(toMatch is Variable)) {
+                    return true;
+                    // }
+                }
+            }
+            return false;
+        }
     }
 }

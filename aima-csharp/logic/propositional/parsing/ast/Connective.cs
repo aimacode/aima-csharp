@@ -61,7 +61,7 @@ namespace aima.core.logic.propositional.parsing.ast
         {
             return precedence;
         }
-        
+
         public override string ToString()
         {
             return getSymbol();
@@ -167,7 +167,7 @@ namespace aima.core.logic.propositional.parsing.ast
         // PRIVATE
         //
         private static readonly HashSet<char> _connectiveLeadingChars = Util.createSet('~', '&', '|', '=', '<');
-        private static readonly HashSet<char> _connectiveChars        = Util.createSet('~', '&', '|', '=', '<', '>');
+        private static readonly HashSet<char> _connectiveChars = Util.createSet('~', '&', '|', '=', '<', '>');
 
         private readonly int precedence;
         private readonly String symbol;

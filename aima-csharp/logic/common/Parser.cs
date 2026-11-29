@@ -14,150 +14,150 @@ namespace aima.core.logic.common
      */
     public abstract class Parser<S>
     {
-	protected int lookAheadBufferSize = 1;
-	
-	private Token[] lookAheadBuffer = null;
+        protected int lookAheadBufferSize = 1;
 
-	/**
-	 * 
-	 * @return an instance of the Lexer to be used by a concrete implementation
-	 *         of this class.
-	 */
-	public abstract Lexer getLexer();
+        private Token[] lookAheadBuffer = null;
 
-	/**
-	 * Parse the input concrete syntax into an abstract syntax tree.
-	 * 
-	 * @param input
-	 *            a string representation of the concrete syntax to be parsed.
-	 * @return the root node of an abstract syntax tree representation of the
-	 *         the concrete input syntax that was parsed.
-	 */
-	public S parse(String input)
-	{
-	    return parse(new StringReader(input));
-	}
+        /**
+         * 
+         * @return an instance of the Lexer to be used by a concrete implementation
+         *         of this class.
+         */
+        public abstract Lexer getLexer();
 
-	/**
-	 * Parse the input concrete syntax into an abstract syntax tree.
-	 * 
-	 * @param inputReader
-	 *            a Reader of the concrete syntax to be parsed.
-	 * @return the root node of an abstract syntax tree representation of the
-	 *         the concrete input syntax that was parsed.
-	 */
-	public S parse(StringReader inputReader)
-	{
-	    S result;
+        /**
+         * Parse the input concrete syntax into an abstract syntax tree.
+         * 
+         * @param input
+         *            a string representation of the concrete syntax to be parsed.
+         * @return the root node of an abstract syntax tree representation of the
+         *         the concrete input syntax that was parsed.
+         */
+        public S parse(String input)
+        {
+            return parse(new StringReader(input));
+        }
 
-	    try
-	    {
-		getLexer().setInput(inputReader);
-		initializeLookAheadBuffer();
+        /**
+         * Parse the input concrete syntax into an abstract syntax tree.
+         * 
+         * @param inputReader
+         *            a Reader of the concrete syntax to be parsed.
+         * @return the root node of an abstract syntax tree representation of the
+         *         the concrete input syntax that was parsed.
+         */
+        public S parse(StringReader inputReader)
+        {
+            S result;
 
-		result = parse();
-	    }
-	    catch (LexerException le)
-	    {
-		throw new ParserException("Lexer Exception thrown during parsing at position " + le.getCurrentPositionInInputExceptionThrown(), le);
-	    }
-	    return default(S);
-	}
+            try
+            {
+                getLexer().setInput(inputReader);
+                initializeLookAheadBuffer();
 
-	// PROTECTED
-	
-	/**
-	 * To be implemented by concrete implementations of this class.
-	 * 
-	 * @return the root node of an abstract syntax tree representation of the
-	 *         the concrete input syntax that was parsed.
-	 */
-	protected abstract S parse();
+                result = parse();
+            }
+            catch (LexerException le)
+            {
+                throw new ParserException("Lexer Exception thrown during parsing at position " + le.getCurrentPositionInInputExceptionThrown(), le);
+            }
+            return default(S);
+        }
 
-	/**
-	 * @return the token at the specified position in the lookahead buffer.
-	 */
-	protected Token lookAhead(int i)
-	{
-	    return lookAheadBuffer[i - 1];
-	}
+        // PROTECTED
 
-	/**
-	 * Consume 1 token from the input.
-	 */
-	protected void consume()
-	{
-	    loadNextTokenFromInput();
-	}
+        /**
+         * To be implemented by concrete implementations of this class.
+         * 
+         * @return the root node of an abstract syntax tree representation of the
+         *         the concrete input syntax that was parsed.
+         */
+        protected abstract S parse();
 
-	/**
-	 * Consume the given match symbol if it matches the current input token. If
-	 * it does not match throws a ParserException detailing the match error.
-	 * 
-	 * @param toMatchSymbol
-	 *            the symbol to match before consuming it.
-	 */
-	protected void match(String toMatchSymbol)
-	{
-	    if (lookAhead(1).getText().Equals(toMatchSymbol))
-	    {
-		consume();
-	    }
-	    else
-	    {
-		throw new ParserException(
-				"Parser: Syntax error detected at match. Expected "
-						+ toMatchSymbol + " but got "
-						+ lookAhead(1).getText(), lookAhead(1));
-	    }
+        /**
+         * @return the token at the specified position in the lookahead buffer.
+         */
+        protected Token lookAhead(int i)
+        {
+            return lookAheadBuffer[i - 1];
+        }
 
-	}
-		
-	// PRIVATE
-	
-	private void initializeLookAheadBuffer()
-	{
-	    lookAheadBuffer = new Token[lookAheadBufferSize];
-	    for (int i = 0; i < lookAheadBufferSize; i++)
-	    {
-		// Now fill the buffer (if possible) from the input.
-		lookAheadBuffer[i] = getLexer().nextToken();
-		if (isEndOfInput(lookAheadBuffer[i]))
-		{
-		    // The input is smaller than the buffer size
-		    break;
-		}
-	    }
-	}
+        /**
+         * Consume 1 token from the input.
+         */
+        protected void consume()
+        {
+            loadNextTokenFromInput();
+        }
 
-	/*
-	 * Loads the next token into the lookahead buffer if the end of the stream
-	 * has not already been reached.
-	 */
-	private void loadNextTokenFromInput()
-	{
-	    bool eoiEncountered = false;
-	    for (int i = 0; i < lookAheadBufferSize - 1; i++)
-	    {
-		lookAheadBuffer[i] = lookAheadBuffer[i + 1];
-		if (isEndOfInput(lookAheadBuffer[i]))
-		{
-		    eoiEncountered = true;
-		    break;
-		}
-	    }
-	    if (!eoiEncountered)
-	    {
-		lookAheadBuffer[lookAheadBufferSize - 1] = getLexer().nextToken();
-	    }
-	}
+        /**
+         * Consume the given match symbol if it matches the current input token. If
+         * it does not match throws a ParserException detailing the match error.
+         * 
+         * @param toMatchSymbol
+         *            the symbol to match before consuming it.
+         */
+        protected void match(String toMatchSymbol)
+        {
+            if (lookAhead(1).getText().Equals(toMatchSymbol))
+            {
+                consume();
+            }
+            else
+            {
+                throw new ParserException(
+                        "Parser: Syntax error detected at match. Expected "
+                                + toMatchSymbol + " but got "
+                                + lookAhead(1).getText(), lookAhead(1));
+            }
 
-	/*
-	 * Returns true if the end of the stream has been reached.
-	 */
-	private bool isEndOfInput(Token t)
-	{
-	    return (t == null || EqualityComparer<Token>.Equals(t.getType(), LogicTokenTypes.EOI));
-	}
+        }
+
+        // PRIVATE
+
+        private void initializeLookAheadBuffer()
+        {
+            lookAheadBuffer = new Token[lookAheadBufferSize];
+            for (int i = 0; i < lookAheadBufferSize; i++)
+            {
+                // Now fill the buffer (if possible) from the input.
+                lookAheadBuffer[i] = getLexer().nextToken();
+                if (isEndOfInput(lookAheadBuffer[i]))
+                {
+                    // The input is smaller than the buffer size
+                    break;
+                }
+            }
+        }
+
+        /*
+         * Loads the next token into the lookahead buffer if the end of the stream
+         * has not already been reached.
+         */
+        private void loadNextTokenFromInput()
+        {
+            bool eoiEncountered = false;
+            for (int i = 0; i < lookAheadBufferSize - 1; i++)
+            {
+                lookAheadBuffer[i] = lookAheadBuffer[i + 1];
+                if (isEndOfInput(lookAheadBuffer[i]))
+                {
+                    eoiEncountered = true;
+                    break;
+                }
+            }
+            if (!eoiEncountered)
+            {
+                lookAheadBuffer[lookAheadBufferSize - 1] = getLexer().nextToken();
+            }
+        }
+
+        /*
+         * Returns true if the end of the stream has been reached.
+         */
+        private bool isEndOfInput(Token t)
+        {
+            return (t == null || EqualityComparer<Token>.Equals(t.getType(), LogicTokenTypes.EOI));
+        }
     }
 }

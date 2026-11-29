@@ -55,7 +55,7 @@ namespace aima.core.agent.impl.aprog
 	 * @param state
 	 *            the agent's current conception of the world state.
 	 */
-         public void setState(DynamicState dstate)
+        public void setState(DynamicState dstate)
         {
             state = dstate;
         }
@@ -68,7 +68,7 @@ namespace aima.core.agent.impl.aprog
 	 *            a description of how the next state depends on the current
 	 *            state and action.
 	 */
-         public void setModel(Model mod)
+        public void setModel(Model mod)
         {
             model = mod;
         }

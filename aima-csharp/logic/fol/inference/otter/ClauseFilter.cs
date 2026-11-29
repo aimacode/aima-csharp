@@ -8,6 +8,6 @@ namespace aima.core.logic.fol.inference.otter
      */
     public interface ClauseFilter
     {
-	HashSet<Clause> filter(HashSet<Clause> clauses);
+        HashSet<Clause> filter(HashSet<Clause> clauses);
     }
 }

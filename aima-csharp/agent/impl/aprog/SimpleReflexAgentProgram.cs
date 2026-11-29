@@ -35,7 +35,7 @@ namespace aima.core.agent.impl.aprog
 	 * @param ruleSet
 	 *            a set of condition-action rules
 	 */
-         public SimpleReflexAgentProgram(HashSet<Rule> ruleSet)
+        public SimpleReflexAgentProgram(HashSet<Rule> ruleSet)
         {
             rules = ruleSet;
         }

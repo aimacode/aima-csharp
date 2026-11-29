@@ -18,7 +18,7 @@
         // Lazy initialize these values.
         private int cachedHashCode = -1;
         private String cachedConcreteSyntax = null;
-    
+
         /**
 	    * Constructor.
 	    * 
@@ -31,7 +31,7 @@
         {
             // Assertion checks
             assertLegalArguments(connective, sentences);
-    
+
             this.connective = connective;
             simplerSentences = new Sentence[sentences.Length];
             for (int i = 0; i < sentences.Length; i++)
@@ -39,7 +39,7 @@
                 simplerSentences[i] = sentences[i];
             }
         }
-    
+
         /**
 	    * Convenience constructor for binary sentences.
 	    * 
@@ -52,24 +52,24 @@
 	    */
         public ComplexSentence(Sentence sentenceL, Connective binaryConnective, Sentence sentenceR) : this(binaryConnective, sentenceL, sentenceR)
         {
-            
+
         }
-    
+
         public override Connective getConnective()
         {
             return connective;
         }
-    
+
         public override int getNumberSimplerSentences()
         {
             return simplerSentences.Length;
         }
-    
+
         public override Sentence getSimplerSentence(int offset)
         {
             return simplerSentences[offset];
         }
-    
+
         public override bool Equals(Object o)
         {
             if (this == o)
@@ -80,7 +80,7 @@
             {
                 return false;
             }
-    
+
             bool result = false;
             ComplexSentence other = (ComplexSentence)o;
             if (other.GetHashCode() == this.GetHashCode())
@@ -103,24 +103,24 @@
                     }
                 }
             }
-    
+
             return result;
         }
-    
+
         public override int GetHashCode()
         {
             if (cachedHashCode == -1)
             {
                 cachedHashCode = 17 * getConnective().GetHashCode();
-                foreach(Sentence s in simplerSentences)
+                foreach (Sentence s in simplerSentences)
                 {
                     cachedHashCode = (cachedHashCode * 37) + s.GetHashCode();
                 }
             }
-    
+
             return cachedHashCode;
         }
-    
+
         public override String ToString()
         {
             if (cachedConcreteSyntax == null)
@@ -141,7 +141,7 @@
             }
             return cachedConcreteSyntax;
         }
-    
+
         //
         // PRIVATE
         //
@@ -172,4 +172,3 @@
         }
     }
 }
-        

@@ -9,23 +9,23 @@ namespace aima.core.environment.map
      */
     public abstract class AdaptableHeuristicFunction
     {
-	/** The Current Goal. */
-	protected Object goal;
-	/** The map to be used for distance to goal estimates. */
-	protected Map map;
+        /** The Current Goal. */
+        protected Object goal;
+        /** The map to be used for distance to goal estimates. */
+        protected Map map;
 
-	/**
-	 * Modifies goal and map information and returns the modified heuristic
-	 * function.
-	 */
-	public AdaptableHeuristicFunction adaptToGoal(Object goal, Map map)
-	{
-	    this.goal = goal;
-	    this.map = map;
-	    return this;
-	}
+        /**
+         * Modifies goal and map information and returns the modified heuristic
+         * function.
+         */
+        public AdaptableHeuristicFunction adaptToGoal(Object goal, Map map)
+        {
+            this.goal = goal;
+            this.map = map;
+            return this;
+        }
 
-	// when subclassing: Don't forget to implement the most important method
-	// public double h(Object state)
+        // when subclassing: Don't forget to implement the most important method
+        // public double h(Object state)
     }
 }

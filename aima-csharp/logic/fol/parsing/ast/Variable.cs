@@ -6,37 +6,37 @@ namespace aima.core.logic.fol.parsing.ast
      */
     public class Variable : Term
     {
-	private String value;
-	private int hashCode = 0;
-	private int indexical = -1;
+        private String value;
+        private int hashCode = 0;
+        private int indexical = -1;
 
-	public Variable(String s)
-	{
-	    value = s.Trim();
-	}
+        public Variable(String s)
+        {
+            value = s.Trim();
+        }
 
-	public Variable(String s, int idx)
-	{
-	    value = s.Trim();
-	    indexical = idx;
-	}
+        public Variable(String s, int idx)
+        {
+            value = s.Trim();
+            indexical = idx;
+        }
 
-	public String getValue()
-	{
-	    return value;
-	}
+        public String getValue()
+        {
+            return value;
+        }
 
-	// START-Term
+        // START-Term
 
-	public String getSymbolicName()
-	{
-	    return getValue();
-	}
+        public String getSymbolicName()
+        {
+            return getValue();
+        }
 
-	public bool isCompound()
-	{
-	    return false;
-	}
+        public bool isCompound()
+        {
+            return false;
+        }
 
         List<FOLNode> FOLNode.getArgs()
         {
@@ -44,16 +44,16 @@ namespace aima.core.logic.fol.parsing.ast
         }
 
         public List<Term> getArgs()
-	{
-	    // Is not Compound, therefore should
-	    // return null for its arguments
-	    return null;
-	}
+        {
+            // Is not Compound, therefore should
+            // return null for its arguments
+            return null;
+        }
 
-	public Object accept(FOLVisitor v, Object arg)
-	{
-	    return v.visitVariable(this, arg);
-	}
+        public Object accept(FOLVisitor v, Object arg)
+        {
+            return v.visitVariable(this, arg);
+        }
 
         FOLNode FOLNode.copy()
         {
@@ -61,60 +61,60 @@ namespace aima.core.logic.fol.parsing.ast
         }
 
         public Term copy()
-	{
-	    return new Variable(value, indexical);
-	}
+        {
+            return new Variable(value, indexical);
+        }
 
-	// END-Term
+        // END-Term
 
-	public int getIndexical()
-	{
-	    return indexical;
-	}
+        public int getIndexical()
+        {
+            return indexical;
+        }
 
-	public void setIndexical(int idx)
-	{
-	    indexical = idx;
-	    hashCode = 0;
-	}
+        public void setIndexical(int idx)
+        {
+            indexical = idx;
+            hashCode = 0;
+        }
 
-	public String getIndexedValue()
-	{
-	    return value + indexical;
-	}
+        public String getIndexedValue()
+        {
+            return value + indexical;
+        }
 
-	public override bool Equals(Object o)
-	{
+        public override bool Equals(Object o)
+        {
 
-	    if (this == o)
-	    {
-		return true;
-	    }
-	    if (!(o is Variable))
-	    {
-		return false;
-	    }
+            if (this == o)
+            {
+                return true;
+            }
+            if (!(o is Variable))
+            {
+                return false;
+            }
 
-	    Variable v = (Variable)o;
-	    return v.getValue().Equals(getValue())
-		    && v.getIndexical() == getIndexical();
-	}
+            Variable v = (Variable)o;
+            return v.getValue().Equals(getValue())
+                && v.getIndexical() == getIndexical();
+        }
 
-	public override int GetHashCode()
-	{
-	    if (0 == hashCode)
-	    {
-		hashCode = 17;
-		hashCode += indexical;
-		hashCode = 37 * hashCode + value.GetHashCode();
-	    }
+        public override int GetHashCode()
+        {
+            if (0 == hashCode)
+            {
+                hashCode = 17;
+                hashCode += indexical;
+                hashCode = 37 * hashCode + value.GetHashCode();
+            }
 
-	    return hashCode;
-	}
+            return hashCode;
+        }
 
-	public override String ToString()
-	{
-	    return value;
-	}
+        public override String ToString()
+        {
+            return value;
+        }
     }
 }

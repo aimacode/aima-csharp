@@ -9,31 +9,31 @@ namespace aima.core.logic.fol.inference.proof
      */
     public class ProofStepFoChAlreadyAFact : AbstractProofStep
     {
-	private readonly List<ProofStep> _noPredecessors = new List<ProofStep>();
-	private Literal fact = null;
+        private readonly List<ProofStep> _noPredecessors = new List<ProofStep>();
+        private Literal fact = null;
 
-	public ProofStepFoChAlreadyAFact(Literal fact)
-	{
-	    this.fact = fact;
-	}
-	
-	// START-ProofStep
+        public ProofStepFoChAlreadyAFact(Literal fact)
+        {
+            this.fact = fact;
+        }
 
-	public override List<ProofStep> getPredecessorSteps()
-	{
-	    return new ReadOnlyCollection<ProofStep>(_noPredecessors).ToList<ProofStep>();
-	}
+        // START-ProofStep
 
-	public override String getProof()
-	{
-	    return fact.ToString();
-	}
+        public override List<ProofStep> getPredecessorSteps()
+        {
+            return new ReadOnlyCollection<ProofStep>(_noPredecessors).ToList<ProofStep>();
+        }
 
-	public override String getJustification()
-	{
-	    return "Already a known fact in the KB.";
-	}
+        public override String getProof()
+        {
+            return fact.ToString();
+        }
 
-	// END-ProofStep
+        public override String getJustification()
+        {
+            return "Already a known fact in the KB.";
+        }
+
+        // END-ProofStep
     }
 }

@@ -8,16 +8,16 @@ namespace aima.core.search.framework.problem
     public class DefaultGoalTest : GoalTest
     {
 
-    private Object goalState;
+        private Object goalState;
 
-    public DefaultGoalTest(Object goalState)
-    {
-        this.goalState = goalState;
-    }
+        public DefaultGoalTest(Object goalState)
+        {
+            this.goalState = goalState;
+        }
 
-    public bool isGoalState(Object state)
-    {
-        return goalState.Equals(state);
+        public bool isGoalState(Object state)
+        {
+            return goalState.Equals(state);
+        }
     }
-}
 }

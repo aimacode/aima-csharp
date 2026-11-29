@@ -9,25 +9,25 @@ namespace aima.core.util
      */
     public class CSharpRandomizer : Randomizer
     {
-	private static Random _r = new Random();
-	private Random r = null;
+        private static Random _r = new Random();
+        private Random r = null;
 
-	public CSharpRandomizer(): this(_r)
-	{
+        public CSharpRandomizer() : this(_r)
+        {
 
-	}
+        }
 
-	public CSharpRandomizer(Random r)
-	{
-	    this.r = r;
-	}
+        public CSharpRandomizer(Random r)
+        {
+            this.r = r;
+        }
 
-	// START-Randomizer
-	public double nextDouble()
-	{
-	    return r.NextDouble();
-	}
+        // START-Randomizer
+        public double nextDouble()
+        {
+            return r.NextDouble();
+        }
 
-	// END-Randomizer
+        // END-Randomizer
     }
 }

@@ -36,5 +36,5 @@ namespace aima.core.agent.impl.aprog.simplerule
             return sb.Append("[").Append(left).Append(" && ").Append(right).Append(
                     "]").ToString();
         }
-    }    
+    }
 }

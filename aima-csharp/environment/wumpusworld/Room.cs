@@ -12,65 +12,66 @@ namespace aima.core.environment.wumpusworld
      */
     public class Room
     {
-	private int x = 1;
-	private int y = 1;
+        private int x = 1;
+        private int y = 1;
 
-	/**
-	 * Constructor.
-	 * 
-	 * @param x
-	 *            the room's x location.
-	 * @param y
-	 *            the room's y location.
-	 */
-	public Room(int x, int y)
-	{
-	    this.x = x;
-	    this.y = y;
-	}
+        /**
+         * Constructor.
+         * 
+         * @param x
+         *            the room's x location.
+         * @param y
+         *            the room's y location.
+         */
+        public Room(int x, int y)
+        {
+            this.x = x;
+            this.y = y;
+        }
 
-	/**
-	 * 
-	 * @return the room's x location.
-	 */
-	public int getX()
-	{
-	    return x;
-	}
+        /**
+         * 
+         * @return the room's x location.
+         */
+        public int getX()
+        {
+            return x;
+        }
 
-	/**
-	 *
-	 * @return the room's y location.
-	 */
-	public int getY()
-	{
-	    return y;
-	}
+        /**
+         *
+         * @return the room's y location.
+         */
+        public int getY()
+        {
+            return y;
+        }
 
-	public override string ToString()
-	{
-	    return "[" + x + "," + y + "]";	    
-	}
-	
-	public override bool Equals(object o)
-	{
-	    if (o != null && o is Room) {
-		Room r = (Room)o;
-		if (x == r.x && y == r.y)
-		{
-		    return true;
-		}
-		return false;
-	    }
-	    return false;
-	}
+        public override string ToString()
+        {
+            return "[" + x + "," + y + "]";
+        }
 
-	public override int GetHashCode()
-	{
-	    int result = 17;
-	    result = 37 * result + getX();
-	    result = 43 * result + getY();
-	    return result;
-	}
+        public override bool Equals(object o)
+        {
+            if (o != null && o is Room)
+            {
+                Room r = (Room)o;
+                if (x == r.x && y == r.y)
+                {
+                    return true;
+                }
+                return false;
+            }
+            return false;
+        }
+
+        public override int GetHashCode()
+        {
+            int result = 17;
+            result = 37 * result + getX();
+            result = 43 * result + getY();
+            return result;
+        }
     }
 }

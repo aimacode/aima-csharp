@@ -7,11 +7,11 @@ namespace aima.core.logic.fol.domain
     public abstract class FOLDomainEvent
     {
 
-	public FOLDomainEvent(Object source)
-	{
-	    
-	}
+        public FOLDomainEvent(Object source)
+        {
 
-	public abstract void notifyListener(FOLDomainListener listener);
+        }
+
+        public abstract void notifyListener(FOLDomainListener listener);
     }
 }
