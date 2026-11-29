@@ -1,4 +1,4 @@
-name: build
+name: test
 
 on:
   push:
@@ -13,4 +13,4 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
-      - run: dotnet build aima-csharp/aima-csharp.csproj
+      - run: dotnet test aima-csharp.Tests/aima-csharp.Tests.csproj
