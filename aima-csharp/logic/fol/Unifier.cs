@@ -288,7 +288,7 @@ namespace aima.core.logic.fol
 		Term t = null;
 		if (theta.ContainsKey(v))
 		{
-		    t = theta[v];
+		    t = theta.GetValueOrDefault(v);
 		}
 		if (null == t)
 		{

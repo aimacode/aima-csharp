@@ -619,7 +619,7 @@ namespace aima.core.logic.fol.kb.data
 		List<Literal> like = null;
 		if (likeLiterals.ContainsKey(literalName))
 		{
-		    like = likeLiterals[literalName];
+		    like = likeLiterals.GetValueOrDefault(literalName);
 		}
 		if (null == like)
 		{
@@ -1057,7 +1057,7 @@ namespace aima.core.logic.fol.kb.data
 	    List<int> positions = null;
 	    if (varPositions.ContainsKey(var.getValue()))
 	    {
-		positions = varPositions[var.getValue()];
+		positions = varPositions.GetValueOrDefault(var.getValue());
 	    }
 	    if (null == positions)
 	    {

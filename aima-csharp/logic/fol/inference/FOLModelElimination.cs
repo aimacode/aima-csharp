@@ -476,7 +476,7 @@ namespace aima.core.logic.fol.inference
 	    }
 	    String headKey = head.getAtomicSentence().getSymbolicName();
 
-	    List<Chain> farParents = heads[headKey];
+	    List<Chain> farParents = heads.GetValueOrDefault(headKey);
 	    if (null != farParents)
 	    {
 		return farParents.Count;
@@ -520,7 +520,7 @@ namespace aima.core.logic.fol.inference
 
 	    String nearestKey = nearestHead.getAtomicSentence().getSymbolicName();
 
-	    List<Chain> farParents = candidateHeads[nearestKey];
+	    List<Chain> farParents = candidateHeads.GetValueOrDefault(nearestKey);
 	    if (null != farParents)
 	    {
 		return farParents.Count;
@@ -546,7 +546,7 @@ namespace aima.core.logic.fol.inference
 
 	    AtomicSentence nearAtom = nearLiteral.getAtomicSentence();
 	    String nearestKey = nearAtom.getSymbolicName();
-	    List<Chain> farParents = candidateHeads[nearestKey];
+	    List<Chain> farParents = candidateHeads.GetValueOrDefault(nearestKey);
 	    if (null != farParents)
 	    {
 		Chain farParent = farParents[farParentIndex];
@@ -608,7 +608,7 @@ namespace aima.core.logic.fol.inference
 		}
 
 		String key = head.getAtomicSentence().getSymbolicName();
-		List<Chain> farParents = toAddTo[key];
+		List<Chain> farParents = toAddTo.GetValueOrDefault(key);
 		if (null == farParents)
 		{
 		    farParents = new List<Chain>();

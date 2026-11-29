@@ -59,7 +59,7 @@ namespace aima.core.logic.fol
 		List<Clause> cforsize = null;
 		if (clausesGroupedBySize.ContainsKey(size))
 		{
-		    cforsize = clausesGroupedBySize[size];
+		    cforsize = clausesGroupedBySize.GetValueOrDefault(size);
 		}
 		if (null == cforsize)
 		{

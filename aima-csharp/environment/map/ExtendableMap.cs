@@ -83,7 +83,7 @@ namespace aima.core.environment.map
 	 */
 	public double? getDistance(String fromLocation, String toLocation)
 	{
-	    if (!links.containsKey(fromLocation, toLocation))
+	    if (!links.containsEdge(fromLocation, toLocation))
 	    {
 		return null;
 	    }

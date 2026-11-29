@@ -44,7 +44,7 @@ namespace aima.core.util
             {
                 return default(ValueType);
             }
-            Dictionary<ColumnHeaderType, ValueType> rowValues = rows[r];
+            Dictionary<ColumnHeaderType, ValueType> rowValues = rows.GetValueOrDefault(r);
 
             if (rowValues == null || !rowValues.ContainsKey(c))
             {

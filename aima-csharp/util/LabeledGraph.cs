@@ -52,7 +52,7 @@ namespace aima.core.util
 	public void set(VertexLabelType from, VertexLabelType to, EdgeLabelType el)
 	{
 	    Dictionary<VertexLabelType, EdgeLabelType> localEdgeLookup = checkForNewVertex(from);
-	    localEdgeLookup.Add(to, el);
+	    localEdgeLookup[to] = el;
 	    checkForNewVertex(to);
 	}
 
@@ -60,7 +60,7 @@ namespace aima.core.util
 	private Dictionary<VertexLabelType, EdgeLabelType> checkForNewVertex(
 			VertexLabelType v)
 	{
-	    Dictionary<VertexLabelType, EdgeLabelType> result = globalEdgeLookup[v];
+	    Dictionary<VertexLabelType, EdgeLabelType> result = globalEdgeLookup.GetValueOrDefault(v);
 	    if (result == null)
 	    {
 		result = new Dictionary<VertexLabelType, EdgeLabelType>();
@@ -80,7 +80,7 @@ namespace aima.core.util
 	 */
 	public void remove(VertexLabelType from, VertexLabelType to)
 	{
-	    Dictionary<VertexLabelType, EdgeLabelType> localEdgeLookup = globalEdgeLookup[from];
+	    Dictionary<VertexLabelType, EdgeLabelType> localEdgeLookup = globalEdgeLookup.GetValueOrDefault(from);
 	    if (localEdgeLookup != null)
 		localEdgeLookup.Remove(to);
 	}
@@ -99,8 +99,8 @@ namespace aima.core.util
 	 */
 	public EdgeLabelType get(VertexLabelType from, VertexLabelType to)
 	{
-	    Dictionary<VertexLabelType, EdgeLabelType> localEdgeLookup = globalEdgeLookup[from];
-	    return localEdgeLookup == null ? default(EdgeLabelType) : localEdgeLookup[to];
+	    Dictionary<VertexLabelType, EdgeLabelType> localEdgeLookup = globalEdgeLookup.GetValueOrDefault(from);
+	    return localEdgeLookup == null ? default(EdgeLabelType) : localEdgeLookup.GetValueOrDefault(to);
 	}
 
 	/**
@@ -110,7 +110,7 @@ namespace aima.core.util
 	public List<VertexLabelType> getSuccessors(VertexLabelType v)
 	{
 	    List<VertexLabelType> result = new List<VertexLabelType>();
-	    Dictionary<VertexLabelType, EdgeLabelType> localEdgeLookup = globalEdgeLookup[v];
+	    Dictionary<VertexLabelType, EdgeLabelType> localEdgeLookup = globalEdgeLookup.GetValueOrDefault(v);
 	    if (localEdgeLookup != null)
 		result.AddRange(localEdgeLookup.Keys);
 	    return result;
@@ -120,6 +120,13 @@ namespace aima.core.util
 	public List<VertexLabelType> getVertexLabels()
 	{
 	    return vertexLabels;
+	}
+
+	/** Checks whether there is an edge between the specified vertices. */
+	public bool containsEdge(VertexLabelType from, VertexLabelType to)
+	{
+	    Dictionary<VertexLabelType, EdgeLabelType> localEdgeLookup = globalEdgeLookup.GetValueOrDefault(from);
+	    return localEdgeLookup != null && localEdgeLookup.ContainsKey(to);
 	}
 
 	/** Checks whether the given label is the label of one of the vertices. */

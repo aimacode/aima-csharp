@@ -18,7 +18,7 @@ namespace aima.core.environment.map
 
 	public string getAgentLocation(Agent a)
 	{
-	    Pair<string, double> locAndTDistance = agentLocationAndTravelDistance[a];
+	    Pair<string, double> locAndTDistance = agentLocationAndTravelDistance.GetValueOrDefault(a);
 	    if (null == locAndTDistance)
 	    {
 		return null;
@@ -28,7 +28,7 @@ namespace aima.core.environment.map
 
 	public double getAgentTravelDistance(Agent a)
 	{
-	    Pair<string, double> locAndTDistance = agentLocationAndTravelDistance[a];
+	    Pair<string, double> locAndTDistance = agentLocationAndTravelDistance.GetValueOrDefault(a);
 	    if (null == locAndTDistance)
 	    {
 		return double.MinValue;

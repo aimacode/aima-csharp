@@ -98,7 +98,7 @@ namespace aima.core.environment.cellworld
 	 */
 	public void removeCell(int x, int y)
 	{
-	    Dictionary<int, Cell<C>> xCol = cellLookup[x];
+	    Dictionary<int, Cell<C>> xCol = cellLookup.GetValueOrDefault(x);
 	    if (null != xCol)
 	    {
 		xCol.Remove(y);
@@ -119,7 +119,7 @@ namespace aima.core.environment.cellworld
 	public Cell<C> getCellAt(int x, int y)
 	{
 	    Cell<C> c = null;
-	    Dictionary<int, Cell<C>> xCol = cellLookup[x];
+	    Dictionary<int, Cell<C>> xCol = cellLookup.GetValueOrDefault(x);
 	    if (null != xCol)
 	    {
 		c = xCol[y];

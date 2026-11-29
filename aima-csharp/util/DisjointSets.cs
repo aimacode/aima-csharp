@@ -108,13 +108,13 @@ namespace aima.core.util
 	 */
 	public void union(E element1, E element2)
 	{
-	    HashSet<E> set1 = elementToSet[element1];
+	    HashSet<E> set1 = elementToSet.GetValueOrDefault(element1);
 	    if (set1 == null)
 	    {
 		throw new ArgumentException(
 				"element 1 is not associated with a disjoint set, call makeSet() first.");
 	    }
-	    HashSet<E> set2 = elementToSet[element2];
+	    HashSet<E> set2 = elementToSet.GetValueOrDefault(element2);
 	    if (set2 == null)
 	    {
 		throw new ArgumentException(
