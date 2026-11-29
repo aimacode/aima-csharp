@@ -48,7 +48,7 @@ namespace aima.core.logic.fol
     public class Unifier
     {
 	private static SubstVisitor _substVisitor = new SubstVisitor();
-        private VariableCollector _variableCollector;
+        private VariableCollector _variableCollector = new VariableCollector();
 
         public Unifier()
 	{

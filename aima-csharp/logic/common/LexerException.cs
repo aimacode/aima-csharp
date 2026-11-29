@@ -10,7 +10,6 @@ namespace aima.core.logic.common
      */
     public class LexerException : SystemException
     {
-	private static readonly long serialVersionUID = 1L;
 
 	private int currentPositionInInput;
 

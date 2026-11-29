@@ -53,7 +53,6 @@ namespace aima.core.util
      */
     public class Matrix
     {
-	private static readonly long serialVersionUID = 1L;
 
 	/*
 	 * ------------------------ Class variables ------------------------
@@ -1205,7 +1204,7 @@ namespace aima.core.util
 	    return A;
 	}
 
-	public String toString()
+	public override string ToString()
 	{
 	    StringBuilder buf = new StringBuilder();
 	    for (int i = 0; i < getRowDimension(); i++)

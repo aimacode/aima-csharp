@@ -19,7 +19,7 @@ namespace aima.core.agent.impl
          * 
          * @return the simple name of the underlying class
          */
-        public String describeType()
+        public virtual String describeType()
         {
             return this.GetType().Name;
         }

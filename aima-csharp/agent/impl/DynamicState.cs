@@ -11,7 +11,7 @@ namespace aima.core.agent.impl
         }
 
 
-        public String describeType()
+        public override String describeType()
         {
             return typeof(State).Name;
         }

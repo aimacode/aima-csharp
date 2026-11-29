@@ -6,7 +6,6 @@ namespace aima.core.util
      */
     public class Vector : Matrix
     {
-	private static readonly long serialVersionUID = 1L;
 
 	// Vector is modelled as a matrix with a single column;
 	/**

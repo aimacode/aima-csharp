@@ -28,7 +28,7 @@ namespace aima.core.environment.map
 	 * Returns the travel distance between the two specified locations if they
 	 * are linked by a connection and null otherwise.
 	 */
-	Double getDistance(String fromLocation, String toLocation);
+	double? getDistance(String fromLocation, String toLocation);
 
 	/**
 	 * Returns the position of the specified location. The position is

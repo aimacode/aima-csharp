@@ -10,7 +10,6 @@ namespace aima.core.logic.common
      */
     public class ParserException : SystemException
     {
-	private static readonly long serialVersionUID = 1L;
 
 	private List<Token> problematicTokens = new List<Token>();
 

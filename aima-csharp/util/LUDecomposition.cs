@@ -15,7 +15,6 @@ namespace aima.core.util
      */
     public class LUDecomposition
     {
-	private const long serialVersionUID = 1L;
 
 	/*
          * ------------------------ Class variables ------------------------

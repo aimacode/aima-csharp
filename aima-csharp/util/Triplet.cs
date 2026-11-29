@@ -56,17 +56,17 @@ namespace aima.core.util
             {
                 Triplet<X, Y, Z> other = (Triplet<X, Y, Z>)o;
                 return (x.Equals(other.x)) && (y.Equals(other.y))
-                        && (y.Equals(other.y));
+                        && (z.Equals(other.z));
             }
             return false;
         }
 
-        public int hashCode()
+        public override int GetHashCode()
         {
             return x.GetHashCode() + 31 * y.GetHashCode() + 31 * z.GetHashCode();
         }
 
-        public String toString()
+        public override string ToString()
         {
             return "< " + x.ToString() + " , " + y.ToString() + " , "
                     + z.ToString() + " >";

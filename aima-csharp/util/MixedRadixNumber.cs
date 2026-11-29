@@ -11,7 +11,6 @@ namespace aima.core.util
     public class MixedRadixNumber
     {
 	//
-	private static readonly long serialVersionUID = 1L;
 	//
 	private long value = 0L;
 	private long maxValue = 0L;
@@ -228,7 +227,7 @@ namespace aima.core.util
 
 	// END-Number
 
-	public String toString()
+	public override string ToString()
 	{
 	    System.Text.StringBuilder sb = new System.Text.StringBuilder();
 

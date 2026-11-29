@@ -17,7 +17,6 @@ namespace aima.core.logic.common
 	protected int lookAheadBufferSize = 1;
 	
 	private Token[] lookAheadBuffer = null;
-	private StringReader input;
 
 	/**
 	 * 

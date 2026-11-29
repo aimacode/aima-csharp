@@ -33,12 +33,7 @@ namespace aima.core.util
 	 */
         public int getCount(T key)
         {
-            int value = counter[key];
-            if (value == null)
-            {
-                return 0;
-            }
-            return value;
+            return counter.TryGetValue(key, out int value) ? value : 0;
         }
 
         /**
@@ -50,15 +45,7 @@ namespace aima.core.util
 	 */
         public void incrementFor(T key)
         {
-            int value = counter[key];
-            if(value == null)
-            {
-                counter.Add(key, 1);
-            }
-            else
-            {
-                counter.Add(key, value + 1);
-            }
+            counter[key] = getCount(key) + 1;
             // Keep track of the total
             total++;
         }
@@ -109,7 +96,7 @@ namespace aima.core.util
             total = 0;
         }
 
-        public String toString()
+        public override string ToString()
         {
             return counter.ToString();
         }

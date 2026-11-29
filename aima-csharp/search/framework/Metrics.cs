@@ -60,7 +60,7 @@ namespace aima.core.search.framework
             return new HashSet<string>(hash.Keys);
         }
 
-        public String toString()
+        public override string ToString()
         {
             SortedDictionary<String, String> map = new SortedDictionary<String, String>(hash);
             return map.ToString();

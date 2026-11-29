@@ -47,12 +47,12 @@ namespace aima.core.environment.wumpusworld
 	    return y;
 	}
 
-	public string toString()
+	public override string ToString()
 	{
 	    return "[" + x + "," + y + "]";	    
 	}
 	
-	public bool equals(object o)
+	public override bool Equals(object o)
 	{
 	    if (o != null && o is Room) {
 		Room r = (Room)o;
@@ -65,7 +65,7 @@ namespace aima.core.environment.wumpusworld
 	    return false;
 	}
 
-	public int hashCode()
+	public override int GetHashCode()
 	{
 	    int result = 17;
 	    result = 37 * result + getX();

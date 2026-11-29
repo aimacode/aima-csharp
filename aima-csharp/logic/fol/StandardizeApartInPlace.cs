@@ -48,8 +48,7 @@ namespace aima.core.logic.fol
 	    }
 	    foreach (Variable v in variables)
 	    {
-		int i = indexicals[v.getIndexedValue()];
-		if (null == i)
+		if (!indexicals.TryGetValue(v.getIndexedValue(), out int i))
 		{
 		    throw new ApplicationException("ERROR: duplicate var=" + v
 			    + ", expr=" + expr);

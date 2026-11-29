@@ -6,8 +6,8 @@ namespace aima.core.logic.fol.parsing.ast
      */
     public interface Term : FOLNode
     {
-	List<Term> getArgs();
+	new List<Term> getArgs();
 
-	Term copy();
+	new Term copy();
     }
 }

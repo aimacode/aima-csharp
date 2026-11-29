@@ -62,7 +62,7 @@ namespace aima.core.search.local
             return descendants;
         }
 
-        public String toString()
+        public override string ToString()
         {            
             return representation.ToString() + descendants;            
         }

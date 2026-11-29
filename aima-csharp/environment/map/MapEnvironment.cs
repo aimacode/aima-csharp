@@ -51,12 +51,12 @@ namespace aima.core.environment.map
 		MoveToAction act = (MoveToAction)a;
 
 		string currLoc = getAgentLocation(agent);
-		double distance = map.getDistance(currLoc, act.getToLocation());
+		double? distance = map.getDistance(currLoc, act.getToLocation());
 		if (distance != null)
 		{
 		    double currTD = getAgentTravelDistance(agent);
 		    state.setAgentLocationAndTravelDistance(agent,
-				    act.getToLocation(), currTD + distance);
+				    act.getToLocation(), currTD + distance.Value);
 		}
 	    }
 	    return state;

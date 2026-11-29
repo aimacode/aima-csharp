@@ -127,8 +127,7 @@ namespace aima.core.agent.impl
 
         public double getPerformanceMeasure(Agent forAgent)
         {
-            Double pm = performanceMeasures[forAgent];
-            if (null == pm)
+            if (!performanceMeasures.TryGetValue(forAgent, out double pm))
             {
                 pm = 0.0;
                 performanceMeasures[forAgent] = pm;

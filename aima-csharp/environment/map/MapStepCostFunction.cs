@@ -32,14 +32,14 @@ namespace aima.core.environment.map
 	    string fromLoc = fromCurrentState.ToString();
 	    string toLoc = toNextState.ToString();
 
-	    double distance = map.getDistance(fromLoc, toLoc);
+	    double? distance = map.getDistance(fromLoc, toLoc);
 
 	    if (distance == null || distance <= 0)
 	    {
 		return constantCost;
 	    }
 
-	    return distance;
+	    return distance.Value;
 	}
 
 	// END-StepCostFunction

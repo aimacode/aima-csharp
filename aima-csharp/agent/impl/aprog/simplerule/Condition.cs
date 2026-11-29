@@ -10,7 +10,7 @@ namespace aima.core.agent.impl.aprog.simplerule
     {
         public abstract bool evaluate(ObjectWithDynamicAttributes p);
 
-        public bool Equals(Object o)
+        public override bool Equals(Object o)
         {
             if(o == null || !(o is Condition))
             {

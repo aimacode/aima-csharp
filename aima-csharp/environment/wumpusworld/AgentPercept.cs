@@ -110,7 +110,7 @@ namespace aima.core.environment.wumpusworld
 	    this.scream = scream;
 	}
 
-	public string toString()
+	public override string ToString()
 	{
 	    return "[" + ((stench) ? "Stench" : "None") + ", "
 			      + ((breeze) ? "Breeze" : "None") + ", "

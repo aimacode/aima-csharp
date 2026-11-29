@@ -17,7 +17,6 @@ namespace aima.core.util
      */
     public class TwoKeyHashMap<K1, K2, V> : Dictionary<Pair<K1, K2>, V>
     {
-	private static readonly long serialVersionUID = -2232849394229644162L;
 
 	/**
 	 * Associates the specified value with the specified key pair in this map.

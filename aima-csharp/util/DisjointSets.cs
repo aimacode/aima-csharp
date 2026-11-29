@@ -224,18 +224,8 @@ namespace aima.core.util
 	// the Set itself and not its elements
 	// are used to determine its hashCode
 	// and equality.
-	private class IdentityHashSet<H> : HashSet<H> {
-		private static readonly long serialVersionUID = 1L;
-	    	
-	public  int hashCode()
+	private class IdentityHashSet<H> : HashSet<H>
 	{
-	    return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
 	}
-
-	public bool equals(Object o)
-	{
-	    return this == o;
-	}
-    }
 }
 }

@@ -13,7 +13,7 @@ namespace aima.core.search.framework
         public static readonly CutOffIndicatorAction CUT_OFF = new CutOffIndicatorAction();
 
         // START-Action
-        public bool isNoOp()
+        public override bool isNoOp()
         {
             return true;
         }

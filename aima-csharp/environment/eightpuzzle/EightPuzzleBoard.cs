@@ -145,7 +145,7 @@ namespace aima.core.environment.eightpuzzle
 	    return retVal;
 	}
 
-	public bool equals(Object o)
+	public override bool Equals(object o)
 	{
 
 	    if (this == o)
@@ -168,7 +168,7 @@ namespace aima.core.environment.eightpuzzle
 	    return true;
 	}
 	
-	public int hashCode()
+	public override int GetHashCode()
 	{
 	    int result = 17;
 	    for (int i = 0; i < 8; i++)
@@ -179,7 +179,7 @@ namespace aima.core.environment.eightpuzzle
 	    return result;
 	}
 		
-	public String toString()
+	public override string ToString()
 	{
 	    String retVal = state[0] + " " + state[1] + " " + state[2] + "\n"
 			    + state[3] + " " + state[4] + " " + state[5] + " " + "\n"

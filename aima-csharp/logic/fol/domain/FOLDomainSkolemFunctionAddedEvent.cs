@@ -6,7 +6,6 @@ namespace aima.core.logic.fol.domain
      */
     public class FOLDomainSkolemFunctionAddedEvent : FOLDomainEvent
     {
-	private static readonly long serialVersionUID = 1L;
 
 	private String skolemFunctionName;
 

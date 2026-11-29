@@ -62,7 +62,7 @@ namespace aima.core.logic.propositional.parsing.ast
             return precedence;
         }
         
-        public String toString()
+        public override string ToString()
         {
             return getSymbol();
         }

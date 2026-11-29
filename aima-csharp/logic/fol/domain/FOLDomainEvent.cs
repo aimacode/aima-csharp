@@ -6,7 +6,6 @@ namespace aima.core.logic.fol.domain
      */
     public abstract class FOLDomainEvent
     {
-	private static readonly long serialVersionUID = 1L;
 
 	public FOLDomainEvent(Object source)
 	{

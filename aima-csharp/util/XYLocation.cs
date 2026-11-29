@@ -157,7 +157,7 @@ namespace aima.core.util
 	    }
 	}
 
-	public bool equals(Object o)
+	public override bool Equals(object o)
 	{
 	    if (null == o || !(o is XYLocation)) {
 		return base.Equals(o);
@@ -167,12 +167,12 @@ namespace aima.core.util
 			    .getYCoOrdinate() == yCoOrdinate));
 	}
 	
-	public String toString()
+	public override string ToString()
 	{
 	    return " ( " + xCoOrdinate + " , " + yCoOrdinate + " ) ";
 	}
 	
-	public int hashCode()
+	public override int GetHashCode()
 	{
 	    int result = 17;
 	    result = 37 * result + xCoOrdinate;

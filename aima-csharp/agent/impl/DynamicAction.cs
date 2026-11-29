@@ -24,13 +24,13 @@ namespace aima.core.agent.impl
         }
 
         // START-Action
-        public bool isNoOp()
+        public virtual bool isNoOp()
         {
             return false;
         }
 
         // END-Action
-        public String describeType()
+        public override String describeType()
         {
             return this.GetType().Name;
         }

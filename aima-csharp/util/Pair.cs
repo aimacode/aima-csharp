@@ -56,7 +56,7 @@ namespace aima.core.util
             return false;
         }
 
-        public int hashCode()
+        public override int GetHashCode()
         {
             return a.GetHashCode() + 31 * b.GetHashCode();
         }

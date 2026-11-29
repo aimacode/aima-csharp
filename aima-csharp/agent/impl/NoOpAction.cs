@@ -5,7 +5,7 @@ namespace aima.core.agent.impl
         public static readonly NoOpAction NO_OP = new NoOpAction();
 
         // START-Action
-        public bool isNoOp()
+        public override bool isNoOp()
         {
             return true;
         }

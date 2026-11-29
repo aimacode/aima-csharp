@@ -72,12 +72,12 @@ namespace aima.core.environment.cellworld
 	    this.content = content;
 	}
 
-	public String toString()
+	public override string ToString()
 	{
 	    return "<x=" + x + ", y=" + y + ", content=" + content + ">";
 	}
 		
-	public bool equals(Object o)
+	public override bool Equals(object o)
 	{
 	    if (o is Cell<C>) {
 		Cell <C> c = (Cell <C>) o;
@@ -86,7 +86,7 @@ namespace aima.core.environment.cellworld
 	    return false;
 	}
 	
-	public int hashCode()
+	public override int GetHashCode()
 	{
 	    return x + 23 + y + 31 * content.GetHashCode();
 	}
