@@ -49,11 +49,11 @@ namespace aima.core.logic.propositional.inference
             LinkedHashSet<Clause> unknownClauses = new LinkedHashSet<Clause>();
             foreach (Clause c in clauses)
             {
-                bool? value = model.determineValue(c);
-                if (value != true)
+                bool? clauseValue = model.determineValue(c);
+                if (clauseValue != true)
                 {
                     allTrue = false;
-                    if (value == false)
+                    if (clauseValue == false)
                     {
                         return false;
                     }
