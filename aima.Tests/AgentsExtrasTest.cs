@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using aima.core.agent;
 using aima.core.agent.impl;
 using aima.core.agent.impl.aprog;
+using aima.core.agent.impl.aprog.simplerule;
 using aima.core.environment.vacuum;
+using aima.core.environment.xyenv;
+using aima.core.util;
 using Xunit;
+using Env = aima.core.agent.Environment;
 using LocState = aima.core.environment.vacuum.VacuumEnvironment.LocationState;
 
 namespace aima.test
@@ -97,6 +101,205 @@ namespace aima.test
             var dirty = new ModelBasedVacuumAgent();
             // Suck, Right, Suck, NoOp
             Assert.Equal(19.0, run(dirty, LocState.Dirty, LocState.Dirty, 10).getPerformanceMeasure(dirty));
+        }
+
+        // SIMPLE-REFLEX-AGENT (Figure 2.10): the rules of the reflex vacuum agent
+        // of Figure 2.8 on percepts with the attributes location and status
+        private static HashSet<Rule> vacuumRules()
+        {
+            return new HashSet<Rule>
+            {
+                new Rule(new EQUALCondition("status", LocState.Dirty), VacuumEnvironment.ACTION_SUCK),
+                new Rule(new EQUALCondition("location", VacuumEnvironment.LOCATION_A), VacuumEnvironment.ACTION_MOVE_RIGHT),
+                new Rule(new EQUALCondition("location", VacuumEnvironment.LOCATION_B), VacuumEnvironment.ACTION_MOVE_LEFT),
+            };
+        }
+
+        [Fact]
+        public void SimpleReflexAgentProgramActsOnTheFirstMatchingRule()
+        {
+            var program = new SimpleReflexAgentProgram(vacuumRules());
+            Assert.Same(VacuumEnvironment.ACTION_SUCK,
+                program.execute(new DynamicPercept("location", VacuumEnvironment.LOCATION_A, "status", LocState.Dirty)));
+            Assert.Same(VacuumEnvironment.ACTION_SUCK,
+                program.execute(new DynamicPercept("location", VacuumEnvironment.LOCATION_B, "status", LocState.Dirty)));
+            Assert.Same(VacuumEnvironment.ACTION_MOVE_RIGHT,
+                program.execute(new DynamicPercept("location", VacuumEnvironment.LOCATION_A, "status", LocState.Clean)));
+            Assert.Same(VacuumEnvironment.ACTION_MOVE_LEFT,
+                program.execute(new DynamicPercept("location", VacuumEnvironment.LOCATION_B, "status", LocState.Clean)));
+            // no rule matches: NoOp
+            Assert.True(program.execute(new DynamicPercept("location", "C", "status", LocState.Clean)).isNoOp());
+            // the conditions combine
+            var both = new SimpleReflexAgentProgram(new HashSet<Rule>
+            {
+                new Rule(new ANDCondition(new EQUALCondition("status", LocState.Clean),
+                    new NOTCondition(new EQUALCondition("location", VacuumEnvironment.LOCATION_B))), VacuumEnvironment.ACTION_MOVE_RIGHT),
+            });
+            Assert.Same(VacuumEnvironment.ACTION_MOVE_RIGHT,
+                both.execute(new DynamicPercept("location", VacuumEnvironment.LOCATION_A, "status", LocState.Clean)));
+            Assert.True(both.execute(new DynamicPercept("location", VacuumEnvironment.LOCATION_B, "status", LocState.Clean)).isNoOp());
+        }
+
+        // MODEL-BASED-REFLEX-AGENT (Figure 2.12): the state remembers the status of
+        // each location, and a rule stops the agent once both are clean
+        private class VacuumModelBasedProgram : ModelBasedReflexAgentProgram
+        {
+            protected override void init()
+            {
+                setState(new DynamicState());
+                setRules(new HashSet<Rule>
+                {
+                    new Rule(new ANDCondition(new EQUALCondition(VacuumEnvironment.LOCATION_A, LocState.Clean),
+                        new EQUALCondition(VacuumEnvironment.LOCATION_B, LocState.Clean)), NoOpAction.NO_OP),
+                    new Rule(new EQUALCondition("status", LocState.Dirty), VacuumEnvironment.ACTION_SUCK),
+                    new Rule(new EQUALCondition("location", VacuumEnvironment.LOCATION_A), VacuumEnvironment.ACTION_MOVE_RIGHT),
+                    new Rule(new EQUALCondition("location", VacuumEnvironment.LOCATION_B), VacuumEnvironment.ACTION_MOVE_LEFT),
+                });
+            }
+
+            protected override DynamicState updateState(DynamicState state, aima.core.agent.Action action,
+                Percept percept, Model model)
+            {
+                var vp = (VacuumPercept)percept;
+                state.setAttribute("location", vp.getCurrLocation());
+                state.setAttribute("status", vp.getCurrState());
+                state.setAttribute(vp.getCurrLocation(), vp.getCurrState());
+                // Suck cleans the current location
+                if (action == VacuumEnvironment.ACTION_SUCK)
+                {
+                    state.setAttribute(vp.getCurrLocation(), LocState.Clean);
+                }
+                return state;
+            }
+        }
+
+        private class VacuumModelBasedAgent : AbstractAgent
+        {
+            public VacuumModelBasedAgent() : base(new VacuumModelBasedProgram())
+            {
+
+            }
+        }
+
+        [Fact]
+        public void ModelBasedReflexAgentProgramUsesItsModelOfTheWorld()
+        {
+            var program = new VacuumModelBasedProgram();
+            Assert.Same(VacuumEnvironment.ACTION_SUCK,
+                program.execute(new VacuumPercept(VacuumEnvironment.LOCATION_A, LocState.Dirty)));
+            Assert.Same(VacuumEnvironment.ACTION_MOVE_RIGHT,
+                program.execute(new VacuumPercept(VacuumEnvironment.LOCATION_A, LocState.Clean)));
+            // A is known to be clean: a simple reflex agent would move Left
+            Assert.True(program.execute(new VacuumPercept(VacuumEnvironment.LOCATION_B, LocState.Clean)).isNoOp());
+
+            foreach (LocState a in new[] { LocState.Clean, LocState.Dirty })
+            {
+                foreach (LocState b in new[] { LocState.Clean, LocState.Dirty })
+                {
+                    VacuumEnvironment env = run(new VacuumModelBasedAgent(), a, b, 10);
+                    assertBothClean(env);
+                    Assert.True(env.isDone());
+                }
+            }
+            var agent = new VacuumModelBasedAgent();
+            // Suck, Right, Suck, NoOp
+            Assert.Equal(19.0, run(agent, LocState.Dirty, LocState.Dirty, 10).getPerformanceMeasure(agent));
+        }
+
+        // The environment simulator
+
+        private static Env vacuumWorld(int i, Agent agent)
+        {
+            // the four initial states of the two-location world, the agent in A
+            var env = new VacuumEnvironment(i % 2 == 0 ? LocState.Clean : LocState.Dirty,
+                i / 2 == 0 ? LocState.Clean : LocState.Dirty);
+            env.addAgent(agent, VacuumEnvironment.LOCATION_A);
+            return env;
+        }
+
+        [Fact]
+        public void EnvironmentSimulatorComparesAgentsOnTheSameEnvironments()
+        {
+            var env = new VacuumEnvironment(LocState.Dirty, LocState.Dirty);
+            var model = new ModelBasedVacuumAgent();
+            env.addAgent(model, VacuumEnvironment.LOCATION_A);
+            // Suck, Right, Suck, NoOp: done after 4 steps
+            Assert.Equal(4, EnvironmentSimulator.run(env, 100));
+            Assert.Equal(19.0, env.getPerformanceMeasure(model));
+            Assert.Equal(0, EnvironmentSimulator.run(env, 100));
+
+            // the reflex agent never stops: in 10 steps it scores 12, -10, 1 and 1
+            Assert.Equal(1.0, EnvironmentSimulator.testAgent(vacuumWorld, () => new ReflexVacuumAgent(), 4, 10), 9);
+            // the model-based one stops once both are clean: 19, -1, 9 and 9
+            Assert.Equal(9.0, EnvironmentSimulator.testAgent(vacuumWorld, () => new ModelBasedVacuumAgent(), 4, 10), 9);
+            List<double> scores = EnvironmentSimulator.compareAgents(vacuumWorld,
+                new List<Func<Agent>> { () => new ReflexVacuumAgent(), () => new ModelBasedVacuumAgent() }, 4, 10);
+            Assert.Equal(2, scores.Count);
+            Assert.Equal(1.0, scores[0], 9);
+            Assert.Equal(9.0, scores[1], 9);
+        }
+
+        // The XY environment
+
+        private class EastAgent : AbstractAgent
+        {
+            // moves East until it bumps, then North
+            public EastAgent() : base(new SimpleReflexAgentProgram(new HashSet<Rule>
+            {
+                new Rule(new EQUALCondition(XYEnvironment.BUMP, false), XYEnvironment.ACTION_MOVE_EAST),
+                new Rule(new EQUALCondition(XYEnvironment.BUMP, true), XYEnvironment.ACTION_MOVE_NORTH),
+            }))
+            {
+
+            }
+        }
+
+        [Fact]
+        public void XYEnvironmentMovesObjectsUnlessBlocked()
+        {
+            var env = new XYEnvironment(10, 12);
+            var agent = new EastAgent();
+            env.addObjectToLocation(agent, new XYLocation(3, 4));
+            Assert.Equal(new XYLocation(3, 4), env.getCurrentLocationFor(agent));
+            Assert.Contains<Agent>(agent, env.getAgents());
+            Assert.True(env.moveObject(agent, XYLocation.Direction.East));
+            Assert.Equal(new XYLocation(4, 4), env.getCurrentLocationFor(agent));
+
+            var wall = new Wall();
+            env.addObjectToLocation(wall, new XYLocation(5, 4));
+            Assert.True(env.isBlocked(new XYLocation(5, 4)));
+            Assert.False(env.moveObject(agent, XYLocation.Direction.East));
+            Assert.Equal(new XYLocation(4, 4), env.getCurrentLocationFor(agent));
+            Assert.Equal(new List<EnvironmentObject> { wall }, env.getObjectsAt(new XYLocation(5, 4)));
+            Assert.Equal(new List<EnvironmentObject> { wall }, env.getObjectsNear(agent, 1));
+            Assert.Empty(env.getObjectsNear(agent, 0));
+            // outside the grid
+            Assert.True(env.isBlocked(new XYLocation(10, 0)));
+            Assert.True(env.isBlocked(new XYLocation(-1, 0)));
+            Assert.False(env.isBlocked(new XYLocation(9, 11)));
+        }
+
+        [Fact]
+        public void XYEnvironmentRunsAnAgentInsideItsWalls()
+        {
+            var env = new XYEnvironment(6, 5);
+            env.makePerimeter();
+            Assert.True(env.isBlocked(new XYLocation(0, 0)));
+            Assert.True(env.isBlocked(new XYLocation(5, 2)));
+            Assert.True(env.isBlocked(new XYLocation(3, 4)));
+            Assert.False(env.isBlocked(new XYLocation(1, 1)));
+            // 2 * 6 + 2 * 3 walls
+            Assert.Equal(18, env.getEnvironmentObjects().Count);
+
+            var agent = new EastAgent();
+            env.addObjectToLocation(agent, new XYLocation(1, 3));
+            var percept = (DynamicPercept)env.getPerceptSeenBy(agent);
+            Assert.Equal(new XYLocation(1, 3), percept.getAttribute(XYEnvironment.LOCATION));
+            Assert.False((bool)percept.getAttribute(XYEnvironment.BUMP));
+            // East to (4, 3), a bump into the wall, then North to (4, 1) and bumps
+            Assert.Equal(10, EnvironmentSimulator.run(env, 10));
+            Assert.Equal(new XYLocation(4, 1), env.getCurrentLocationFor(agent));
+            Assert.True((bool)((DynamicPercept)env.getPerceptSeenBy(agent)).getAttribute(XYEnvironment.BUMP));
         }
     }
 }
