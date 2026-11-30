@@ -23,12 +23,12 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |3.10|79|Node|[Node](/aima-csharp/search/framework/Node.cs)|
 |3.11|82|Breadth-First-Search|[BreadthFirstSearch](/aima-csharp/search/uninformed/BreadthFirstSearch.cs)|
 |3.14|84|Uniform-Cost-Search|[UniformCostSearch](/aima-csharp/search/uninformed/UniformCostSearch.cs)|
-|3|85|Depth-first Search|[DepthFirstSearch](/aima-csharp/search/uninformed/DepthFirstSearch.cs)|
+|3|85|Depth-First-Search|[DepthFirstSearch](/aima-csharp/search/uninformed/DepthFirstSearch.cs)|
 |3.17|88|Depth-Limited-Search|[DepthLimitedSearch](/aima-csharp/search/uninformed/DepthLimitedSearch.cs)|
 |3.18|89|Iterative-Deepening-Search|[IterativeDeepeningSearch](/aima-csharp/search/uninformed/IterativeDeepeningSearch.cs)|
-|3|90|Bidirectional search|[BidirectionalBestFirstSearch](/aima-csharp/search/uninformed/BidirectionalBestFirstSearch.cs)|
-|3|92|Best-First search|[BestFirstSearch](/aima-csharp/search/informed/BestFirstSearch.cs)|
-|3|92|Greedy best-First search|[GreedyBestFirstSearch](/aima-csharp/search/informed/GreedyBestFirstSearch.cs)|
+|3|90|Bidirectional-Search|[BidirectionalBestFirstSearch](/aima-csharp/search/uninformed/BidirectionalBestFirstSearch.cs)|
+|3|92|Best-First-Search|[BestFirstSearch](/aima-csharp/search/informed/BestFirstSearch.cs)|
+|3|92|Greedy-Best-First-Search|[GreedyBestFirstSearch](/aima-csharp/search/informed/GreedyBestFirstSearch.cs)|
 |3|93|A\* Search|[AStarSearch](/aima-csharp/search/informed/AStarSearch.cs)|
 |3.26|99|Recursive-Best-First-Search|[RecursiveBestFirstSearch](/aima-csharp/search/informed/RecursiveBestFirstSearch.cs)|
 |3|101|SMA\*|[SMAStarSearch](/aima-csharp/search/informed/SMAStarSearch.cs)|
@@ -36,19 +36,19 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |4.5|126|Simulated-Annealing|[SimulatedAnnealingSearch](/aima-csharp/search/Local/SimulatedAnnealingSearch.cs)|
 |4.8|129|Genetic-Algorithm|[GeneticAlgorithm](/aima-csharp/search/Local/GeneticAlgorithm.cs)|
 |4.11|136|And-Or-Graph-Search|[AndOrSearch](/aima-csharp/search/nondeterministic/AndOrSearch.cs)|
-|4|147|Online search problem|[OnlineSearchProblem](/aima-csharp/search/online/OnlineSearchProblem.cs)|
+|4|147|Online-Search-Problem|[OnlineSearchProblem](/aima-csharp/search/online/OnlineSearchProblem.cs)|
 |4.21|150|Online-DFS-Agent|[OnlineDFSAgent](/aima-csharp/search/online/OnlineDFSAgent.cs)|
 |4.24|152|LRTA\*-Agent|[LRTAStarAgent](/aima-csharp/search/online/LRTAStarAgent.cs)|
 |5.3|166|Minimax-Decision|[MinimaxSearch](/aima-csharp/search/adversarial/MinimaxSearch.cs)|
 |5.7|170|Alpha-Beta-Search|[AlphaBetaSearch](/aima-csharp/search/adversarial/AlphaBetaSearch.cs)|
 |5.11 (4e)||Monte-Carlo-Tree-Search|[MonteCarloTreeSearch](/aima-csharp/search/adversarial/MonteCarloTreeSearch.cs)|
 |6|202|CSP|[CSP](/aima-csharp/search/csp/CSP.cs)|
-|6.1|204|Map CSP|[MapCSP](/aima-csharp/search/csp/examples/MapCSP.cs)|
+|6.1|204|Map-CSP|[MapCSP](/aima-csharp/search/csp/examples/MapCSP.cs)|
 |6.3|209|AC-3|[AC3Strategy](/aima-csharp/search/csp/solver/inference/AC3Strategy.cs)|
 |6.5|215|Backtracking-Search|[AbstractBacktrackingSolver](/aima-csharp/search/csp/solver/AbstractBacktrackingSolver.cs)|
 |6.8|221|Min-Conflicts|[MinConflictsSolver](/aima-csharp/search/csp/solver/MinConflictsSolver.cs)|
 |6.11|224|Tree-CSP-Solver|[TreeCspSolver](/aima-csharp/search/csp/solver/TreeCspSolver.cs)|
-|7|235|Knowledge Base|[KnowledgeBase](/aima-csharp/logic/propositional/kb/KnowledgeBase.cs)|
+|7|235|Knowledge-Base|[KnowledgeBase](/aima-csharp/logic/propositional/kb/KnowledgeBase.cs)|
 |7.1|236|KB-Agent|[KBAgent](/aima-csharp/logic/propositional/agent/KBAgent.cs)|
 |7.7|244|Propositional-Logic-Sentence|[Sentence](/aima-csharp/logic/propositional/parsing/ast/Sentence.cs)|
 |7.10|248|TT-Entails|[TTEntails](/aima-csharp/logic/propositional/inference/TTEntails.cs)|
@@ -81,20 +81,20 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |13|484|Probability-Model|
 |13|487|Probability-Distribution|
 |13|490|Full-Joint-Distribution|
-|14|510|Bayesian Network|
+|14|510|Bayesian-Network|
 |14.9|525|Enumeration-Ask|
 |14.11|528|Elimination-Ask|
 |14.13|531|Prior-Sample|
 |14.14|533|Rejection-Sampling|
 |14.15|534|Likelihood-Weighting|
-|14.16|537|GIBBS-Ask|
+|14.16|537|Gibbs-Ask|
 |15.4|576|Forward-Backward|
-|15|578|Hidden Markov Model|
+|15|578|Hidden-Markov-Model|
 |15.6|580|Fixed-Lag-Smoothing|
-|15|590|Dynamic Bayesian Network|
+|15|590|Dynamic-Bayesian-Network|
 |15.17|598|Particle-Filtering|
 |16.9|632|Information-Gathering-Agent|---|
-|17|647|Markov Decision Process|
+|17|647|Markov-Decision-Process|
 |17.4|653|Value-Iteration|
 |17.7|657|Policy-Iteration|
 |17.9|663|POMDP-Value-Iteration|---|
