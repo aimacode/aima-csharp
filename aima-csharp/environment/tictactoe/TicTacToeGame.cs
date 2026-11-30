@@ -3,56 +3,66 @@ using aima.core.util;
 
 namespace aima.core.environment.tictactoe
 {
-    /**
-     * Provides an implementation of the tic-tac-toe game which can be used for
-     * experiments with the Minimax algorithm.
-     * 
-     * @author Ruediger Lunde
-     */
-    public class TicTacToeGame : Game<TicTacToeState, XYLocation, String>
+    /// <summary>
+    ///     Tic-tac-toe as a <see cref="Game{S, A, P}" />.
+    /// </summary>
+    /// <remarks>
+    ///     Artificial Intelligence A Modern Approach (3rd Edition): Figure 5.1, page 164.
+    ///     <para />
+    ///     Following the convention of the book for chess, the utility is 1 for a win,
+    ///     0 for a loss and 1/2 for a draw.
+    ///     <para />
+    ///     @author Federico Stella
+    /// </remarks>
+    public class TicTacToeGame : Game<TicTacToeState, XYLocation, string>
     {
-        private readonly TicTacToeState initialState = new TicTacToeState();
+        public const double UTILITY_WIN = 1;
+        public const double UTILITY_DRAW = 0.5;
+        public const double UTILITY_LOSS = 0;
+
+        private static readonly string[] PLAYERS = { TicTacToeState.X, TicTacToeState.O };
 
         public TicTacToeState getInitialState()
         {
-            return initialState;
+            return new TicTacToeState();
         }
 
-        public String[] getPlayers()
+        public string[] getPlayers()
         {
-            return new String[] { TicTacToeState.X, TicTacToeState.O };
+            return (string[])PLAYERS.Clone();
         }
 
-        public String getPlayer(TicTacToeState state)
+        public string getPlayer(TicTacToeState state)
         {
             return state.getPlayerToMove();
         }
 
         public List<XYLocation> getActions(TicTacToeState state)
         {
-            return state.getUnMarkedPositions();
+            return isTerminal(state) ? new List<XYLocation>() : state.getUnmarkedPositions();
         }
 
         public TicTacToeState getResult(TicTacToeState state, XYLocation action)
         {
-            TicTacToeState result = state.clone();
-            result.mark(action);
-            return result;
+            return state.mark(action);
         }
 
         public bool isTerminal(TicTacToeState state)
         {
-            return state.getUtility() != -1;
+            return state.hasWinner() || state.isBoardFull();
         }
 
-        public double getUtility(TicTacToeState state, String player)
+        public double getUtility(TicTacToeState state, string player)
         {
-            double result = state.getUtility();
-            if (result == -1)
+            if (!isTerminal(state))
             {
-                throw new ArgumentException("State is not terminal.");
+                throw new ArgumentException("The utility is only defined for terminal states.", nameof(state));
             }
-            return player == TicTacToeState.O ? 1 - result : result;
+            if (state.hasWon(player))
+            {
+                return UTILITY_WIN;
+            }
+            return state.hasWinner() ? UTILITY_LOSS : UTILITY_DRAW;
         }
     }
 }

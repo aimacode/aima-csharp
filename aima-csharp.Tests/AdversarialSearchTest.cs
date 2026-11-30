@@ -19,13 +19,13 @@ namespace aima.test
         // X - X / O O - / - - -, X to move: X wins at (1, 0)
         private static TicTacToeState xWinsAtTheTop()
         {
-            return new TicTacToeState(new[] { X, E, X, O, O, E, E, E, E }, X);
+            return new TicTacToeState("X-XOO----");
         }
 
         // X X - / O - - / - - O, O to move: O must block at (2, 0)
         private static TicTacToeState oMustBlock()
         {
-            return new TicTacToeState(new[] { X, X, E, O, E, E, X, E, O }, O);
+            return new TicTacToeState("XX-O--X-O");
         }
 
         [Fact]
@@ -64,13 +64,13 @@ namespace aima.test
         [Fact]
         public void TicTacToeTerminalStates()
         {
-            var state = new TicTacToeState(new[] { X, O, O, O, X, X, X, O, X }, O);
+            var state = new TicTacToeState("XOOOXXXOX");
             Assert.True(ticTacToe.isTerminal(state));
             Assert.Equal(1.0, ticTacToe.getUtility(state, X));
-            state = new TicTacToeState(new[] { X, O, O, O, X, X, X, X, O }, O);
+            state = new TicTacToeState("XOOOXXXXO");
             Assert.True(ticTacToe.isTerminal(state));
             Assert.Equal(0.5, ticTacToe.getUtility(state, X));
-            state = new TicTacToeState(new[] { X, O, E, X, E, O, X, E, E }, O);
+            state = new TicTacToeState("XO-X-OX--");
             Assert.True(ticTacToe.isTerminal(state));
             Assert.Equal(1.0, ticTacToe.getUtility(state, X));
             Assert.Equal(0.0, ticTacToe.getUtility(state, O));
