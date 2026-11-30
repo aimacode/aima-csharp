@@ -83,29 +83,21 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |13|487|Probability-Distribution|[ProbabilityTable](/aima-csharp/probability/util/ProbabilityTable.cs)|
 |13|490|Full-Joint-Distribution|
 |14|510|Bayesian-Network|
-|14.9|525|Enumeration-Ask|
-|14.11|528|Elimination-Ask|
-|14.13|531|Prior-Sample|
-|14.14|533|Rejection-Sampling|
-|14.15|534|Likelihood-Weighting|
-|14.16|537|Gibbs-Ask|
-|14|510|Bayesian Network|[BayesNet](/aima-csharp/probability/bayes/impl/BayesNet.cs)|
 |14.9|525|Enumeration-Ask|[EnumerationAsk](/aima-csharp/probability/bayes/exact/EnumerationAsk.cs)|
 |14.11|528|Elimination-Ask|[EliminationAsk](/aima-csharp/probability/bayes/exact/EliminationAsk.cs)|
 |14.13|531|Prior-Sample|[PriorSample](/aima-csharp/probability/bayes/approx/PriorSample.cs)|
 |14.14|533|Rejection-Sampling|[RejectionSampling](/aima-csharp/probability/bayes/approx/RejectionSampling.cs)|
 |14.15|534|Likelihood-Weighting|[LikelihoodWeighting](/aima-csharp/probability/bayes/approx/LikelihoodWeighting.cs)|
+|14.16|537|Gibbs-Ask|
+|14|510|Bayesian Network|[BayesNet](/aima-csharp/probability/bayes/impl/BayesNet.cs)|
 |14.16|537|GIBBS-Ask|[GibbsAsk](/aima-csharp/probability/bayes/approx/GibbsAsk.cs)|
-|15.4|576|Forward-Backward|
-|15|578|Hidden-Markov-Model|
-|15.6|580|Fixed-Lag-Smoothing|
-|15|590|Dynamic-Bayesian-Network|
-|15.17|598|Particle-Filtering|
 |15.4|576|Forward-Backward|[HMMForwardBackward](/aima-csharp/probability/hmm/exact/HMMForwardBackward.cs)|
-|15|578|Hidden Markov Model|[HMM](/aima-csharp/probability/hmm/impl/HMM.cs)|
+|15|578|Hidden-Markov-Model|
 |15.6|580|Fixed-Lag-Smoothing|[FixedLagSmoothing](/aima-csharp/probability/hmm/exact/FixedLagSmoothing.cs)|
-|15|590|Dynamic Bayesian Network|[DynamicBayesNet](/aima-csharp/probability/bayes/impl/DynamicBayesNet.cs)|
+|15|590|Dynamic-Bayesian-Network|
 |15.17|598|Particle-Filtering|[ParticleFiltering](/aima-csharp/probability/bayes/approx/ParticleFiltering.cs)|
+|15|578|Hidden Markov Model|[HMM](/aima-csharp/probability/hmm/impl/HMM.cs)|
+|15|590|Dynamic Bayesian Network|[DynamicBayesNet](/aima-csharp/probability/bayes/impl/DynamicBayesNet.cs)|
 |15.5 (4e)||OUPM|[CitationWorld](/aima-csharp/probability/programming/CitationWorld.cs)|
 |15.6 (4e)||Net-Visa|[SeismicWorld](/aima-csharp/probability/programming/SeismicWorld.cs)|
 |15.9 (4e)||Radar|[RadarWorld](/aima-csharp/probability/programming/RadarWorld.cs)|
