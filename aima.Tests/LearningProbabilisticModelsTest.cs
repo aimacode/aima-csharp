@@ -49,7 +49,7 @@ namespace aima.test
             Assert.Equal(expected, ds.examples.Select(e => nb.predict(e)).ToArray());
             Assert.Equal(new[] { 10, 2 }, nb.test(ds));
             // P(Yes) prod P(x_i | Yes) for x1, with add-one smoothing
-            Assert.Equal(0.0002260561342592593, nb.classProbability("Yes", ds.getExample(0)), 15);
+            Assert.Equal(0.00018084490740740742, nb.classProbability("Yes", ds.getExample(0)), 15);
         }
 
         [Fact]

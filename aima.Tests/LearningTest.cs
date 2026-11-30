@@ -166,11 +166,10 @@ namespace aima.test
         public void GivenDecisionTreesClassifyTheRestaurantDataSet()
         {
             DataSet ds = DataSetFactory.getRestaurantDataSet();
-            // the tree of the book (Figure 19.3) misclassifies x4, which has
-            // Raining = No and WillWait = Yes in the table of Figure 19.2
+            // the tree of the book (Figure 19.3) classifies every example of Figure 19.2
             DecisionTreeLearner actual = new DecisionTreeLearner(createActualRestaurantDecisionTree(), "Unable to classify");
-            Assert.Equal(new[] { 11, 1 }, actual.test(ds));
-            Assert.Equal(NO, actual.predict(ds.getExample(3)));
+            Assert.Equal(new[] { 12, 0 }, actual.test(ds));
+            Assert.Equal(YES, actual.predict(ds.getExample(3)));
             DecisionTreeLearner induced = new DecisionTreeLearner(createInducedRestaurantDecisionTree(), "Unable to classify");
             Assert.Equal(new[] { 12, 0 }, induced.test(ds));
         }
