@@ -6,58 +6,15 @@ using aima.core.nlp.hits;
 using aima.core.nlp.parsing;
 using aima.core.nlp.text;
 using aima.core.probability.util;
+using aima.core.util;
 using Xunit;
 
 namespace aima.test
 {
     public class NaturalLanguageTest
     {
-        // the first 800 characters of flatland.txt of aima-data
-        private const string FLATLAND = @"Flatland by Edwin A. Abbott
-1884
-
-
-
-To
-The Inhabitance of SPACE IN GENERAL
-And H.C. IN PARTICULAR
-This Work is Dedicated
-By a Humble Native of Flatland
-In the Hope that
-Even as he was Initiated into the Mysteries
-Of THREE DIMENSIONS
-Having been previously conversant
-With ONLY TWO
-So the Citizens of that Celestial Region
-May aspire yet higher and higher
-To the Secrets of FOUR FIVE or EVEN SIX Dimensions
-Thereby contributing
-To the Enlargment of THE IMAGINATION
-And the possible Development
-Of that most and excellent Gift of MODESTY
-Among the Superior Races
-Of SOLID HUMANITY
-
-***
-
-
-
-FLATLAND
-
-
-
-PART 1
-
-THIS WORLD
-
-
-
-SECTION 1  Of the Nature of Flatland
-
-
-I call our world Flatland, not because we call it so,
-but to make its nature clearer to you, my happy readers,
-who are privileged to live in";
+        // flatland.txt of aima-data
+        private static readonly string FLATLAND = AimaData.readText("EN-text", "flatland.txt");
 
         private static List<string> Words(string s)
         {
@@ -323,6 +280,23 @@ who are privileged to live in";
             Assert.Equal("Hello, world!", ShiftDecoder.rot13(ShiftDecoder.rot13("Hello, world!")));
             Assert.Equal("This is a secret message.", new ShiftDecoder(FLATLAND).decode("Kyzj zj r jvtivk dvjjrxv."));
             Assert.Equal("Hello, world!", new ShiftDecoder(FLATLAND).decode(ShiftDecoder.rot13("Hello, world!")));
+        }
+
+        [Fact]
+        public void PermutationCiphers()
+        {
+            var pd = new aima.core.nlp.text.PermutationDecoder(TextUtils.canonicalize(FLATLAND));
+            string decoded = pd.decode("aba");
+            // a permutation maps the two a's to the same letter, and b to another
+            Assert.Equal(3, decoded.Length);
+            Assert.Equal(decoded[0], decoded[2]);
+            Assert.NotEqual(decoded[0], decoded[1]);
+            // one of the decodings aima-python accepts for flatland.txt
+            Assert.Contains(decoded, new[] { "ded", "did", "ece", "ele", "eme", "ere", "eve", "eye", "iti", "mom", "ses", "tat", "tit" });
+            // a word of the training text is more probable than a non-word
+            Assert.Equal("aba", new aima.core.nlp.text.PermutationDecoder("aba aba cdc").decode("xyx"));
+            Assert.True(pd.score(new Dictionary<char, char> { ['a'] = 'e', ['b'] = 'y' })
+                < pd.score(new Dictionary<char, char> { ['a'] = 'q', ['b'] = 'z' }));
         }
 
         [Fact]
