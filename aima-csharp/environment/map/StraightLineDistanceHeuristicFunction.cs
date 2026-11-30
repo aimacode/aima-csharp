@@ -13,7 +13,7 @@ namespace aima.core.environment.map
             this.map = map;
         }
 
-        public double h(Object state)
+        public override double h(Object state)
         {
             Double result = 0.0;
             Point2D pt1 = map.getPosition((String)state);

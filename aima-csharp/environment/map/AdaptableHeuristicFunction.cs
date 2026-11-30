@@ -1,3 +1,5 @@
+using aima.core.search.framework;
+
 namespace aima.core.environment.map
 {
     /**
@@ -7,7 +9,7 @@ namespace aima.core.environment.map
      * 
      * @author Ruediger Lunde
      */
-    public abstract class AdaptableHeuristicFunction
+    public abstract class AdaptableHeuristicFunction : HeuristicFunction
     {
         /** The Current Goal. */
         protected Object goal;
@@ -25,7 +27,6 @@ namespace aima.core.environment.map
             return this;
         }
 
-        // when subclassing: Don't forget to implement the most important method
-        // public double h(Object state)
+        public abstract double h(Object state);
     }
 }

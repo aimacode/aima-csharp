@@ -27,7 +27,7 @@ namespace aima.core.search.framework
 	 */
         public Node createNode(System.Object state, Node parent, agent.Action action, double stepCost)
         {
-            return new Node(state, parent, action, parent.PathCost + stepCost);
+            return new Node(state, parent, action, stepCost);
         }
 
         /**

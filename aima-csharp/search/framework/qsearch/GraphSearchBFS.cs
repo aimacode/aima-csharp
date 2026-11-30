@@ -23,7 +23,7 @@ namespace aima.core.search.framework.qsearch
      * Figure 3.7 An informal description of the general graph-search algorithm.
      * <br>
      * This implementation is based on the template method
-     * {@link #search(Problem, Queue)} from superclass {@link QueueSearch} and
+     * {@link #search(Problem, Frontier)} from superclass {@link QueueSearch} and
      * provides implementations for the needed primitive operations. It is the most
      * efficient variant of graph search for breadth first search. But don't expect
      * shortest paths in combination with priority queue frontiers.
@@ -51,7 +51,7 @@ namespace aima.core.search.framework.qsearch
          * Clears the set of explored states and calls the search implementation of
          * <code>QueSearch</code>
          */
-        public override List<agent.Action> search(Problem problem, Queue<Node> frontier)
+        public override List<agent.Action> search(Problem problem, Frontier frontier)
         {
             // Initialize the explored set to be empty
             explored.Clear();
@@ -67,9 +67,9 @@ namespace aima.core.search.framework.qsearch
         {
             if (!explored.Contains(node.State) && !frontierStates.Contains(node.State))
             {
-                frontier.Enqueue(node);
+                frontier.add(node);
                 frontierStates.Add(node.State);
-                updateMetrics(frontier.Count);
+                updateMetrics(frontier.size());
             }
         }
 
@@ -81,10 +81,10 @@ namespace aima.core.search.framework.qsearch
          */
         protected override Node removeFromFrontier()
         {
-            Node result = frontier.Dequeue();
+            Node result = frontier.remove();
             explored.Add(result.State);
             frontierStates.Remove(result.State);
-            updateMetrics(frontier.Count);
+            updateMetrics(frontier.size());
             return result;
         }
 
@@ -93,7 +93,7 @@ namespace aima.core.search.framework.qsearch
          */
         protected override bool isFrontierEmpty()
         {
-            if (frontier.Count == 0)
+            if (frontier.isEmpty())
             {
                 return true;
             }

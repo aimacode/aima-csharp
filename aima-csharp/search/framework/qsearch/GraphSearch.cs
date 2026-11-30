@@ -23,7 +23,7 @@ namespace aima.core.search.framework.qsearch
      * Figure 3.7 An informal description of the general graph-search algorithm.
      * <br>
      * This implementation is based on the template method
-     * {@link #search(Problem, Queue)} from superclass {@link QueueSearch} and
+     * {@link #search(Problem, Frontier)} from superclass {@link QueueSearch} and
      * provides implementations for the needed primitive operations. In contrast to
      * the code above, here, nodes resulting from node expansion are added to the
      * frontier even if nodes with equal states already exist there. This makes it
@@ -52,7 +52,7 @@ namespace aima.core.search.framework.qsearch
          * Clears the set of explored states and calls the search implementation of
          * <code>QueSearch</code>
          */
-        public override List<agent.Action> search(Problem problem, Queue<Node> frontier)
+        public override List<agent.Action> search(Problem problem, Frontier frontier)
         {
             // initialize the explored set to be empty
             explored.Clear();
@@ -68,8 +68,8 @@ namespace aima.core.search.framework.qsearch
         {
             if (!explored.Contains(node.State))
             {
-                frontier.Enqueue(node);
-                updateMetrics(frontier.Count);
+                frontier.add(node);
+                updateMetrics(frontier.size());
             }
         }
 
@@ -83,10 +83,10 @@ namespace aima.core.search.framework.qsearch
          */
         protected override Node removeFromFrontier()
         {
-            Node result = frontier.Dequeue();
+            Node result = frontier.remove();
             // add the node to the explored set
             explored.Add(result.State);
-            updateMetrics(frontier.Count);
+            updateMetrics(frontier.size());
             return result;
         }
 
@@ -96,12 +96,12 @@ namespace aima.core.search.framework.qsearch
          */
         protected override bool isFrontierEmpty()
         {
-            while (!(frontier.Count == 0) && explored.Contains(frontier.Peek().State))
+            while (!(frontier.isEmpty()) && explored.Contains(frontier.peek().State))
             {
-                frontier.Dequeue();
+                frontier.remove();
             }
-            updateMetrics(frontier.Count);
-            if (frontier.Count == 0)
+            updateMetrics(frontier.size());
+            if (frontier.isEmpty())
             {
                 return true;
             }
