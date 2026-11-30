@@ -141,6 +141,9 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |15.4|576|Forward-Backward|[HMMForwardBackward](/aima-csharp/probability/hmm/exact/HMMForwardBackward.cs)|
 |15|578|Hidden-Markov-Model|
 |15.6|580|Fixed-Lag-Smoothing|[FixedLagSmoothing](/aima-csharp/probability/hmm/exact/FixedLagSmoothing.cs)|
+|15||Viterbi|[Viterbi](/aima-csharp/probability/hmm/exact/Viterbi.cs)|
+|15||Kalman-Filter|[KalmanFilter](/aima-csharp/probability/kalman/KalmanFilter.cs)|
+|15||DBN-Unrolling|[DBNUnrolling](/aima-csharp/probability/bayes/exact/DBNUnrolling.cs)|
 |15|590|Dynamic-Bayesian-Network|
 |15.17|598|Particle-Filtering|[ParticleFiltering](/aima-csharp/probability/bayes/approx/ParticleFiltering.cs)|
 |15|578|Hidden Markov Model|[HMM](/aima-csharp/probability/hmm/impl/HMM.cs)|
