@@ -47,8 +47,8 @@ namespace aima.test
         {
             var search = new MinimaxSearch<TwoPlyGameState, aima.core.environment.map.MoveToAction, String>(twoPly);
             Assert.Equal("B", search.makeDecision(twoPly.getInitialState()).getToLocation());
-            Assert.Equal(13, search.getMetrics().getInt(MinimaxSearch<TwoPlyGameState, aima.core.environment.map.MoveToAction, String>.METRICS_NODES_EXPANDED));
-            Assert.Equal(3.0, search.getValue(twoPly.getInitialState()));
+            Assert.Equal(12, search.getMetrics().getInt(MinimaxSearch<TwoPlyGameState, aima.core.environment.map.MoveToAction, String>.METRICS_NODES_EXPANDED));
+            Assert.Equal(3.0, search.maxValue(twoPly.getInitialState(), TwoPlyGame.MAX));
         }
 
         // AIMA4e Figure 5.5: the successors I and J of C are pruned
@@ -57,8 +57,8 @@ namespace aima.test
         {
             var search = new AlphaBetaSearch<TwoPlyGameState, aima.core.environment.map.MoveToAction, String>(twoPly);
             Assert.Equal("B", search.makeDecision(twoPly.getInitialState()).getToLocation());
-            Assert.Equal(11, search.getMetrics().getInt(AlphaBetaSearch<TwoPlyGameState, aima.core.environment.map.MoveToAction, String>.METRICS_NODES_EXPANDED));
-            Assert.Equal(3.0, search.getValue(twoPly.getInitialState()));
+            Assert.Equal(10, search.getMetrics().getInt(AlphaBetaSearch<TwoPlyGameState, aima.core.environment.map.MoveToAction, String>.METRICS_NODES_EXPANDED));
+            Assert.Equal(3.0, search.maxValue(twoPly.getInitialState(), TwoPlyGame.MAX, double.NegativeInfinity, double.PositiveInfinity));
         }
 
         [Fact]
@@ -82,9 +82,9 @@ namespace aima.test
         {
             var minimax = new MinimaxSearch<TicTacToeState, XYLocation, String>(ticTacToe);
             var alphaBeta = new AlphaBetaSearch<TicTacToeState, XYLocation, String>(ticTacToe);
-            Assert.Equal(0.5, minimax.getValue(ticTacToe.getInitialState()));
+            Assert.Equal(0.5, minimax.maxValue(ticTacToe.getInitialState(), TicTacToeState.X));
             int minimaxNodes = minimax.getMetrics().getInt("nodesExpanded");
-            Assert.Equal(0.5, alphaBeta.getValue(ticTacToe.getInitialState()));
+            Assert.Equal(0.5, alphaBeta.maxValue(ticTacToe.getInitialState(), TicTacToeState.X, double.NegativeInfinity, double.PositiveInfinity));
             int alphaBetaNodes = alphaBeta.getMetrics().getInt("nodesExpanded");
             // the whole game tree has 549946 nodes
             Assert.Equal(549946, minimaxNodes);

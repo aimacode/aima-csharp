@@ -2,137 +2,114 @@ using aima.core.search.framework;
 
 namespace aima.core.search.adversarial
 {
-    /**
-     * Artificial Intelligence A Modern Approach (4th Edition): Figure 5.3.<br>
-     * <br>
-     * 
-     * <pre>
-     * function MINIMAX-SEARCH(game, state) returns an action
-     *   player &lt;- game.TO-MOVE(state)
-     *   value, move &lt;- MAX-VALUE(game, state)
-     *   return move
-     * 
-     * function MAX-VALUE(game, state) returns a (utility, move) pair
-     *   if game.IS-TERMINAL(state) then return game.UTILITY(state, player), null
-     *   v &lt;- -infinity
-     *   for each a in game.ACTIONS(state) do
-     *     v2, a2 &lt;- MIN-VALUE(game, game.RESULT(state, a))
-     *     if v2 &gt; v then
-     *       v, move &lt;- v2, a
-     *   return v, move
-     * 
-     * function MIN-VALUE(game, state) returns a (utility, move) pair
-     *   if game.IS-TERMINAL(state) then return game.UTILITY(state, player), null
-     *   v &lt;- +infinity
-     *   for each a in game.ACTIONS(state) do
-     *     v2, a2 &lt;- MAX-VALUE(game, game.RESULT(state, a))
-     *     if v2 &lt; v then
-     *       v, move &lt;- v2, a
-     *   return v, move
-     * </pre>
-     * 
-     * Figure 5.3 An algorithm for calculating the optimal move using minimax:
-     * the move that leads to a terminal state with maximum utility, under the
-     * assumption that the opponent plays to minimize utility. The functions
-     * MAX-VALUE and MIN-VALUE go through the whole game tree, all the way to the
-     * leaves, to determine the backed-up value of a state and the move to get
-     * there.
-     * 
-     * @author Ruediger Lunde
-     * 
-     * @param <S>
-     *            Type which is used for states in the game.
-     * @param <A>
-     *            Type which is used for actions in the game.
-     * @param <P>
-     *            Type which is used for players in the game.
-     */
+    /// <summary>
+    ///     Minimax decision for deterministic, two-player, zero-sum games of perfect information.
+    /// </summary>
+    /// <remarks>
+    ///     Artificial Intelligence A Modern Approach (3rd Edition): Figure 5.3, page 166.
+    ///     <code>
+    ///     function MINIMAX-DECISION(state) returns an action
+    ///         return argmax_[a in ACTIONS(s)] MIN-VALUE(RESULT(state, a))
+    ///
+    ///     function MAX-VALUE(state) returns a utility value
+    ///         if TERMINAL-TEST(state) then return UTILITY(state)
+    ///         v = -infinity
+    ///         for each a in ACTIONS(state) do
+    ///             v = MAX(v, MIN-VALUE(RESULT(s, a)))
+    ///         return v
+    ///
+    ///     function MIN-VALUE(state) returns a utility value
+    ///         if TERMINAL-TEST(state) then return UTILITY(state)
+    ///         v = infinity
+    ///         for each a in ACTIONS(state) do
+    ///             v = MIN(v, MAX-VALUE(RESULT(s, a)))
+    ///         return v
+    ///     </code>
+    ///     Figure 5.3 An algorithm for calculating minimax decisions. It returns the
+    ///     action corresponding to the best possible move, that is, the move that leads
+    ///     to the outcome with the best utility, under the assumption that the opponent
+    ///     plays to minimize utility. The functions MAX-VALUE and MIN-VALUE go through
+    ///     the whole game tree, all the way to the leaves, to determine the backed-up
+    ///     value of a state. The notation argmax_[a in S] f(a) computes the element a of
+    ///     set S that has the maximum value of f(a).
+    ///     <para />
+    ///     UTILITY is always evaluated from the point of view of the player who has the
+    ///     move in the state given to <see cref="makeDecision" />. Ties are broken in
+    ///     favour of the first action returned by ACTIONS.
+    ///     <para />
+    ///     @author Ruediger Lunde
+    ///     @author Federico Stella
+    /// </remarks>
+    /// <typeparam name="S">Type which is used for states in the game.</typeparam>
+    /// <typeparam name="A">Type which is used for actions in the game.</typeparam>
+    /// <typeparam name="P">Type which is used for players in the game.</typeparam>
     public class MinimaxSearch<S, A, P> : AdversarialSearch<S, A>
     {
-        public const String METRICS_NODES_EXPANDED = "nodesExpanded";
+        public const string METRICS_NODES_EXPANDED = "nodesExpanded";
 
         private readonly Game<S, A, P> game;
         private Metrics metrics = new Metrics();
 
         public MinimaxSearch(Game<S, A, P> game)
         {
-            this.game = game;
+            this.game = game ?? throw new ArgumentNullException(nameof(game));
+            resetMetrics();
         }
 
-        // function MINIMAX-SEARCH(game, state) returns an action
         public A makeDecision(S state)
         {
-            metrics = new Metrics();
-            metrics.set(METRICS_NODES_EXPANDED, 0);
-            // player <- game.TO-MOVE(state)
+            resetMetrics();
+
+            List<A> actions = legalActionsOf(game, state);
             P player = game.getPlayer(state);
-            // value, move <- MAX-VALUE(game, state)
-            // return move
-            return maxValue(state, player).move;
+            A result = actions[0];
+            double resultValue = double.NegativeInfinity;
+            foreach (A action in actions)
+            {
+                double value = minValue(game.getResult(state, action), player);
+                if (value > resultValue)
+                {
+                    result = action;
+                    resultValue = value;
+                }
+            }
+            return result;
         }
 
-        /** Returns the minimax value of the state for the player. */
-        public double getValue(S state)
-        {
-            metrics = new Metrics();
-            metrics.set(METRICS_NODES_EXPANDED, 0);
-            return maxValue(state, game.getPlayer(state)).value;
-        }
-
-        // function MAX-VALUE(game, state) returns a (utility, move) pair
-        public (double value, A move) maxValue(S state, P player)
+        /// <summary>
+        ///     MAX-VALUE(state): the backed-up value of a state in which <paramref name="player" /> moves.
+        /// </summary>
+        public double maxValue(S state, P player)
         {
             metrics.incrementInt(METRICS_NODES_EXPANDED);
-            // if game.IS-TERMINAL(state) then return game.UTILITY(state, player), null
             if (game.isTerminal(state))
             {
-                return (game.getUtility(state, player), default(A));
+                return game.getUtility(state, player);
             }
-            // v <- -infinity
             double v = double.NegativeInfinity;
-            A move = default(A);
-            // for each a in game.ACTIONS(state) do
-            foreach (A a in game.getActions(state))
+            foreach (A action in game.getActions(state))
             {
-                // v2, a2 <- MIN-VALUE(game, game.RESULT(state, a))
-                double v2 = minValue(game.getResult(state, a), player).value;
-                // if v2 > v then v, move <- v2, a
-                if (v2 > v)
-                {
-                    v = v2;
-                    move = a;
-                }
+                v = Math.Max(v, minValue(game.getResult(state, action), player));
             }
-            // return v, move
-            return (v, move);
+            return v;
         }
 
-        // function MIN-VALUE(game, state) returns a (utility, move) pair
-        public (double value, A move) minValue(S state, P player)
+        /// <summary>
+        ///     MIN-VALUE(state): the backed-up value of a state in which the opponent of <paramref name="player" /> moves.
+        /// </summary>
+        public double minValue(S state, P player)
         {
             metrics.incrementInt(METRICS_NODES_EXPANDED);
-            // if game.IS-TERMINAL(state) then return game.UTILITY(state, player), null
             if (game.isTerminal(state))
             {
-                return (game.getUtility(state, player), default(A));
+                return game.getUtility(state, player);
             }
-            // v <- +infinity
             double v = double.PositiveInfinity;
-            A move = default(A);
-            // for each a in game.ACTIONS(state) do
-            foreach (A a in game.getActions(state))
+            foreach (A action in game.getActions(state))
             {
-                // v2, a2 <- MAX-VALUE(game, game.RESULT(state, a))
-                double v2 = maxValue(game.getResult(state, a), player).value;
-                // if v2 < v then v, move <- v2, a
-                if (v2 < v)
-                {
-                    v = v2;
-                    move = a;
-                }
+                v = Math.Min(v, maxValue(game.getResult(state, action), player));
             }
-            // return v, move
-            return (v, move);
+            return v;
         }
 
         public Metrics getMetrics()
@@ -140,11 +117,16 @@ namespace aima.core.search.adversarial
             return metrics;
         }
 
+        private void resetMetrics()
+        {
+            metrics = new Metrics();
+            metrics.set(METRICS_NODES_EXPANDED, 0);
+        }
+
         /// <summary>
-        ///     The legal actions of a state from which a decision has to be made,
+        ///     Returns the legal actions of a state from which a decision has to be made,
         ///     failing clearly if there is no decision to make.
         /// </summary>
-        /// <remarks>@author Federico Stella</remarks>
         internal static List<A> legalActionsOf(Game<S, A, P> game, S state)
         {
             if (game.isTerminal(state))
