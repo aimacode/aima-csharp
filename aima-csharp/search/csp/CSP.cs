@@ -166,6 +166,24 @@ namespace aima.core.search.csp
         }
 
         /**
+         * Returns the partial assignment implied by the current domains, which
+         * assigns each variable with a single value in its domain to that value
+         * (infer_assignment in aima-python).
+         */
+        public Assignment<VAR, VAL> inferAssignment()
+        {
+            Assignment<VAR, VAL> result = new Assignment<VAR, VAL>();
+            for (int i = 0; i < variables.Count; i++)
+            {
+                if (domains[i].size() == 1)
+                {
+                    result.add(variables[i], domains[i].get(0));
+                }
+            }
+            return result;
+        }
+
+        /**
          * Returns a copy which contains a copy of the domains list and is in all
          * other aspects a flat copy of this.
          */
