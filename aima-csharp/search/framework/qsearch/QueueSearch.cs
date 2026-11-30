@@ -20,7 +20,7 @@ namespace aima.core.search.framework.qsearch
         public const System.String METRIC_PATH_COST = "pathCost";
 
         protected readonly NodeExpander nodeExpander;
-        protected Queue<Node> frontier;
+        protected Frontier frontier;
         protected bool earlyGoalCheck = false;
         protected Metrics metrics = new Metrics();
 
@@ -51,7 +51,7 @@ namespace aima.core.search.framework.qsearch
     	 *         containing a single NoOp Action if already at the goal, or an
     	 *         empty list if the goal could not be found.
     	 */
-        public virtual List<agent.Action> search(Problem problem, Queue<Node> frontier)
+        public virtual List<agent.Action> search(Problem problem, Frontier frontier)
         {
             this.frontier = frontier;
             clearInstrumentation();
@@ -65,7 +65,7 @@ namespace aima.core.search.framework.qsearch
                 }
             }
             addToFrontier(root);
-            while (!(frontier.Count == 0))
+            while (!isFrontierEmpty())
             {
                 // choose a leaf node and remove it from the frontier
                 Node nodeToExpand = removeFromFrontier();

@@ -1,0 +1,232 @@
+using System;
+using System.Collections.Generic;
+using aima.core.environment.eightpuzzle;
+using aima.core.environment.map;
+using aima.core.environment.nqueens;
+using aima.core.search.framework;
+using aima.core.search.framework.problem;
+using aima.core.search.framework.qsearch;
+using aima.core.search.uninformed;
+using Xunit;
+using static aima.test.SearchTestUtil;
+using R = aima.core.environment.map.SimplifiedRoadMapOfPartOfRomania;
+
+namespace aima.test
+{
+    public class UninformedSearchTest
+    {
+        private readonly Map romania = new R();
+
+        [Fact]
+        public void BreadthFirstTreeSearchPlacesEightQueens()
+        {
+            Problem problem = NQueensFunctionFactory.createIncrementalFormulationProblem(8);
+            var search = new BreadthFirstSearch(new TreeSearch());
+            var actions = search.search(problem);
+            Assert.Equal(8, actions.Count);
+            assertSolves(problem, actions);
+            Assert.Equal(8.0, search.getMetrics().getDouble(QueueSearch.METRIC_PATH_COST));
+        }
+
+        [Fact]
+        public void BreadthFirstSearchFailsOnThreeQueens()
+        {
+            Problem problem = NQueensFunctionFactory.createIncrementalFormulationProblem(3);
+            var search = new BreadthFirstSearch(new TreeSearch());
+            var agent = new SearchAgent(problem, search);
+            Assert.Empty(agent.getActions());
+            Assert.Equal("6", agent.getInstrumentation()[QueueSearch.METRIC_NODES_EXPANDED]);
+            Assert.Equal(0.0, search.getMetrics().getDouble(QueueSearch.METRIC_PATH_COST));
+        }
+
+        [Fact]
+        public void BreadthFirstSearchFindsTheShallowestPath()
+        {
+            var search = new BreadthFirstSearch();
+            var actions = search.search(mapProblem(romania, R.ARAD, R.BUCHAREST));
+            Assert.Equal("Sibiu, Fagaras, Bucharest", locations(actions));
+            Assert.Equal(450.0, search.getMetrics().getDouble(QueueSearch.METRIC_PATH_COST));
+        }
+
+        [Fact]
+        public void BreadthFirstSearchAtTheGoalReturnsNoOp()
+        {
+            var actions = new BreadthFirstSearch().search(mapProblem(romania, R.ARAD, R.ARAD));
+            Assert.Single(actions);
+            Assert.True(actions[0].isNoOp());
+        }
+
+        [Fact]
+        public void UniformCostSearchPlacesEightQueens()
+        {
+            Problem problem = NQueensFunctionFactory.createIncrementalFormulationProblem(8);
+            var search = new UniformCostSearch();
+            var actions = search.search(problem);
+            Assert.Equal(8, actions.Count);
+            assertSolves(problem, actions);
+            Assert.Equal(8.0, search.getMetrics().getDouble(QueueSearch.METRIC_PATH_COST));
+        }
+
+        [Fact]
+        public void UniformCostSearchFailsOnThreeQueens()
+        {
+            Problem problem = NQueensFunctionFactory.createIncrementalFormulationProblem(3);
+            var search = new UniformCostSearch();
+            Assert.Empty(search.search(problem));
+            Assert.Equal(6, search.getMetrics().getInt(QueueSearch.METRIC_NODES_EXPANDED));
+        }
+
+        // AIMA3e Figure 3.15, AIMA4e Figure 3.10
+        [Fact]
+        public void UniformCostSearchFromSibiuToBucharest()
+        {
+            var search = new UniformCostSearch();
+            var actions = search.search(mapProblem(romania, R.SIBIU, R.BUCHAREST));
+            Assert.Equal("RimnicuVilcea, Pitesti, Bucharest", locations(actions));
+            Assert.Equal(278.0, search.getMetrics().getDouble(QueueSearch.METRIC_PATH_COST));
+        }
+
+        [Fact]
+        public void UniformCostSearchReplacesCostlierFrontierPaths()
+        {
+            var map = new ExtendableMap();
+            map.addBidirectionalLink("start", "b", 2.5);
+            map.addBidirectionalLink("start", "c", 1.0);
+            map.addBidirectionalLink("b", "d", 2.0);
+            map.addBidirectionalLink("c", "d", 4.0);
+            map.addBidirectionalLink("c", "e", 1.0);
+            map.addBidirectionalLink("d", "goal", 1.0);
+            map.addBidirectionalLink("e", "goal", 5.0);
+            var search = new UniformCostSearch();
+            var actions = search.search(mapProblem(map, "start", "goal"));
+            Assert.Equal("b, d, goal", locations(actions));
+            Assert.Equal(5.5, search.getMetrics().getDouble(QueueSearch.METRIC_PATH_COST));
+        }
+
+        [Fact]
+        public void DepthFirstTreeSearchPlacesEightQueens()
+        {
+            Problem problem = NQueensFunctionFactory.createIncrementalFormulationProblem(8);
+            var actions = new DepthFirstSearch(new TreeSearch()).search(problem);
+            Assert.Equal(8, actions.Count);
+            assertSolves(problem, actions);
+        }
+
+        [Fact]
+        public void DepthLimitedSearchPlacesEightQueens()
+        {
+            Problem problem = NQueensFunctionFactory.createIncrementalFormulationProblem(8);
+            var search = new DepthLimitedSearch(8);
+            var actions = search.search(problem);
+            Assert.Equal(8, actions.Count);
+            assertSolves(problem, actions);
+        }
+
+        [Fact]
+        public void DepthLimitedSearchCutsOff()
+        {
+            Problem problem = NQueensFunctionFactory.createIncrementalFormulationProblem(8);
+            var search = new DepthLimitedSearch(1);
+            Assert.True(search.isCutoffResult(search.findNode(problem)));
+            Assert.Empty(search.search(problem));
+        }
+
+        [Fact]
+        public void DepthLimitedSearchFails()
+        {
+            Problem problem = NQueensFunctionFactory.createIncrementalFormulationProblem(3);
+            var search = new DepthLimitedSearch(5);
+            Assert.Null(search.findNode(problem));
+        }
+
+        [Fact]
+        public void DepthLimitedSearchOnTheRomaniaMap()
+        {
+            Problem problem = mapProblem(romania, R.ARAD, R.BUCHAREST);
+            var shallow = new DepthLimitedSearch(2);
+            Assert.True(shallow.isCutoffResult(shallow.findNode(problem)));
+            // the only path of three steps goes through Fagaras
+            var search = new DepthLimitedSearch(3);
+            Assert.Equal("Sibiu, Fagaras, Bucharest", locations(search.search(problem)));
+            Assert.Equal(450.0, search.getMetrics().getDouble(DepthLimitedSearch.METRIC_PATH_COST));
+        }
+
+        [Fact]
+        public void IterativeDeepeningSearchPlacesEightQueens()
+        {
+            Problem problem = NQueensFunctionFactory.createIncrementalFormulationProblem(8);
+            var actions = new IterativeDeepeningSearch().search(problem);
+            Assert.Equal(8, actions.Count);
+            assertSolves(problem, actions);
+        }
+
+        [Fact]
+        public void IterativeDeepeningSearchFindsTheShallowestPath()
+        {
+            var search = new IterativeDeepeningSearch();
+            var actions = search.search(mapProblem(romania, R.ARAD, R.BUCHAREST));
+            Assert.Equal("Sibiu, Fagaras, Bucharest", locations(actions));
+            Assert.Equal(450.0, search.getMetrics().getDouble(IterativeDeepeningSearch.METRIC_PATH_COST));
+        }
+
+        [Fact]
+        public void IterativeDeepeningSearchFailsOnThreeQueens()
+        {
+            Problem problem = NQueensFunctionFactory.createIncrementalFormulationProblem(3);
+            Assert.Empty(new IterativeDeepeningSearch().search(problem));
+        }
+
+        [Fact]
+        public void BidirectionalSearchFindsTheCheapestPath()
+        {
+            var search = new BidirectionalBestFirstSearch();
+            var problem = new BidirectionalMapProblem(romania, R.ARAD, R.BUCHAREST);
+            var actions = search.search(problem);
+            Assert.Equal("Sibiu, RimnicuVilcea, Pitesti, Bucharest", locations(actions));
+            Assert.Equal(418.0, search.getMetrics().getDouble(BidirectionalBestFirstSearch.METRIC_PATH_COST));
+        }
+
+        [Fact]
+        public void BidirectionalSearchWithAForwardHeuristic()
+        {
+            var h = new StraightLineDistanceHeuristicFunction(R.BUCHAREST, romania);
+            var search = new BidirectionalBestFirstSearch(new AStarLike(h),
+                new BidirectionalBestFirstSearch.PathCostEvaluationFunction());
+            var actions = search.search(new BidirectionalMapProblem(romania, R.ARAD, R.BUCHAREST));
+            Assert.Equal("Sibiu, RimnicuVilcea, Pitesti, Bucharest", locations(actions));
+        }
+
+        [Fact]
+        public void BidirectionalSearchSolvesTheEightPuzzle()
+        {
+            var board = new EightPuzzleBoard(new[] { 1, 4, 2, 7, 5, 8, 3, 0, 6 });
+            var problem = new BidirectionalEightPuzzleProblem(board);
+            var actions = new BidirectionalBestFirstSearch().search(problem);
+            Assert.Equal(9, actions.Count);
+            assertSolves(problem, actions);
+        }
+
+        [Fact]
+        public void BidirectionalSearchAtTheGoal()
+        {
+            var actions = new BidirectionalBestFirstSearch().search(new BidirectionalMapProblem(romania, R.ARAD, R.ARAD));
+            Assert.Single(actions);
+            Assert.True(actions[0].isNoOp());
+        }
+
+        private class AStarLike : EvaluationFunction
+        {
+            private readonly HeuristicFunction h;
+
+            public AStarLike(HeuristicFunction h)
+            {
+                this.h = h;
+            }
+
+            public double f(Node n)
+            {
+                return n.PathCost + h.h(n.State);
+            }
+        }
+    }
+}

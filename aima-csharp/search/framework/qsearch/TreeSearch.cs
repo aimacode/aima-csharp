@@ -18,7 +18,7 @@ namespace aima.core.search.framework.qsearch
      * 
      * <br>
      * This implementation is based on the template method
-     * {@link #search(Problem, Queue)} from superclass {@link QueueSearch} and
+     * {@link #search(Problem, Frontier)} from superclass {@link QueueSearch} and
      * provides implementations for the needed primitive operations.
      * 
      * @author Ravi Mohan
@@ -42,8 +42,8 @@ namespace aima.core.search.framework.qsearch
          */
         protected override void addToFrontier(Node node)
         {
-            frontier.Enqueue(node);
-            updateMetrics(frontier.Count);
+            frontier.add(node);
+            updateMetrics(frontier.size());
         }
 
         /**
@@ -53,8 +53,8 @@ namespace aima.core.search.framework.qsearch
          */
         protected override Node removeFromFrontier()
         {
-            Node result = frontier.Dequeue();
-            updateMetrics(frontier.Count);
+            Node result = frontier.remove();
+            updateMetrics(frontier.size());
             return result;
         }
 
@@ -63,7 +63,7 @@ namespace aima.core.search.framework.qsearch
          */
         protected override bool isFrontierEmpty()
         {
-            if (frontier.Count == 0)
+            if (frontier.isEmpty())
             {
                 return true;
             }
