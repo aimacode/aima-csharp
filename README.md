@@ -77,6 +77,7 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |11.4|407|Refinement-High-Level-Actions|[HighLevelAction](/aima-csharp/logic/planning/hierarchicalsearch/HighLevelAction.cs)|
 |11.5|409|Hierarchical-Search|[HierarchicalSearchAlgorithm](/aima-csharp/logic/planning/hierarchicalsearch/HierarchicalSearchAlgorithm.cs)|
 |11.8|414|Angelic-Search|[AngelicSearchAlgorithm](/aima-csharp/logic/planning/hierarchicalsearch/AngelicSearchAlgorithm.cs)|
+|11.10||Doubles-Tennis-Problem|[PlanningProblemFactory](/aima-csharp/logic/planning/PlanningProblemFactory.cs)|
 |13.1|484|DT-Agent|[DTAgent](/aima-csharp/agent/DTAgent.cs)|
 |13|484|Probability-Model|
 |13|487|Probability-Distribution|[ProbabilityTable](/aima-csharp/probability/util/ProbabilityTable.cs)|
