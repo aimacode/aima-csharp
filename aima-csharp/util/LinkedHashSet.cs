@@ -2,7 +2,7 @@ using System.Collections;
 
 namespace aima.core.util
 {
-    public class LinkedHashSet<T> : ISet<T>
+    public class LinkedHashSet<T> : ISet<T>, IReadOnlySet<T>
     {
 
         private readonly IDictionary<T, LinkedListNode<T>> dict;

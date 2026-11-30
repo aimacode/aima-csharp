@@ -1,0 +1,298 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using aima.core.agent.impl;
+using aima.core.logic.propositional.inference;
+using aima.core.logic.propositional.kb;
+using aima.core.logic.propositional.kb.data;
+using aima.core.logic.propositional.parsing;
+using aima.core.logic.propositional.parsing.ast;
+using aima.core.logic.propositional.transformations;
+using Xunit;
+
+namespace aima.test
+{
+    public class PropositionalInferenceTest
+    {
+        private readonly PLParser parser = new PLParser();
+
+        private static KnowledgeBase kbOf(params string[] sentences)
+        {
+            KnowledgeBase kb = new KnowledgeBase();
+            foreach (string s in sentences)
+            {
+                kb.tell(s);
+            }
+            return kb;
+        }
+
+        // the knowledge base of the bug report of Chad Carff in aima-java
+        private static KnowledgeBase chadCarffKB()
+        {
+            return kbOf("B12 <=> P11 | P13 | P22 | P02", "B21 <=> P20 | P22 | P31 | P11",
+                    "B01 <=> P00 | P02 | P11", "B10 <=> P11 | P20 | P00",
+                    "~B21", "~B12", "B10", "B01");
+        }
+
+        // the wumpus world knowledge base of section 7.4.3
+        private static KnowledgeBase wumpusKB()
+        {
+            return kbOf("~P11", "B11 <=> P12 | P21", "B21 <=> P11 | P22 | P31", "~B11", "B21");
+        }
+
+        private Clause clauseOf(string s)
+        {
+            return ConvertToConjunctionOfClauses.apply(parser.parse(s)).getClauses().First();
+        }
+
+        // TT-ENTAILS (Figure 7.10)
+
+        [Theory]
+        [InlineData("A & B", "A", true)]
+        [InlineData("A | B", "A", false)]
+        [InlineData("(A => B) & A", "B", true)]
+        [InlineData("(A => B) & B", "A", false)]
+        [InlineData("A", "~A", false)]
+        [InlineData("(A => B) & B", "X", false)]
+        [InlineData("~A", "A", false)]
+        [InlineData("A", "B", false)]
+        [InlineData("A", "~B", false)]
+        public void TTEntailsSimpleSentences(string kb, string query, bool expected)
+        {
+            Assert.Equal(expected, kbOf(kb).askWithTTEntails(query));
+        }
+
+        [Fact]
+        public void TTEntailsTheWumpusWorldExample()
+        {
+            KnowledgeBase kb = wumpusKB();
+            Assert.True(kb.askWithTTEntails("~P12"));
+            Assert.False(kb.askWithTTEntails("P22"));
+            Assert.True(chadCarffKB().askWithTTEntails("P00"));
+            Assert.False(chadCarffKB().askWithTTEntails("~P00"));
+            Assert.False(new KnowledgeBase().askWithTTEntails("((A | (~ A)) & (A | B))"));
+            Assert.True(new KnowledgeBase().askWithTTEntails("A | ~A"));
+        }
+
+        [Fact]
+        public void ModelOfTheWumpusWorldExampleSatisfiesItsKB()
+        {
+            Model model = new Model();
+            model = model.union(new PropositionSymbol("B11"), false).union(new PropositionSymbol("B21"), true)
+                    .union(new PropositionSymbol("P11"), false).union(new PropositionSymbol("P12"), false)
+                    .union(new PropositionSymbol("P21"), false).union(new PropositionSymbol("P22"), false)
+                    .union(new PropositionSymbol("P31"), true);
+            Assert.True(model.isTrue(wumpusKB().asSentence()));
+        }
+
+        // PL-RESOLUTION (Figure 7.13)
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void PLResolveResolvesComplementaryLiterals(bool discardTautologies)
+        {
+            PLResolution resolution = new PLResolution(discardTautologies);
+            ISet<Clause> resolvents = resolution.plResolve(clauseOf("A | B"), clauseOf("~B | C"));
+            Assert.Single(resolvents);
+            Assert.Equal(clauseOf("A | C"), resolvents.First());
+
+            Assert.Empty(resolution.plResolve(clauseOf("A | B"), clauseOf("C | D")));
+
+            resolvents = resolution.plResolve(clauseOf("A"), clauseOf("~A"));
+            Assert.Single(resolvents);
+            Assert.True(resolvents.First().isEmpty());
+
+            // two pairs of complementary literals give two tautologies
+            resolvents = resolution.plResolve(clauseOf("~P21 | B11"), clauseOf("~B11 | P21 | P12"));
+            Assert.Equal(discardTautologies ? 0 : 2, resolvents.Count);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void PLResolutionDecidesEntailment(bool discardTautologies)
+        {
+            PLResolution resolution = new PLResolution(discardTautologies);
+            Assert.False(resolution.isEntailed(kbOf("(B11 => ~P11) & B11"), parser.parse("P11")));
+            Assert.True(resolution.isEntailed(kbOf("A & B"), parser.parse("B")));
+            Assert.True(resolution.isEntailed(kbOf("(B11 => ~P11) & B11"), parser.parse("~P11")));
+            Assert.False(resolution.isEntailed(kbOf("A | B"), parser.parse("B")));
+            Assert.False(resolution.isEntailed(kbOf("(B11 => ~P11) & B11"), parser.parse("~B11")));
+            Assert.True(resolution.isEntailed(kbOf("(B11 <=> P12 | P21) & ~B11"), parser.parse("~P21")));
+            // false as KB says nothing about B
+            Assert.False(resolution.isEntailed(kbOf("(B11 <=> P12 | P21) & ~B11"), parser.parse("B")));
+        }
+
+        [Fact]
+        public void PLResolutionSolvesTheChadCarffBugReport()
+        {
+            Assert.True(new PLResolution().isEntailed(chadCarffKB(), parser.parse("P00")));
+        }
+
+        // PL-FC-ENTAILS? (Figure 7.15)
+
+        [Fact]
+        public void PLFCEntailsTheExampleOfFigure7_16()
+        {
+            KnowledgeBase kb = kbOf("P => Q", "L & M => P", "B & L => M", "A & P => L", "A & B => L", "A", "B");
+            Assert.True(new PLFCEntails().isEntailed(kb, new PropositionSymbol("Q")));
+            Assert.False(new PLFCEntails().isEntailed(kbOf("P => Q", "A"), new PropositionSymbol("Q")));
+        }
+
+        [Fact]
+        public void PLFCEntailsRejectsNonDefiniteClauses()
+        {
+            KnowledgeBase kb = kbOf("P => Q", "L & M => P", "B & L => M", "~A & P => L", "A & B => L", "A", "B");
+            Assert.Throws<ArgumentException>(() => new PLFCEntails().isEntailed(kb, new PropositionSymbol("Q")));
+        }
+
+        // DPLL-SATISFIABLE? (Figure 7.17)
+
+        private static DPLL newDPLL(bool optimized)
+        {
+            return optimized ? new OptimizedDPLL() : new DPLL();
+        }
+
+        private bool dpllOn(DPLL dpll, string sentence, Model model)
+        {
+            Sentence s = parser.parse(sentence);
+            return dpll.dpll(ConvertToConjunctionOfClauses.apply(s).getClauses(),
+                    new List<PropositionSymbol>(SymbolCollector.getSymbolsFrom(s)), model);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void DPLLChecksSatisfiability(bool optimized)
+        {
+            DPLL dpll = newDPLL(optimized);
+            PropositionSymbol a = new PropositionSymbol("A");
+            PropositionSymbol b = new PropositionSymbol("B");
+            PropositionSymbol c = new PropositionSymbol("C");
+            Assert.True(dpllOn(dpll, "A & B & (A | B)", new Model().union(a, true).union(b, true)));
+            Assert.False(dpllOn(dpll, "(A | B) & (A => B)", new Model().union(a, true).union(b, false)));
+            // aima-java issue 66
+            Assert.True(dpllOn(dpll, "((A | B) | C)", new Model().union(a, false).union(b, false).union(c, true)));
+            Assert.False(dpll.isSatisfiable(parser.parse("A & ~A")));
+            Assert.True(dpll.isSatisfiable(parser.parse("(A | ~A) & (A | B)")));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void DPLLDecidesEntailment(bool optimized)
+        {
+            DPLL dpll = newDPLL(optimized);
+            Assert.True(dpll.isEntailed(chadCarffKB(), parser.parse("P00")));
+            Assert.False(dpll.isEntailed(chadCarffKB(), parser.parse("~P00")));
+            Assert.False(dpll.isEntailed(kbOf("A"), parser.parse("B")));
+            Assert.False(dpll.isEntailed(kbOf("A"), parser.parse("~B")));
+            Assert.True(dpll.isEntailed(wumpusKB(), parser.parse("~P12")));
+            Assert.False(dpll.isEntailed(wumpusKB(), parser.parse("P22")));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void DPLLSolvesWithAModel(bool optimized)
+        {
+            IReadOnlySet<Clause> clauses = ConvertToConjunctionOfClauses
+                    .apply(parser.parse("(A | B) & (~A | C) & (~B | ~C) & (A | ~C)")).getClauses();
+            Model model = newDPLL(optimized).solve(clauses);
+            Assert.NotNull(model);
+            Assert.True(model.satisfies(clauses));
+            Assert.Null(newDPLL(optimized).solve(ConvertToConjunctionOfClauses.apply(parser.parse("A & ~A")).getClauses()));
+        }
+
+        // WALKSAT (Figure 7.18)
+
+        [Fact]
+        public void WalkSATFindsAModelOfASatisfiableSentence()
+        {
+            IReadOnlySet<Clause> clauses = ConvertToConjunctionOfClauses
+                    .apply(parser.parse("(A | B) & (~A | C) & (~B | ~C) & (A | ~C)")).getClauses();
+            Model model = new WalkSAT(new Random(1)).walkSAT(clauses, 0.5, 10000);
+            Assert.NotNull(model);
+            Assert.True(model.satisfies(clauses));
+        }
+
+        [Fact]
+        public void WalkSATFailsOnAnUnsatisfiableSentence()
+        {
+            IReadOnlySet<Clause> clauses = ConvertToConjunctionOfClauses
+                    .apply(parser.parse("(A | B) & (A | ~B) & (~A | B) & (~A | ~B)")).getClauses();
+            Assert.Null(new WalkSAT(new Random(1)).walkSAT(clauses, 0.5, 100));
+            Assert.Throws<ArgumentException>(() => new WalkSAT(new Random(1)).walkSAT(clauses, 1.5, 100));
+        }
+
+        // SATPLAN (Figure 7.22)
+
+        private class Describe : SATPlan.Describe
+        {
+            private readonly Func<int, Sentence> assertionsFunction;
+
+            public Describe(Func<int, Sentence> assertionsFunction)
+            {
+                this.assertionsFunction = assertionsFunction;
+            }
+
+            public Sentence assertions(int t)
+            {
+                return assertionsFunction(t);
+            }
+        }
+
+        // the actions are the true symbols Move<from><to>_<t>, in the order of t
+        private class MoveExtractor : SATPlan.SolutionExtractor
+        {
+            public List<aima.core.agent.Action> extractSolution(Model model)
+            {
+                return model.getAssignedSymbols()
+                        .Where(s => s.getSymbol().StartsWith("Move") && model.isTrue(s))
+                        .OrderBy(s => int.Parse(s.getSymbol().Split('_')[1]))
+                        .Select(s => (aima.core.agent.Action)new DynamicAction(s.getSymbol().Split('_')[0]))
+                        .ToList();
+            }
+        }
+
+        [Fact]
+        public void SATPlanFindsTheShortestPlan()
+        {
+            // a robot moves along the line A - B - C, from A to C
+            string[] moves = { "MoveAB", "MoveBA", "MoveBC", "MoveCB" };
+            Describe init = new Describe(t => parser.parse("At_A_0 & ~At_B_0 & ~At_C_0"));
+            Describe transition = new Describe(t =>
+            {
+                List<Sentence> axioms = new List<Sentence>();
+                for (int i = 0; i < t; i++)
+                {
+                    int j = i + 1;
+                    // the successor-state axioms
+                    axioms.Add(parser.parse($"At_A_{j} <=> MoveBA_{i} | At_A_{i} & ~MoveAB_{i}"));
+                    axioms.Add(parser.parse($"At_B_{j} <=> MoveAB_{i} | MoveCB_{i} | At_B_{i} & ~MoveBA_{i} & ~MoveBC_{i}"));
+                    axioms.Add(parser.parse($"At_C_{j} <=> MoveBC_{i} | At_C_{i} & ~MoveCB_{i}"));
+                    // the preconditions
+                    axioms.Add(parser.parse($"(MoveAB_{i} => At_A_{i}) & (MoveBA_{i} => At_B_{i})"));
+                    axioms.Add(parser.parse($"(MoveBC_{i} => At_B_{i}) & (MoveCB_{i} => At_C_{i})"));
+                    // one action at a time
+                    for (int k = 0; k < moves.Length; k++)
+                    {
+                        for (int l = k + 1; l < moves.Length; l++)
+                        {
+                            axioms.Add(parser.parse($"~({moves[k]}_{i} & {moves[l]}_{i})"));
+                        }
+                    }
+                }
+                return Sentence.newConjunction(axioms);
+            });
+            Describe goal = new Describe(t => parser.parse($"At_C_{t}"));
+
+            SATPlan satPlan = new SATPlan(new DPLL(), new MoveExtractor());
+            List<aima.core.agent.Action> plan = satPlan.satPlan(init, transition, goal, 3);
+            Assert.NotNull(plan);
+            Assert.Equal(new[] { "MoveAB", "MoveBC" }, plan.Select(a => ((DynamicAction)a).getName()));
+            Assert.Null(satPlan.satPlan(init, transition, goal, 1));
+        }
+    }
+}

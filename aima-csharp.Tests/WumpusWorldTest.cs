@@ -1,0 +1,327 @@
+using System.Collections.Generic;
+using System.Linq;
+using aima.core.agent;
+using aima.core.environment.wumpusworld;
+using aima.core.logic.propositional.inference;
+using aima.core.search.framework.problem;
+using aima.core.util;
+using Xunit;
+
+namespace aima.test
+{
+    public class WumpusWorldTest
+    {
+        private static EntailmentChecker newChecker(bool optimized)
+        {
+            return optimized ? new OptimizedDPLL() : new DPLL();
+        }
+
+        private static LinkedHashSet<Room> rooms(params int[] xys)
+        {
+            LinkedHashSet<Room> result = new LinkedHashSet<Room>();
+            for (int i = 0; i < xys.Length; i += 2)
+            {
+                result.Add(new Room(xys[i], xys[i + 1]));
+            }
+            return result;
+        }
+
+        private static LinkedHashSet<Room> allRooms(int caveDimensions)
+        {
+            LinkedHashSet<Room> allRooms = new LinkedHashSet<Room>();
+            for (int x = 1; x <= caveDimensions; x++)
+            {
+                for (int y = 1; y <= caveDimensions; y++)
+                {
+                    allRooms.Add(new Room(x, y));
+                }
+            }
+            return allRooms;
+        }
+
+        private static void assertSameRooms(ISet<Room> expected, ISet<Room> actual)
+        {
+            Assert.True(expected.SetEquals(actual), "expected " + string.Join(" ", expected) + " but got "
+                    + string.Join(" ", actual));
+        }
+
+        private static AgentPercept percept(bool stench = false, bool breeze = false, bool glitter = false,
+                bool bump = false, bool scream = false)
+        {
+            return new AgentPercept(stench, breeze, glitter, bump, scream);
+        }
+
+        private static void step(WumpusKnowledgeBase kb, AgentPercept percept, int t)
+        {
+            kb.tellTemporalPhysicsSentences(t);
+            kb.makePerceptSentence(percept, t);
+        }
+
+        private static WumpusKnowledgeBase kb2x2FacingEast(bool optimized)
+        {
+            return new WumpusKnowledgeBase(2, 2, new AgentPosition(1, 1, AgentPosition.Orientation.FACING_EAST),
+                    newChecker(optimized));
+        }
+
+        // The functions of the route problems
+
+        [Fact]
+        public void ActionsAndResultsOfTheRouteProblems()
+        {
+            WumpusCave completeCave = new WumpusCave(4, 4);
+            ActionsFunction actionsFn = WumpusFunctions.createActionsFunction(completeCave);
+            ResultFunction resultFn = WumpusFunctions.createResultFunction(completeCave);
+
+            AgentPosition pos11n = new AgentPosition(1, 1, AgentPosition.Orientation.FACING_NORTH);
+            HashSet<aima.core.agent.Action> actions = actionsFn.actions(pos11n);
+            Assert.Equal(3, actions.Count);
+            Assert.True(actions.Contains(WumpusAction.FORWARD));
+            Assert.True(actions.Contains(WumpusAction.TURN_LEFT));
+            Assert.True(actions.Contains(WumpusAction.TURN_RIGHT));
+            Assert.Equal("[1,2]->FacingNorth", resultFn.result(pos11n, WumpusAction.FORWARD).ToString());
+            Assert.Equal("[1,1]->FacingWest", resultFn.result(pos11n, WumpusAction.TURN_LEFT).ToString());
+            Assert.Equal("[1,1]->FacingEast", resultFn.result(pos11n, WumpusAction.TURN_RIGHT).ToString());
+
+            // In front of a wall the forward action is not possible
+            Assert.False(actionsFn.actions(new AgentPosition(3, 1, AgentPosition.Orientation.FACING_SOUTH))
+                    .Contains(WumpusAction.FORWARD));
+            Assert.False(actionsFn.actions(new AgentPosition(4, 1, AgentPosition.Orientation.FACING_EAST))
+                    .Contains(WumpusAction.FORWARD));
+        }
+
+        [Fact]
+        public void CaveConfiguration()
+        {
+            WumpusCave cave = new WumpusCave(2, 2, "W . S G ");
+            Assert.Equal(new Room(1, 2), cave.getWumpus());
+            Assert.Equal(new Room(2, 1), cave.getGold());
+            Assert.Equal(new AgentPosition(1, 1, AgentPosition.Orientation.FACING_NORTH), cave.getStart());
+            Assert.Equal("W . \nS G \n", cave.ToString());
+        }
+
+        // The wumpus knowledge base
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AskCurrentPosition(bool optimized)
+        {
+            // NOTE: in the 2x2 cave there are no pits and the wumpus is in [2,2],
+            // which keeps the KB consistent.
+            WumpusKnowledgeBase kb = kb2x2FacingEast(optimized);
+            int t = 0;
+            step(kb, percept(), t);
+            Assert.Equal(new AgentPosition(1, 1, AgentPosition.Orientation.FACING_EAST), kb.askCurrentPosition(t));
+            kb.makeActionSentence(WumpusAction.FORWARD, t);
+            t++;
+            step(kb, percept(stench: true), t);
+            Assert.Equal(new AgentPosition(2, 1, AgentPosition.Orientation.FACING_EAST), kb.askCurrentPosition(t));
+            kb.makeActionSentence(WumpusAction.TURN_LEFT, t);
+            t++;
+            step(kb, percept(stench: true), t);
+            Assert.Equal(new AgentPosition(2, 1, AgentPosition.Orientation.FACING_NORTH), kb.askCurrentPosition(t));
+            kb.makeActionSentence(WumpusAction.TURN_LEFT, t);
+            t++;
+            step(kb, percept(stench: true), t);
+            Assert.Equal(new AgentPosition(2, 1, AgentPosition.Orientation.FACING_WEST), kb.askCurrentPosition(t));
+            kb.makeActionSentence(WumpusAction.FORWARD, t);
+            t++;
+            step(kb, percept(), t);
+            Assert.Equal(new AgentPosition(1, 1, AgentPosition.Orientation.FACING_WEST), kb.askCurrentPosition(t));
+            kb.makeActionSentence(WumpusAction.FORWARD, t);
+            t++;
+            step(kb, percept(bump: true), t);
+            Assert.Equal(new AgentPosition(1, 1, AgentPosition.Orientation.FACING_WEST), kb.askCurrentPosition(t));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AskSafeRooms(bool optimized)
+        {
+            WumpusKnowledgeBase kb = kb2x2FacingEast(optimized);
+            step(kb, percept(), 0);
+            assertSameRooms(rooms(1, 1, 1, 2, 2, 1), kb.askSafeRooms(0));
+
+            kb = kb2x2FacingEast(optimized);
+            step(kb, percept(stench: true), 0);
+            assertSameRooms(rooms(1, 1), kb.askSafeRooms(0));
+
+            kb = kb2x2FacingEast(optimized);
+            step(kb, percept(breeze: true), 0);
+            assertSameRooms(rooms(1, 1), kb.askSafeRooms(0));
+
+            kb = kb2x2FacingEast(optimized);
+            step(kb, percept(stench: true, breeze: true), 0);
+            assertSameRooms(rooms(1, 1), kb.askSafeRooms(0));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AskGlitter(bool optimized)
+        {
+            WumpusKnowledgeBase kb = kb2x2FacingEast(optimized);
+            step(kb, percept(), 0);
+            Assert.False(kb.askGlitter(0));
+            step(kb, percept(), 1);
+            Assert.False(kb.askGlitter(1));
+            step(kb, percept(glitter: true), 2);
+            Assert.True(kb.askGlitter(2));
+            step(kb, percept(), 3);
+            Assert.False(kb.askGlitter(3));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AskUnvisitedRooms(bool optimized)
+        {
+            WumpusKnowledgeBase kb = kb2x2FacingEast(optimized);
+            int t = 0;
+            step(kb, percept(), t);
+            assertSameRooms(rooms(1, 2, 2, 1, 2, 2), kb.askUnvisitedRooms(t));
+            kb.makeActionSentence(WumpusAction.FORWARD, t); // Move agent to [2,1]
+            t++;
+            step(kb, percept(stench: true), t); // NOTE: Wumpus in [2,2] so have stench
+            assertSameRooms(rooms(1, 2, 2, 2), kb.askUnvisitedRooms(t));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AskPossibleWumpusAndNotUnsafeRooms(bool optimized)
+        {
+            WumpusKnowledgeBase kb = new WumpusKnowledgeBase(2, 2, newChecker(optimized));
+            step(kb, percept(), 0);
+            assertSameRooms(rooms(2, 2), kb.askPossibleWumpusRooms(0));
+            assertSameRooms(rooms(1, 1, 1, 2, 2, 1), kb.askNotUnsafeRooms(0));
+
+            kb = new WumpusKnowledgeBase(2, 2, newChecker(optimized));
+            step(kb, percept(stench: true), 0);
+            assertSameRooms(rooms(1, 2, 2, 1), kb.askPossibleWumpusRooms(0));
+            assertSameRooms(rooms(1, 1, 1, 2, 2, 1, 2, 2), kb.askNotUnsafeRooms(0));
+
+            kb = new WumpusKnowledgeBase(3, 3, newChecker(optimized));
+            step(kb, percept(), 0);
+            assertSameRooms(rooms(1, 3, 2, 2, 2, 3, 3, 1, 3, 2, 3, 3), kb.askPossibleWumpusRooms(0));
+        }
+
+        [Fact]
+        public void ExampleOfSection7_2()
+        {
+            // a 3x3 cave covers all the rooms of the example, and makes the
+            // inference faster
+            WumpusKnowledgeBase kb = new WumpusKnowledgeBase(3, 3,
+                    new AgentPosition(1, 1, AgentPosition.Orientation.FACING_EAST), new OptimizedDPLL());
+            int t = 0;
+            step(kb, percept(), t);
+            kb.makeActionSentence(WumpusAction.FORWARD, t);
+            t++; // 1
+            step(kb, percept(breeze: true), t);
+            kb.makeActionSentence(WumpusAction.TURN_RIGHT, t);
+            t++; // 2
+            step(kb, percept(breeze: true), t);
+            kb.makeActionSentence(WumpusAction.TURN_RIGHT, t);
+            t++; // 3
+            step(kb, percept(breeze: true), t);
+            kb.makeActionSentence(WumpusAction.FORWARD, t);
+            t++; // 4
+            step(kb, percept(), t);
+            kb.makeActionSentence(WumpusAction.TURN_RIGHT, t);
+            t++; // 5
+            step(kb, percept(), t);
+            kb.makeActionSentence(WumpusAction.FORWARD, t);
+            t++; // 6
+            step(kb, percept(stench: true), t);
+            Assert.True(kb.ask(kb.newSymbol(WumpusKnowledgeBase.LOCATION, t, 1, 2)));
+            Assert.True(kb.ask(kb.newSymbol(WumpusKnowledgeBase.WUMPUS, 1, 3)));
+            Assert.True(kb.ask(kb.newSymbol(WumpusKnowledgeBase.PIT, 3, 1)));
+            Assert.True(kb.ask(kb.newSymbol(WumpusKnowledgeBase.OK_TO_MOVE_INTO, t, 2, 2)));
+        }
+
+        // HYBRID-WUMPUS-AGENT (Figure 7.20)
+
+        [Fact]
+        public void PlanRoute()
+        {
+            HybridWumpusAgent hwa = new HybridWumpusAgent(4, 4, new AgentPosition(1, 1, AgentPosition.Orientation.FACING_EAST));
+            // Should be an empty plan as we are already at the goal.
+            Assert.Empty(hwa.planRouteToRooms(rooms(1, 1), allRooms(4)));
+
+            hwa = new HybridWumpusAgent(4, 4, new AgentPosition(2, 1, AgentPosition.Orientation.FACING_EAST));
+            Assert.Equal(new[] { WumpusAction.TURN_LEFT, WumpusAction.TURN_LEFT, WumpusAction.FORWARD },
+                    hwa.planRouteToRooms(rooms(1, 1), allRooms(4)));
+
+            hwa = new HybridWumpusAgent(4, 4, new AgentPosition(3, 1, AgentPosition.Orientation.FACING_EAST));
+            LinkedHashSet<Room> allowed = allRooms(4);
+            allowed.Remove(new Room(2, 1));
+            allowed.Remove(new Room(2, 2));
+            Assert.Equal(new[]
+                    {
+                        WumpusAction.TURN_LEFT, WumpusAction.FORWARD, WumpusAction.FORWARD,
+                        WumpusAction.TURN_LEFT, WumpusAction.FORWARD, WumpusAction.FORWARD,
+                        WumpusAction.TURN_LEFT, WumpusAction.FORWARD, WumpusAction.FORWARD
+                    },
+                    hwa.planRouteToRooms(rooms(1, 1), allowed));
+        }
+
+        [Fact]
+        public void PlanShot()
+        {
+            HybridWumpusAgent hwa = new HybridWumpusAgent(4, 4, new AgentPosition(1, 1, AgentPosition.Orientation.FACING_EAST));
+            // Should be just shoot as we are facing the Wumpus
+            Assert.Equal(new[] { WumpusAction.SHOOT }, hwa.planShot(rooms(3, 1), allRooms(4)));
+            Assert.Equal(new[] { WumpusAction.TURN_LEFT, WumpusAction.SHOOT }, hwa.planShot(rooms(1, 2), allRooms(4)));
+            Assert.Equal(new[] { WumpusAction.FORWARD, WumpusAction.TURN_LEFT, WumpusAction.SHOOT },
+                    hwa.planShot(rooms(2, 2), allRooms(4)));
+        }
+
+        [Fact]
+        public void GrabAndClimb()
+        {
+            HybridWumpusAgent hwa = new HybridWumpusAgent(2, 2, new AgentPosition(1, 1, AgentPosition.Orientation.FACING_NORTH));
+            // The gold is in the first square
+            Assert.Equal(WumpusAction.GRAB, hwa.execute(percept(stench: true, breeze: true, glitter: true)));
+            Assert.Equal(WumpusAction.CLIMB, hwa.execute(percept(stench: true, breeze: true, glitter: true)));
+        }
+
+        private class ActionTracker : EnvironmentView
+        {
+            public readonly List<string> actions = new List<string>();
+
+            public void notify(string msg)
+            {
+
+            }
+
+            public void agentAdded(Agent agent, EnvironmentState resultingState)
+            {
+
+            }
+
+            public void agentActed(Agent agent, aima.core.agent.Action action, EnvironmentState resultingState)
+            {
+                actions.Add(action.ToString());
+            }
+        }
+
+        [Fact]
+        public void SimulationOfA2x2Cave()
+        {
+            WumpusCave cave = new WumpusCave(2, 2, ""
+                    + "W . "
+                    + "S G ");
+            WumpusEnvironment env = new WumpusEnvironment(cave);
+            ActionTracker view = new ActionTracker();
+            env.addEnvironmentView(view);
+            HybridWumpusAgent agent = new HybridWumpusAgent(cave.getCaveXDimension(), cave.getCaveYDimension(), cave.getStart());
+            env.addAgent(agent);
+            env.stepUntilDone();
+            Assert.Equal("SHOOT, FORWARD, TURN_RIGHT, FORWARD, TURN_RIGHT, FORWARD, GRAB, TURN_RIGHT, FORWARD, CLIMB",
+                    string.Join(", ", view.actions));
+            Assert.True(env.isGoalGrabbed());
+            Assert.False(env.isWumpusAlive());
+        }
+    }
+}

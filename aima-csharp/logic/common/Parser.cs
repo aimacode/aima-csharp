@@ -61,7 +61,7 @@ namespace aima.core.logic.common
             {
                 throw new ParserException("Lexer Exception thrown during parsing at position " + le.getCurrentPositionInInputExceptionThrown(), le);
             }
-            return default(S);
+            return result;
         }
 
         // PROTECTED
@@ -157,7 +157,7 @@ namespace aima.core.logic.common
          */
         private bool isEndOfInput(Token t)
         {
-            return (t == null || EqualityComparer<Token>.Equals(t.getType(), LogicTokenTypes.EOI));
+            return (t == null || t.getType() == (int)LogicTokenTypes.EOI);
         }
     }
 }

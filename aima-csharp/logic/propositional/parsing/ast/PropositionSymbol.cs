@@ -1,5 +1,3 @@
-﻿using System.CodeDom.Compiler;
-
 namespace aima.core.logic.propositional.parsing.ast
 {
     /**
@@ -12,13 +10,13 @@ namespace aima.core.logic.propositional.parsing.ast
     * < br >
     * < b > Note </ b >: While the book states:< br >
     * 'We use symbols that start with an upper case letter and may contain other
-    * letters or subscripts'. In this implementation we allow any legal java
-    * identifier to stand in for a proposition symbol.
+    * letters or subscripts'. In this implementation we allow any identifier made
+    * of letters, digits and underscores, starting with a letter or an
+    * underscore, to stand in for a proposition symbol.
     *
     * @author Ciaran O'Reilly
     * @author Ravi Mohan
     *
-    * @see SourceVersion#isIdentifier(CharSequence)
     */
 
     public class PropositionSymbol : AtomicSentence
@@ -108,8 +106,18 @@ namespace aima.core.logic.propositional.parsing.ast
          */
         public static bool isPropositionSymbol(String symbol)
         {
-            CodeDomProvider provider = CodeDomProvider.CreateProvider("C#");
-            return provider.IsValidIdentifier(symbol);
+            if (String.IsNullOrEmpty(symbol) || !isPropositionSymbolIdentifierStart(symbol[0]))
+            {
+                return false;
+            }
+            for (int i = 1; i < symbol.Length; i++)
+            {
+                if (!isPropositionSymbolIdentifierPart(symbol[i]))
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /**
@@ -123,8 +131,7 @@ namespace aima.core.logic.propositional.parsing.ast
          */
         public static bool isPropositionSymbolIdentifierStart(char ch)
         {
-            CodeDomProvider provider = CodeDomProvider.CreateProvider("C#");
-            return provider.IsValidIdentifier(ch.ToString());
+            return char.IsLetter(ch) || ch == '_';
         }
 
         /**
@@ -137,8 +144,7 @@ namespace aima.core.logic.propositional.parsing.ast
          */
         public static bool isPropositionSymbolIdentifierPart(char ch)
         {
-            CodeDomProvider provider = CodeDomProvider.CreateProvider("C#");
-            return provider.IsValidIdentifier("a" + ch);
+            return char.IsLetterOrDigit(ch) || ch == '_';
         }
 
         /**
