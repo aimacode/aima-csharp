@@ -1,0 +1,211 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using aima.core.gametheory;
+using Xunit;
+
+namespace aima.test
+{
+    public class GameTheoryTest
+    {
+        // the prisoner's dilemma, payoffs as minus the years in prison; 0 =
+        // testify, 1 = refuse, indexed [Ali (row)][Bo (column)]
+        private static readonly double[][] ALI = { new double[] { -5, 0 }, new double[] { -10, -1 } };
+        private static readonly double[][] BO = { new double[] { -5, -10 }, new double[] { 0, -1 } };
+        private static readonly double[][] PENNIES1 = { new double[] { 1, -1 }, new double[] { -1, 1 } };
+        private static readonly double[][] PENNIES2 = { new double[] { -1, 1 }, new double[] { 1, -1 } };
+
+        private static double[][] G(params double[][] rows)
+        {
+            return rows;
+        }
+
+        private static void AssertClose(double[] expected, double[] actual)
+        {
+            Assert.Equal(expected.Length, actual.Length);
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.Equal(expected[i], actual[i], 9);
+            }
+        }
+
+        [Fact]
+        public void Dominance()
+        {
+            Assert.True(NormalFormGame.dominates(ALI, 0, 1));
+            Assert.False(NormalFormGame.dominates(ALI, 1, 0));
+            Assert.Equal(0, NormalFormGame.dominantStrategy(ALI));
+            // Bo's strategies are the columns of its matrix
+            double[][] boT = { new double[] { -5, 0 }, new double[] { -10, -1 } };
+            Assert.Equal(0, NormalFormGame.dominantStrategy(boT));
+            Assert.Null(NormalFormGame.dominantStrategy(PENNIES1));
+            Assert.True(NormalFormGame.dominates(G(new double[] { 1, 1 }, new double[] { 1, 0 }), 0, 1, false));
+            Assert.False(NormalFormGame.dominates(G(new double[] { 1, 1 }, new double[] { 1, 0 }), 0, 1, true));
+        }
+
+        [Fact]
+        public void IteratedDominance()
+        {
+            var survivors = NormalFormGame.iteratedDominance(ALI, BO);
+            Assert.Equal(new List<int> { 0 }, survivors.rows);
+            Assert.Equal(new List<int> { 0 }, survivors.cols);
+            survivors = NormalFormGame.iteratedDominance(PENNIES1, PENNIES2);
+            Assert.Equal(new List<int> { 0, 1 }, survivors.rows);
+            Assert.Equal(new List<int> { 0, 1 }, survivors.cols);
+        }
+
+        [Fact]
+        public void PureNashEquilibria()
+        {
+            Assert.Equal(new List<(int, int)> { (0, 0) }, NormalFormGame.pureNashEquilibria(ALI, BO));
+            Assert.Empty(NormalFormGame.pureNashEquilibria(PENNIES1, PENNIES2));
+            double[][] coordination = { new double[] { 2, 0 }, new double[] { 0, 1 } };
+            Assert.Equal(new List<(int, int)> { (0, 0), (1, 1) }, NormalFormGame.pureNashEquilibria(coordination, coordination));
+            // the battle of the sexes and the stag hunt
+            Assert.Equal(new List<(int, int)> { (0, 0), (1, 1) }, NormalFormGame.pureNashEquilibria(coordination,
+                G(new double[] { 1, 0 }, new double[] { 0, 2 })));
+            Assert.Equal(new List<(int, int)> { (0, 0), (1, 1) }, NormalFormGame.pureNashEquilibria(
+                G(new double[] { 3, 0 }, new double[] { 2, 2 }), G(new double[] { 3, 2 }, new double[] { 0, 2 })));
+        }
+
+        [Fact]
+        public void ZeroSumGames()
+        {
+            // two-finger Morra: value -1/12, both play [7/12, 5/12]
+            var morra = NormalFormGame.solveZeroSumGame(G(new double[] { 2, -3 }, new double[] { -3, 4 }));
+            Assert.Equal(-1.0 / 12, morra.value, 9);
+            AssertClose(new[] { 7.0 / 12, 5.0 / 12 }, morra.rowStrategy);
+            AssertClose(new[] { 7.0 / 12, 5.0 / 12 }, morra.colStrategy);
+
+            var pennies = NormalFormGame.solveZeroSumGame(PENNIES1);
+            Assert.Equal(0, pennies.value, 9);
+            AssertClose(new[] { 0.5, 0.5 }, pennies.rowStrategy);
+            AssertClose(new[] { 0.5, 0.5 }, pennies.colStrategy);
+
+            // rock, paper, scissors, fire, water: r = p = s = 1/9, f = w = 1/3
+            var rpsfw = NormalFormGame.solveZeroSumGame(G(
+                new double[] { 0, -1, 1, -1, 1 },
+                new double[] { 1, 0, -1, -1, 1 },
+                new double[] { -1, 1, 0, -1, 1 },
+                new double[] { 1, 1, 1, 0, -1 },
+                new double[] { -1, -1, -1, 1, 0 }));
+            Assert.Equal(0, rpsfw.value, 9);
+            double[] expected = { 1.0 / 9, 1.0 / 9, 1.0 / 9, 1.0 / 3, 1.0 / 3 };
+            AssertClose(expected, rpsfw.rowStrategy);
+            AssertClose(expected, rpsfw.colStrategy);
+
+            // a saddle point: row 0 against column 1
+            var saddle = NormalFormGame.solveZeroSumGame(G(new double[] { 4, 3 }, new double[] { 2, 1 }));
+            Assert.Equal(3, saddle.value, 9);
+            AssertClose(new[] { 1.0, 0.0 }, saddle.rowStrategy);
+            AssertClose(new[] { 0.0, 1.0 }, saddle.colStrategy);
+        }
+
+        // the glove market: players 1 and 2 hold a left glove, player 3 a
+        // right one, and a coalition is worth the pairs it can make
+        private static double Gloves(ISet<int> coalition)
+        {
+            int lefts = (coalition.Contains(1) ? 1 : 0) + (coalition.Contains(2) ? 1 : 0);
+            int rights = coalition.Contains(3) ? 1 : 0;
+            return Math.Min(lefts, rights);
+        }
+
+        [Fact]
+        public void ShapleyValue()
+        {
+            CooperativeGame<int> game = new CooperativeGame<int>(new[] { 1, 2, 3 }, Gloves);
+            Dictionary<int, double> phi = game.shapleyValue();
+            Assert.Equal(1.0 / 6, phi.GetValueOrDefault(1), 9);
+            Assert.Equal(1.0 / 6, phi.GetValueOrDefault(2), 9);
+            Assert.Equal(2.0 / 3, phi.GetValueOrDefault(3), 9);
+            Assert.Equal(game.value(new[] { 1, 2, 3 }), phi.Values.Sum(), 9);
+        }
+
+        [Fact]
+        public void Core()
+        {
+            CooperativeGame<int> game = new CooperativeGame<int>(new[] { 1, 2, 3 }, Gloves);
+            Assert.True(game.isInCore(new Dictionary<int, double> { { 1, 0 }, { 2, 0 }, { 3, 1 } }));
+            // the coalition {2, 3} can make a pair on its own
+            Assert.False(game.isInCore(new Dictionary<int, double> { { 1, 0.5 }, { 2, 0 }, { 3, 0.5 } }));
+            Assert.False(game.isInCore(new Dictionary<int, double> { { 1, 0 }, { 2, 0 }, { 3, 0.5 } }));
+        }
+
+        private static List<List<string>> Ballots(params (int count, string ranking)[] groups)
+        {
+            List<List<string>> ballots = new List<List<string>>();
+            foreach ((int count, string ranking) g in groups)
+            {
+                for (int i = 0; i < g.count; i++)
+                {
+                    ballots.Add(g.ranking.Split(' ').ToList());
+                }
+            }
+            return ballots;
+        }
+
+        [Fact]
+        public void Voting()
+        {
+            // plurality, Borda and Condorcet disagree on this election
+            List<List<string>> election = Ballots((4, "a b c"), (3, "b c a"), (2, "c b a"));
+            Assert.Equal("a", SocialChoice.pluralityWinner(election));
+            Assert.Equal("b", SocialChoice.bordaWinner(election));
+            Assert.True(SocialChoice.condorcetWinner(election, out string winner));
+            Assert.Equal("b", winner);
+            // Condorcet's paradox: the majority preference is cyclic
+            List<List<string>> paradox = Ballots((1, "a b c"), (1, "c a b"), (1, "b c a"));
+            Assert.False(SocialChoice.condorcetWinner(paradox, out winner));
+        }
+
+        [Fact]
+        public void VickreyAuction()
+        {
+            var result = Mechanisms.vickreyAuction(new List<(string, double)> { ("a", 10), ("b", 8), ("c", 5) });
+            Assert.Equal("a", result.winner);
+            Assert.Equal(8, result.price);
+            Assert.Equal(7, Mechanisms.vickreyAuction(new List<(string, double)> { ("a", 7) }).price);
+        }
+
+        [Fact]
+        public void ContractNet()
+        {
+            Dictionary<(string, string), double?> costs = new Dictionary<(string, string), double?>
+            {
+                { ("painter", "paint"), 10 },
+                { ("painter", "wire"), null },
+                { ("cheap_painter", "paint"), 7 },
+                { ("cheap_painter", "wire"), null },
+                { ("electrician", "paint"), null },
+                { ("electrician", "wire"), 5 }
+            };
+            var allocation = Mechanisms.contractNet(new List<string> { "paint", "wire" },
+                new List<string> { "painter", "cheap_painter", "electrician" },
+                (agent, task) => costs.GetValueOrDefault((agent, task)));
+            Assert.Equal(("cheap_painter", 7.0), allocation.GetValueOrDefault("paint"));
+            Assert.Equal(("electrician", 5.0), allocation.GetValueOrDefault("wire"));
+            var nobody = Mechanisms.contractNet(new List<string> { "fly" }, new List<string> { "painter" },
+                (agent, task) => (double?)null);
+            Assert.True(nobody.ContainsKey("fly"));
+            Assert.Null(nobody.GetValueOrDefault("fly"));
+            // with values instead of costs, the highest bid wins
+            var values = Mechanisms.contractNet(new List<string> { "paint" }, new List<string> { "painter", "cheap_painter" },
+                (agent, task) => costs.GetValueOrDefault((agent, task)), false);
+            Assert.Equal(("painter", 10.0), values.GetValueOrDefault("paint"));
+        }
+
+        [Fact]
+        public void AlternatingOffersBargaining()
+        {
+            var equal = Mechanisms.alternatingOffersBargaining(0.5, 0.5);
+            Assert.Equal(1 / 1.5, equal.shareA, 9);
+            Assert.Equal(0.5 / 1.5, equal.shareB, 9);
+            var ultimatum = Mechanisms.alternatingOffersBargaining(0, 0);
+            Assert.Equal(1, ultimatum.shareA, 9);
+            Assert.Equal(0, ultimatum.shareB, 9);
+            var patient = Mechanisms.alternatingOffersBargaining(0.9, 0.5);
+            Assert.True(patient.shareA > patient.shareB);
+            Assert.Equal(1, patient.shareA + patient.shareB, 9);
+        }
+    }
+}
