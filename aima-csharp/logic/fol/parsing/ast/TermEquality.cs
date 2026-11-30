@@ -51,12 +51,12 @@ namespace aima.core.logic.fol.parsing.ast
 
         List<Term> AtomicSentence.getArgs()
         {
-            return null;
+            return new List<Term>(terms);
         }
 
         AtomicSentence AtomicSentence.copy()
         {
-            return null;
+            return (AtomicSentence)copy();
         }
 
         public List<FOLNode> getArgs()
@@ -76,7 +76,7 @@ namespace aima.core.logic.fol.parsing.ast
 
         public Sentence copySentence()
         {
-            return null;
+            return (Sentence)copy();
         }
 
         // END-AtomicSentence

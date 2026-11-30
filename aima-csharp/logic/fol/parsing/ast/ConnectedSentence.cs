@@ -64,7 +64,7 @@ namespace aima.core.logic.fol.parsing.ast
 
         public FOLNode copy()
         {
-            return null;
+            return copySentence();
         }
 
         public Sentence copySentence()

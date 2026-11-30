@@ -16,6 +16,17 @@ namespace aima.core.logic.propositional.inference
      */
     public class OptimizedDPLL : DPLL
     {
+        public OptimizedDPLL()
+        {
+
+        }
+
+        /** OptimizedDPLL branching with the given heuristic (see {@link DPLL}). */
+        public OptimizedDPLL(BranchingHeuristic branchingHeuristic) : base(branchingHeuristic)
+        {
+
+        }
+
         /**
          * DPLL(clauses, symbols, model)<br>
          *
@@ -83,12 +94,16 @@ namespace aima.core.logic.propositional.inference
             }
 
             // P <- FIRST(symbols); rest <- REST(symbols)
-            PropositionSymbol p = Util.first(symbols);
-            List<PropositionSymbol> rest = Util.rest(symbols);
+            // (P and the value tried first come from the branching heuristic;
+            // the clauses left here are all unknown)
+            pAndValue = branchingHeuristic.choose(symbols, unknownClauses);
+            PropositionSymbol p = pAndValue.getFirst();
+            bool value = pAndValue.getSecond();
+            List<PropositionSymbol> rest = minus(symbols, p);
             // return DPLL(clauses, rest, model U {P = true}) or
             // ...... DPLL(clauses, rest, model U {P = false})
-            return callDPLL(clauses, rest, model, p, true)
-                    || callDPLL(clauses, rest, model, p, false);
+            return callDPLL(clauses, rest, model, p, value)
+                    || callDPLL(clauses, rest, model, p, !value);
         }
 
         // PROTECTED

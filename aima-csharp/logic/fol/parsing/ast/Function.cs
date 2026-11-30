@@ -45,7 +45,7 @@ namespace aima.core.logic.fol.parsing.ast
 
         List<FOLNode> FOLNode.getArgs()
         {
-            return null;
+            return new List<FOLNode>(terms);
         }
 
         public List<Term> getArgs()

@@ -75,7 +75,7 @@ namespace aima.core.logic.fol.parsing.ast
 
         public Sentence copySentence()
         {
-            return null;
+            return (Sentence)copy();
         }
 
         // END-Sentence
