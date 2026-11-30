@@ -113,7 +113,7 @@ namespace aima.core.agent.impl
             }
         }
 
-        public bool isDone()
+        public virtual bool isDone()
         {
             foreach (Agent agent in agents)
             {
