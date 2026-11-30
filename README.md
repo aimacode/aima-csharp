@@ -1,241 +1,242 @@
-# `aima-csharp` [![test](https://github.com/aimacode/aima-csharp/actions/workflows/test.yml/badge.svg)](https://github.com/aimacode/aima-csharp/actions/workflows/test.yml)
+# aima-csharp [![tests](https://github.com/aimacode/aima-csharp/actions/workflows/tests.yml/badge.svg)](https://github.com/aimacode/aima-csharp/actions/workflows/tests.yml) [![license](https://img.shields.io/github/license/aimacode/aima-csharp)](LICENSE)
 
 C# code for the book *[Artificial Intelligence: A Modern Approach](https://aima.cs.berkeley.edu)*. You can use this in conjunction with a course on AI, or for study on your own.
 
-## Index of Implemented Algorithms
+## Installation
 
-Here is a table of algorithms, the figure, name of the code in the book, and the file where they are implemented in the code. This chart was made for the third edition of the book and needs to be updated for the upcoming fourth edition. Empty implementations are a good place for contributors to look for an issue. The [aima-pseudocode](https://github.com/aimacode/aima-pseudocode) project describes all the algorithms from the book.
+The code needs the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later. The library is the project `aima` (namespaces `aima.core...`), and its tests, written with xUnit, are the project `aima.Tests`:
 
-|Fig|Page|Name (in book)|Code|
-| -------- |:--------:| :-----| :----- |
-|2|34|Environment|[Environment](/aima-csharp/agent/Environment.cs)|
-|2.1|35|Agent|[Agent](/aima-csharp/agent/Agent.cs)|
-|2||Random-Agent-Program|[RandomAgentProgram](/aima-csharp/agent/impl/aprog/RandomAgentProgram.cs)|
-|2||Random-Vacuum-Agent|[RandomVacuumAgent](/aima-csharp/environment/vacuum/RandomVacuumAgent.cs)|
-|2.3|36|Table-Driven-Vacuum-Agent|[TableDrivenVacuumAgent](/aima-csharp/environment/vacuum/TableDrivenVacuumAgent.cs)|
-|2.7|47|Table-Driven-Agent|[TableDrivenAgentProgram](/aima-csharp/agent/impl/aprog/TableDrivenAgentProgram.cs)|
-|2.8|48|Reflex-Vacuum-Agent|[ReflexVacuumAgent](/aima-csharp/environment/vacuum/ReflexVacuumAgent.cs)|
-|2.10|49|Simple-Reflex-Agent|[SimpleReflexAgentProgram](/aima-csharp/agent/impl/aprog/SimpleReflexAgentProgram.cs)|
-|2.12|51|Model-Based-Reflex-Agent|[ModelBasedReflexAgentProgram](/aima-csharp/agent/impl/aprog/ModelBasedReflexAgentProgram.cs)|
-|2||Model-Based-Vacuum-Agent|[ModelBasedVacuumAgent](/aima-csharp/environment/vacuum/ModelBasedVacuumAgent.cs)|
-|3|66|Problem|
-|3.1|67|Simple-Problem-Solving-Agent|[SimpleProblemSolvingAgent](/aima-csharp/search/framework/SimpleProblemSolvingAgent.cs)|
-|3.2|68|Romania|[SimplifiedRoadMapOfPartOfRomania](/aima-csharp/environment/map/SimplifiedRoadMapOfPartOfRomania.cs)|
-|3.7|77|Tree-Search|[TreeSearch](/aima-csharp/search/framework/qsearch/TreeSearch.cs)|
-|3.7|77|Graph-Search|[GraphSearch](/aima-csharp/search/framework/qsearch/GraphSearch.cs)|
-|3.10|79|Node|[Node](/aima-csharp/search/framework/Node.cs)|
-|3.11|82|Breadth-First-Search|[BreadthFirstSearch](/aima-csharp/search/uninformed/BreadthFirstSearch.cs)|
-|3.14|84|Uniform-Cost-Search|[UniformCostSearch](/aima-csharp/search/uninformed/UniformCostSearch.cs)|
-|3|85|Depth-First-Search|[DepthFirstSearch](/aima-csharp/search/uninformed/DepthFirstSearch.cs)|
-|3.17|88|Depth-Limited-Search|[DepthLimitedSearch](/aima-csharp/search/uninformed/DepthLimitedSearch.cs)|
-|3.18|89|Iterative-Deepening-Search|[IterativeDeepeningSearch](/aima-csharp/search/uninformed/IterativeDeepeningSearch.cs)|
-|3|90|Bidirectional-Search|[BidirectionalBestFirstSearch](/aima-csharp/search/uninformed/BidirectionalBestFirstSearch.cs)|
-|3|92|Best-First-Search|[BestFirstSearch](/aima-csharp/search/informed/BestFirstSearch.cs)|
-|3|92|Greedy-Best-First-Search|[GreedyBestFirstSearch](/aima-csharp/search/informed/GreedyBestFirstSearch.cs)|
-|3|93|A\* Search|[AStarSearch](/aima-csharp/search/informed/AStarSearch.cs)|
-|3||Iterative-Deepening-A\*-Search|[IterativeDeepeningAStarSearch](/aima-csharp/search/informed/IterativeDeepeningAStarSearch.cs)|
-|3.26|99|Recursive-Best-First-Search|[RecursiveBestFirstSearch](/aima-csharp/search/informed/RecursiveBestFirstSearch.cs)|
-|3|101|SMA\*|[SMAStarSearch](/aima-csharp/search/informed/SMAStarSearch.cs)|
-|3||Grid-Problem|[GridProblem](/aima-csharp/environment/grid/GridProblem.cs)|
-|3||Pour-Problem|[PourProblem](/aima-csharp/environment/pour/PourProblem.cs)|
-|3||Traveling-Salesman-Problem|[TravelingSalesmanProblem](/aima-csharp/environment/tsp/TravelingSalesmanProblem.cs)|
-|4.2|122|Hill-Climbing|[HillClimbingSearch](/aima-csharp/search/Local/HillClimbingSearch.cs)|
-|4||Stochastic-Hill-Climbing|[StochasticHillClimbingSearch](/aima-csharp/search/Local/StochasticHillClimbingSearch.cs)|
-|4||First-Choice-Hill-Climbing|[FirstChoiceHillClimbingSearch](/aima-csharp/search/Local/FirstChoiceHillClimbingSearch.cs)|
-|4||Random-Restart-Hill-Climbing|[RandomRestartHillClimbingSearch](/aima-csharp/search/Local/RandomRestartHillClimbingSearch.cs)|
-|4||Peak-Finding-Problem|[PeakFindingProblem](/aima-csharp/environment/grid/PeakFindingProblem.cs)|
-|4.5|126|Simulated-Annealing|[SimulatedAnnealingSearch](/aima-csharp/search/Local/SimulatedAnnealingSearch.cs)|
-|4||Local-Beam-Search|[LocalBeamSearch](/aima-csharp/search/Local/LocalBeamSearch.cs)|
-|4.8|129|Genetic-Algorithm|[GeneticAlgorithm](/aima-csharp/search/Local/GeneticAlgorithm.cs)|
-|4.11|136|And-Or-Graph-Search|[AndOrSearch](/aima-csharp/search/nondeterministic/AndOrSearch.cs)|
-|4|147|Online-Search-Problem|[OnlineSearchProblem](/aima-csharp/search/online/OnlineSearchProblem.cs)|
-|4.21|150|Online-DFS-Agent|[OnlineDFSAgent](/aima-csharp/search/online/OnlineDFSAgent.cs)|
-|4.24|152|LRTA\*-Agent|[LRTAStarAgent](/aima-csharp/search/online/LRTAStarAgent.cs)|
-|5.3|166|Minimax-Decision|[MinimaxSearch](/aima-csharp/search/adversarial/MinimaxSearch.cs)|
-|5.7|170|Alpha-Beta-Search|[AlphaBetaSearch](/aima-csharp/search/adversarial/AlphaBetaSearch.cs)|
-|5||Alpha-Beta-Cutoff-Search|[AlphaBetaCutoffSearch](/aima-csharp/search/adversarial/AlphaBetaCutoffSearch.cs)|
-|5||Stochastic-Game|[StochasticGame](/aima-csharp/search/adversarial/StochasticGame.cs)|
-|5||Expectiminimax|[ExpectiminimaxSearch](/aima-csharp/search/adversarial/ExpectiminimaxSearch.cs)|
-|5||Random-Player|[RandomPlayer](/aima-csharp/search/adversarial/RandomPlayer.cs)|
-|5||Play-Game|[GamePlay](/aima-csharp/search/adversarial/GamePlay.cs)|
-|5.11 (4e)||Monte-Carlo-Tree-Search|[MonteCarloTreeSearch](/aima-csharp/search/adversarial/MonteCarloTreeSearch.cs)|
-|6|202|CSP|[CSP](/aima-csharp/search/csp/CSP.cs)|
-|6.1|204|Map-CSP|[MapCSP](/aima-csharp/search/csp/examples/MapCSP.cs)|
-|6.2||Cryptarithmetic|[NaryCSPExamples](/aima-csharp/search/csp/examples/NaryCSPExamples.cs)|
-|6||Map-Coloring-CSP|[MapColoringCSP](/aima-csharp/search/csp/examples/MapColoringCSP.cs)|
-|6.3|209|AC-3|[AC3Strategy](/aima-csharp/search/csp/solver/inference/AC3Strategy.cs)|
-|6.3||AC-3b|[AC3bStrategy](/aima-csharp/search/csp/solver/inference/AC3bStrategy.cs)|
-|6||AC-4|[AC4Strategy](/aima-csharp/search/csp/solver/inference/AC4Strategy.cs)|
-|6||Arc-Heuristics (dom_j_up)|[ArcHeuristic](/aima-csharp/search/csp/solver/inference/ArcHeuristic.cs)|
-|6.5|215|Backtracking-Search|[AbstractBacktrackingSolver](/aima-csharp/search/csp/solver/AbstractBacktrackingSolver.cs)|
-|6.8|221|Min-Conflicts|[MinConflictsSolver](/aima-csharp/search/csp/solver/MinConflictsSolver.cs)|
-|6.11|224|Tree-CSP-Solver|[TreeCspSolver](/aima-csharp/search/csp/solver/TreeCspSolver.cs)|
-|6||N-ary-CSP|[NaryCSP](/aima-csharp/search/csp/NaryCSP.cs)|
-|6||N-ary-Constraint|[NaryConstraint](/aima-csharp/search/csp/NaryConstraint.cs)|
-|6||AC-Solver (GAC, domain splitting)|[ACSolver](/aima-csharp/search/csp/solver/ACSolver.cs)|
-|6||AC-Search-Solver|[ACSearchSolver](/aima-csharp/search/csp/solver/ACSearchSolver.cs)|
-|6||GAC-Heuristics (sat_up)|[GacHeuristic](/aima-csharp/search/csp/solver/GacHeuristic.cs)|
-|6||Sudoku|[SudokuCSP](/aima-csharp/search/csp/examples/SudokuCSP.cs)|
-|6||Zebra|[ZebraCSP](/aima-csharp/search/csp/examples/ZebraCSP.cs)|
-|6||Crossword|[CrosswordCSP](/aima-csharp/search/csp/examples/CrosswordCSP.cs)|
-|6||Kakuro|[KakuroCSP](/aima-csharp/search/csp/examples/KakuroCSP.cs)|
-|7|235|Knowledge-Base|[KnowledgeBase](/aima-csharp/logic/propositional/kb/KnowledgeBase.cs)|
-|7.1|236|KB-Agent|[KBAgent](/aima-csharp/logic/propositional/agent/KBAgent.cs)|
-|7.7|244|Propositional-Logic-Sentence|[Sentence](/aima-csharp/logic/propositional/parsing/ast/Sentence.cs)|
-|7.10|248|TT-Entails|[TTEntails](/aima-csharp/logic/propositional/inference/TTEntails.cs)|
-|7|253|Convert-to-CNF|[ConvertToCNF](/aima-csharp/logic/propositional/transformations/ConvertToCNF.cs)|
-|7.12|255|PL-Resolution|[PLResolution](/aima-csharp/logic/propositional/inference/PLResolution.cs)|
-|7.15|258|PL-FC-Entails?|[PLFCEntails](/aima-csharp/logic/propositional/inference/PLFCEntails.cs)|
-|7.17|261|DPLL-Satisfiable?|[DPLL](/aima-csharp/logic/propositional/inference/DPLL.cs)|
-|7.17|261|DPLL branching heuristics (MOMS, MOMSF, POSIT, ZM, DLIS, DLCS, JW, JW2)|[BranchingHeuristics](/aima-csharp/logic/propositional/inference/BranchingHeuristic.cs)|
-|7|263|CDCL|[CDCL](/aima-csharp/logic/propositional/inference/CDCL.cs)|
-|7|263|Two-Watched-Literals|[TwoWLClauseDatabase](/aima-csharp/logic/propositional/inference/TwoWLClauseDatabase.cs)|
-|7|263|Restart strategies (Luby, Glucose)|[RestartStrategies](/aima-csharp/logic/propositional/inference/RestartStrategy.cs)|
-|7.18|263|WalkSAT|[WalkSAT](/aima-csharp/logic/propositional/inference/WalkSAT.cs)|
-|7|264|Map-Coloring-SAT|[MapColoringSAT](/aima-csharp/logic/propositional/inference/MapColoringSAT.cs)|
-|7.20|270|Hybrid-Wumpus-Agent|[HybridWumpusAgent](/aima-csharp/environment/wumpusworld/HybridWumpusAgent.cs)|
-|7.22|272|SATPlan|[SATPlan](/aima-csharp/logic/propositional/inference/SATPlan.cs)|
-|9|323|Subst|
-|9.1|328|Unify|[Unifier](/aima-csharp/logic/fol/Unifier.cs)|
-|9.1|328|Unify (Martelli-Montanari)|[MartelliMontanariUnifier](/aima-csharp/logic/fol/MartelliMontanariUnifier.cs)|
-|9.3|332|FOL-FC-Ask|[FOLFCAsk](/aima-csharp/logic/fol/inference/FOLFCAsk.cs)|
-|9.3|332|FOL-BC-Ask|[FOLBCAsk](/aima-csharp/logic/fol/inference/FOLBCAsk.cs)|
-|9.8|341|Append|[Append](/aima-csharp/logic/fol/inference/compiled/Append.cs)|
-|9|345|CNF|[CNFConverter](/aima-csharp/logic/fol/CNFConverter.cs)|
-|9|347|Resolution|[FOLTFMResolution](/aima-csharp/logic/fol/inference/FOLTFMResolution.cs)|
-|9|354|Demodulation|[Demodulation](/aima-csharp/logic/fol/inference/Demodulation.cs)|
-|9|354|Paramodulation|[Paramodulation](/aima-csharp/logic/fol/inference/Paramodulation.cs)|
-|9|345|Subsumption|[SubsumptionElimination](/aima-csharp/logic/fol/SubsumptionElimination.cs)|
-|10.1|369|Air-Cargo-Transport-Problem|[PlanningProblemFactory](/aima-csharp/logic/planning/PlanningProblemFactory.cs)|
-|10.2|370|Spare-Tire-Problem|[PlanningProblemFactory](/aima-csharp/logic/planning/PlanningProblemFactory.cs)|
-|10.3|371|Blocks-World|[PlanningProblemFactory](/aima-csharp/logic/planning/PlanningProblemFactory.cs)|
-|10.7|380|Have-Cake-And-Eat-Cake-Too-Problem|[PlanningProblemFactory](/aima-csharp/logic/planning/PlanningProblemFactory.cs)|
-|10||Forward-State-Space-Search|[ForwardPlan](/aima-csharp/logic/planning/ForwardPlan.cs)|
-|10||Backward-State-Space-Search|[BackwardPlan](/aima-csharp/logic/planning/BackwardPlan.cs)|
-|10||Planning-Graph|[PlanningGraph](/aima-csharp/logic/planning/PlanningGraph.cs)|
-|10.9|383|Graphplan|[GraphPlan](/aima-csharp/logic/planning/GraphPlan.cs)|
-|10||Linearize|[Linearize](/aima-csharp/logic/planning/Linearize.cs)|
-|10.13||Partial-Order-Planner|[PartialOrderPlanner](/aima-csharp/logic/planning/PartialOrderPlanner.cs)|
-|10||SATPlan (planning problem)|[SATPlanner](/aima-csharp/logic/planning/SATPlanner.cs)|
-|10||CSPlan|[CSPlan](/aima-csharp/logic/planning/CSPlan.cs)|
-|11.1|402|Job-Shop-Scheduling-Problem|[JobShopSchedulingProblem](/aima-csharp/logic/planning/scheduling/JobShopSchedulingProblem.cs)|
-|11.4|407|Refinement-High-Level-Actions|[HighLevelAction](/aima-csharp/logic/planning/hierarchicalsearch/HighLevelAction.cs)|
-|11.5|409|Hierarchical-Search|[HierarchicalSearchAlgorithm](/aima-csharp/logic/planning/hierarchicalsearch/HierarchicalSearchAlgorithm.cs)|
-|11.8|414|Angelic-Search|[AngelicSearchAlgorithm](/aima-csharp/logic/planning/hierarchicalsearch/AngelicSearchAlgorithm.cs)|
-|11.10||Doubles-Tennis-Problem|[PlanningProblemFactory](/aima-csharp/logic/planning/PlanningProblemFactory.cs)|
-|13.1|484|DT-Agent|[DTAgent](/aima-csharp/agent/DTAgent.cs)|
-|13|484|Probability-Model|
-|13|487|Probability-Distribution|[ProbabilityTable](/aima-csharp/probability/util/ProbabilityTable.cs)|
-|13|490|Full-Joint-Distribution|[FullJointDistribution](/aima-csharp/probability/full/FullJointDistribution.cs)|
-|14|510|Bayesian-Network|
-|14.9|525|Enumeration-Ask|[EnumerationAsk](/aima-csharp/probability/bayes/exact/EnumerationAsk.cs)|
-|14.11|528|Elimination-Ask|[EliminationAsk](/aima-csharp/probability/bayes/exact/EliminationAsk.cs)|
-|14.13|531|Prior-Sample|[PriorSample](/aima-csharp/probability/bayes/approx/PriorSample.cs)|
-|14.14|533|Rejection-Sampling|[RejectionSampling](/aima-csharp/probability/bayes/approx/RejectionSampling.cs)|
-|14.15|534|Likelihood-Weighting|[LikelihoodWeighting](/aima-csharp/probability/bayes/approx/LikelihoodWeighting.cs)|
-|14.16|537|Gibbs-Ask|
-|14|510|Bayesian Network|[BayesNet](/aima-csharp/probability/bayes/impl/BayesNet.cs)|
-|14||Hybrid-Bayesian-Network|[ContinuousBayesNode](/aima-csharp/probability/bayes/hybrid/ContinuousBayesNode.cs)|
-|14||Read-BIF|[BIFReader](/aima-csharp/probability/bayes/BIFReader.cs)|
-|14.16|537|GIBBS-Ask|[GibbsAsk](/aima-csharp/probability/bayes/approx/GibbsAsk.cs)|
-|15.4|576|Forward-Backward|[HMMForwardBackward](/aima-csharp/probability/hmm/exact/HMMForwardBackward.cs)|
-|15|578|Hidden-Markov-Model|
-|15.6|580|Fixed-Lag-Smoothing|[FixedLagSmoothing](/aima-csharp/probability/hmm/exact/FixedLagSmoothing.cs)|
-|15||Viterbi|[Viterbi](/aima-csharp/probability/hmm/exact/Viterbi.cs)|
-|15||Kalman-Filter|[KalmanFilter](/aima-csharp/probability/kalman/KalmanFilter.cs)|
-|15||DBN-Unrolling|[DBNUnrolling](/aima-csharp/probability/bayes/exact/DBNUnrolling.cs)|
-|15|590|Dynamic-Bayesian-Network|
-|15.17|598|Particle-Filtering|[ParticleFiltering](/aima-csharp/probability/bayes/approx/ParticleFiltering.cs)|
-|15|578|Hidden Markov Model|[HMM](/aima-csharp/probability/hmm/impl/HMM.cs)|
-|15|590|Dynamic Bayesian Network|[DynamicBayesNet](/aima-csharp/probability/bayes/impl/DynamicBayesNet.cs)|
-|15.5 (4e)||OUPM|[CitationWorld](/aima-csharp/probability/programming/CitationWorld.cs)|
-|15.6 (4e)||Net-Visa|[SeismicWorld](/aima-csharp/probability/programming/SeismicWorld.cs)|
-|15.9 (4e)||Radar|[RadarWorld](/aima-csharp/probability/programming/RadarWorld.cs)|
-|15.11 (4e)||Generate-Image|[GenerateImage](/aima-csharp/probability/programming/GenerateImage.cs)|
-|15.15 (4e)||Generate-Markov-Letters|[GenerateMarkovLetters](/aima-csharp/probability/programming/GenerateMarkovLetters.cs)|
-|16.9|632|Information-Gathering-Agent|[InformationGatheringAgent](/aima-csharp/probability/InformationGatheringAgent.cs)|
-|17|647|Markov-Decision-Process|
-|17|647|Markov Decision Process|[MDP](/aima-csharp/probability/mdp/impl/MDP.cs)|
-|17.4|653|Value-Iteration|[ValueIteration](/aima-csharp/probability/mdp/search/ValueIteration.cs)|
-|17.7|657|Policy-Iteration|[PolicyIteration](/aima-csharp/probability/mdp/search/PolicyIteration.cs)|
-|17.9|663|POMDP-Value-Iteration|[POMDPValueIteration](/aima-csharp/probability/mdp/search/POMDPValueIteration.cs)|
-|17||Dynamic-Decision-Network|[DynamicDecisionNetwork](/aima-csharp/probability/mdp/search/DynamicDecisionNetwork.cs)|
-|18.2 (4e)||Iterated-Dominance|[NormalFormGame](/aima-csharp/gametheory/NormalFormGame.cs)|
-|18.2 (4e)||Pure-Nash-Equilibria|[NormalFormGame](/aima-csharp/gametheory/NormalFormGame.cs)|
-|18.2 (4e)||Zero-Sum-Game (LP)|[NormalFormGame](/aima-csharp/gametheory/NormalFormGame.cs)|
-|18.3 (4e)||Shapley-Value|[CooperativeGame](/aima-csharp/gametheory/CooperativeGame.cs)|
-|18.3 (4e)||Core|[CooperativeGame](/aima-csharp/gametheory/CooperativeGame.cs)|
-|18.4 (4e)||Voting (plurality, Borda, Condorcet)|[SocialChoice](/aima-csharp/gametheory/SocialChoice.cs)|
-|18.4 (4e)||Vickrey-Auction|[Mechanisms](/aima-csharp/gametheory/Mechanisms.cs)|
-|18.4.1 (4e)||Contract-Net-Protocol|[Mechanisms](/aima-csharp/gametheory/Mechanisms.cs)|
-|18.4.4 (4e)||Alternating-Offers-Bargaining|[Mechanisms](/aima-csharp/gametheory/Mechanisms.cs)|
-|18.5|702|Decision-Tree-Learning|[DecisionTreeLearner](/aima-csharp/learning/learners/DecisionTreeLearner.cs)|
-|18.8|710|Cross-Validation-Wrapper|[CrossValidation](/aima-csharp/learning/inductive/CrossValidation.cs)|
-|18.11|717|Decision-List-Learning|[DecisionListLearner](/aima-csharp/learning/learners/DecisionListLearner.cs)|
-|18.24|734|Back-Prop-Learning|[NeuralNetworkLearner](/aima-csharp/learning/neural/NeuralNetworkLearner.cs)|
-|18.34|751|AdaBoost|[AdaBoostLearner](/aima-csharp/learning/learners/AdaBoostLearner.cs)|
-|18||K-Nearest-Neighbors|[KNearestNeighborsLearner](/aima-csharp/learning/numeric/KNearestNeighborsLearner.cs)|
-|18||Linear-Regression|[LinearRegression](/aima-csharp/learning/numeric/LinearRegression.cs)|
-|18||Logistic-Regression|[LogisticRegression](/aima-csharp/learning/numeric/LinearRegression.cs)|
-|18||Perceptron|[PerceptronLearner](/aima-csharp/learning/neural/NeuralNetworkLearner.cs)|
-|18||Support-Vector-Machine (SMO)|[SVC](/aima-csharp/learning/numeric/SupportVectorMachine.cs)|
-|18||Support-Vector-Regression|[SVR](/aima-csharp/learning/numeric/SupportVectorMachine.cs)|
-|18||Ensemble-Learning|[EnsembleLearner](/aima-csharp/learning/learners/EnsembleLearner.cs)|
-|18||Random-Forest|[RandomForestLearner](/aima-csharp/learning/learners/EnsembleLearner.cs)|
-|18||Weighted-Replicate|[ReplicatedWeightedLearner](/aima-csharp/learning/learners/EnsembleLearner.cs)|
-|19.2|771|Current-Best-Learning|[CurrentBestLearning](/aima-csharp/learning/knowledge/CurrentBestLearning.cs)|
-|19.3|773|Version-Space-Learning|[VersionSpaceLearning](/aima-csharp/learning/knowledge/VersionSpaceLearning.cs)|
-|19.8|786|Minimal-Consistent-Det|[MinimalConsistentDet](/aima-csharp/learning/knowledge/VersionSpaceLearning.cs)|
-|19.12|793|FOIL|[FOILContainer](/aima-csharp/learning/knowledge/FOIL.cs)|
-|20||Naive-Bayes|[NaiveBayesLearner](/aima-csharp/learning/learners/NaiveBayesLearner.cs)|
-|20||Gaussian-Naive-Bayes|[GaussianNaiveBayesLearner](/aima-csharp/learning/numeric/GaussianNaiveBayesLearner.cs)|
-|20||Counting-Probability-Distribution|[CountingProbDist](/aima-csharp/probability/util/CountingProbDist.cs)|
-|20||EM (Mixture of Gaussians)|[GaussianMixtureEM](/aima-csharp/learning/unsupervised/GaussianMixtureEM.cs)|
-|20||EM (Bayes net hidden variable)|[NaiveBayesEM](/aima-csharp/learning/unsupervised/GaussianMixtureEM.cs)|
-|20||Baum-Welch|[BaumWelch](/aima-csharp/probability/hmm/learning/BaumWelch.cs)|
-|21.1 (4e)||Dense-Network (back-propagation)|[DenseNetwork](/aima-csharp/learning/deep/DenseNetwork.cs)|
-|21 (4e)||Stochastic-Gradient-Descent|[StochasticGradientDescent](/aima-csharp/learning/deep/DenseNetwork.cs)|
-|21 (4e)||Adam|[Adam](/aima-csharp/learning/deep/DenseNetwork.cs)|
-|21.3 (4e)||Convolution, Pooling, Batch-Normalization|[ConvLayer1D](/aima-csharp/learning/deep/Layers.cs)|
-|21.2|834|Passive-ADP-Agent|[PassiveADPAgent](/aima-csharp/learning/reinforcement/agent/PassiveADPAgent.cs)|
-|21.4|837|Passive-TD-Agent|[PassiveTDAgent](/aima-csharp/learning/reinforcement/agent/PassiveTDAgent.cs)|
-|21.8|844|Q-Learning-Agent|[QLearningAgent](/aima-csharp/learning/reinforcement/agent/QLearningAgent.cs)|
-|21||Passive-DUE-Agent|[PassiveDUEAgent](/aima-csharp/learning/reinforcement/agent/PassiveDUEAgent.cs)|
-|21||SARSA-Agent|[SARSAAgent](/aima-csharp/learning/reinforcement/agent/SARSAAgent.cs)|
-|22||N-Gram-Word-Model|[NgramWordModel](/aima-csharp/nlp/text/TextModels.cs)|
-|22||N-Gram-Char-Model|[NgramCharModel](/aima-csharp/nlp/text/TextModels.cs)|
-|22||Viterbi-Segmentation|[ViterbiSegmentation](/aima-csharp/nlp/text/TextModels.cs)|
-|22||IR-System|[IRSystem](/aima-csharp/nlp/text/IRSystem.cs)|
-|22||Shift-Decoder|[ShiftDecoder](/aima-csharp/nlp/text/Ciphers.cs)|
-|22.1|871|HITS|[HITS](/aima-csharp/nlp/hits/HITS.cs)|
-|22||Grammar|[Grammar](/aima-csharp/nlp/parsing/Grammar.cs)|
-|23||Probabilistic-Grammar|[ProbGrammar](/aima-csharp/nlp/parsing/Grammar.cs)|
-|22||Chart-Parse|[Chart](/aima-csharp/nlp/parsing/Chart.cs)|
-|23||Parsing-As-Search (A*, beam)|[TextParsing](/aima-csharp/nlp/parsing/TextParsing.cs)|
-|23.5|894|CYK-Parse|[CYK](/aima-csharp/nlp/parsing/CYK.cs)|
-|23.6|895|Sentence-Tree|[Treebank](/aima-csharp/nlp/parsing/Treebank.cs)|
-|24||Edge-Detection|[ImageProcessing](/aima-csharp/perception/ImageProcessing.cs)|
-|24||Histogram-Of-Oriented-Gradients|[ImageProcessing](/aima-csharp/perception/ImageProcessing.cs)|
-|24||Optical-Flow (sum of squared differences)|[ImageProcessing](/aima-csharp/perception/ImageProcessing.cs)|
-|24||Segmentation (contours, k-means, minimum cut)|[Segmentation](/aima-csharp/perception/Segmentation.cs)|
-|24||ROI-Pooling|[Segmentation](/aima-csharp/perception/Segmentation.cs)|
-|25.9|982|Monte-Carlo-Localization|[MonteCarloLocalization](/aima-csharp/robotics/MonteCarloLocalization.cs)|
-|29.1||Powers-Of-2|[PowersOfTwo](/aima-csharp/util/PowersOfTwo.cs)|
+```sh
+git clone https://github.com/aimacode/aima-csharp.git
+cd aima-csharp
+dotnet test aima.Tests/aima.Tests.csproj
+```
 
-# Index of data structures
+To use the library from a project of your own, add a reference to it:
 
-Here is a table of the implemented data structures, the figure, name of the implementation in the repository, and the file where they are implemented.
+```sh
+dotnet add <your-project>.csproj reference <path-to>/aima-csharp/aima/aima.csproj
+```
 
-| **Figure** | **Name (in repository)** | **File** |
-|:-----------|:-------------------------|:---------|
-| 3.2    | romania_map              | |
-| 4.9    | vacumm_world             | |
-| 4.23   | one_dim_state_space      | [OneDimStateSpace](/aima-csharp/environment/onedim/OneDimStateSpace.cs) |
-| 6.1    | australia_map            | |
-| 7.13   | wumpus_world_inference   | |
-| 7.16   | horn_clauses_KB          | |
-| 17.1   | sequential_decision_environment | [CellWorldFactory](/aima-csharp/environment/cellworld/CellWorldFactory.cs) |
-| 18.2   | waiting_decision_tree    | |
+## Index of algorithms
+
+One row per algorithm: the figure is that of the pseudocode in the 4th edition, as listed in [aima-pseudocode](https://github.com/aimacode/aima-pseudocode); "(3e)" marks an algorithm whose pseudocode is only in the 3rd edition, and `—` one that is described in the text, or is not from the book.
+
+| Figure | Name (in 4th edition) | Code | Tests |
+|:-------|:----------------------|:-----|:------|
+| — | Environment | [`Environment`](aima/agent/Environment.cs) | [`AgentsExtrasTest`](aima.Tests/AgentsExtrasTest.cs) |
+| — | Agent | [`Agent`](aima/agent/Agent.cs) | [`AgentsExtrasTest`](aima.Tests/AgentsExtrasTest.cs) |
+| — | Random-Agent-Program | [`RandomAgentProgram`](aima/agent/impl/aprog/RandomAgentProgram.cs) | [`AgentsExtrasTest`](aima.Tests/AgentsExtrasTest.cs) |
+| — | Random-Vacuum-Agent | [`RandomVacuumAgent`](aima/environment/vacuum/RandomVacuumAgent.cs) | [`AgentsExtrasTest`](aima.Tests/AgentsExtrasTest.cs) |
+| — | Table-Driven-Vacuum-Agent | [`TableDrivenVacuumAgent`](aima/environment/vacuum/TableDrivenVacuumAgent.cs) | [`AgentsExtrasTest`](aima.Tests/AgentsExtrasTest.cs) |
+| 2.7 | Table-Driven-Agent | [`TableDrivenAgentProgram`](aima/agent/impl/aprog/TableDrivenAgentProgram.cs) | [`AgentsExtrasTest`](aima.Tests/AgentsExtrasTest.cs) |
+| 2.8 | Reflex-Vacuum-Agent | [`ReflexVacuumAgent`](aima/environment/vacuum/ReflexVacuumAgent.cs) | [`ReflexVacuumAgentTest`](aima.Tests/ReflexVacuumAgentTest.cs) |
+| 2.10 | Simple-Reflex-Agent | [`SimpleReflexAgentProgram`](aima/agent/impl/aprog/SimpleReflexAgentProgram.cs) | — |
+| 2.12 | Model-Based-Reflex-Agent | [`ModelBasedReflexAgentProgram`](aima/agent/impl/aprog/ModelBasedReflexAgentProgram.cs) | — |
+| — | Model-Based-Vacuum-Agent | [`ModelBasedVacuumAgent`](aima/environment/vacuum/ModelBasedVacuumAgent.cs) | [`AgentsExtrasTest`](aima.Tests/AgentsExtrasTest.cs) |
+| 3.1 (3e) | Simple-Problem-Solving-Agent | [`SimpleProblemSolvingAgent`](aima/search/framework/SimpleProblemSolvingAgent.cs) | — |
+| — | Romania | [`SimplifiedRoadMapOfPartOfRomania`](aima/environment/map/SimplifiedRoadMapOfPartOfRomania.cs) | [`RomaniaMapTest`](aima.Tests/RomaniaMapTest.cs) |
+| — | Node | [`Node`](aima/search/framework/Node.cs) | [`UninformedSearchTest`](aima.Tests/UninformedSearchTest.cs) |
+| 3.7 | Best-First-Search | [`BestFirstSearch`](aima/search/informed/BestFirstSearch.cs) | [`InformedSearchTest`](aima.Tests/InformedSearchTest.cs) |
+| 3.7 (3e) | Tree-Search | [`TreeSearch`](aima/search/framework/qsearch/TreeSearch.cs) | [`UninformedSearchTest`](aima.Tests/UninformedSearchTest.cs) |
+| 3.7 (3e) | Graph-Search | [`GraphSearch`](aima/search/framework/qsearch/GraphSearch.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| 3.9 | Breadth-First-Search | [`BreadthFirstSearch`](aima/search/uninformed/BreadthFirstSearch.cs) | [`UninformedSearchTest`](aima.Tests/UninformedSearchTest.cs) |
+| 3.9 | Uniform-Cost-Search | [`UniformCostSearch`](aima/search/uninformed/UniformCostSearch.cs) | [`UninformedSearchTest`](aima.Tests/UninformedSearchTest.cs) |
+| — | Depth-First-Search | [`DepthFirstSearch`](aima/search/uninformed/DepthFirstSearch.cs) | [`UninformedSearchTest`](aima.Tests/UninformedSearchTest.cs) |
+| 3.12 | Depth-Limited-Search | [`DepthLimitedSearch`](aima/search/uninformed/DepthLimitedSearch.cs) | [`UninformedSearchTest`](aima.Tests/UninformedSearchTest.cs) |
+| 3.12 | Iterative-Deepening-Search | [`IterativeDeepeningSearch`](aima/search/uninformed/IterativeDeepeningSearch.cs) | [`UninformedSearchTest`](aima.Tests/UninformedSearchTest.cs) |
+| 3.14 | BiBF-Search | [`BidirectionalBestFirstSearch`](aima/search/uninformed/BidirectionalBestFirstSearch.cs) | [`UninformedSearchTest`](aima.Tests/UninformedSearchTest.cs) |
+| — | Greedy-Best-First-Search | [`GreedyBestFirstSearch`](aima/search/informed/GreedyBestFirstSearch.cs) | [`InformedSearchTest`](aima.Tests/InformedSearchTest.cs) |
+| — | A\*-Search | [`AStarSearch`](aima/search/informed/AStarSearch.cs) | [`InformedSearchTest`](aima.Tests/InformedSearchTest.cs) |
+| — | Iterative-Deepening-A\*-Search | [`IterativeDeepeningAStarSearch`](aima/search/informed/IterativeDeepeningAStarSearch.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| 3.22 | Recursive-Best-First-Search | [`RecursiveBestFirstSearch`](aima/search/informed/RecursiveBestFirstSearch.cs) | [`InformedSearchTest`](aima.Tests/InformedSearchTest.cs) |
+| §3.5.5 | SMA\* | [`SMAStarSearch`](aima/search/informed/SMAStarSearch.cs) | [`InformedSearchTest`](aima.Tests/InformedSearchTest.cs) |
+| — | Grid-Problem | [`GridProblem`](aima/environment/grid/GridProblem.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| — | Pour-Problem | [`PourProblem`](aima/environment/pour/PourProblem.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| — | Traveling-Salesman-Problem | [`TravelingSalesmanProblem`](aima/environment/tsp/TravelingSalesmanProblem.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| 4.2 | Hill-Climbing | [`HillClimbingSearch`](aima/search/Local/HillClimbingSearch.cs) | [`LocalSearchTest`](aima.Tests/LocalSearchTest.cs) |
+| — | Stochastic-Hill-Climbing | [`StochasticHillClimbingSearch`](aima/search/Local/StochasticHillClimbingSearch.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| — | First-Choice-Hill-Climbing | [`FirstChoiceHillClimbingSearch`](aima/search/Local/FirstChoiceHillClimbingSearch.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| — | Random-Restart-Hill-Climbing | [`RandomRestartHillClimbingSearch`](aima/search/Local/RandomRestartHillClimbingSearch.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| — | Peak-Finding-Problem | [`PeakFindingProblem`](aima/environment/grid/PeakFindingProblem.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| 4.4 | Simulated-Annealing | [`SimulatedAnnealingSearch`](aima/search/Local/SimulatedAnnealingSearch.cs) | [`LocalSearchTest`](aima.Tests/LocalSearchTest.cs) |
+| — | Local-Beam-Search | [`LocalBeamSearch`](aima/search/Local/LocalBeamSearch.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| 4.7 | Genetic-Algorithm | [`GeneticAlgorithm`](aima/search/Local/GeneticAlgorithm.cs) | [`LocalSearchTest`](aima.Tests/LocalSearchTest.cs) |
+| 4.10 | And-Or-Graph-Search | [`AndOrSearch`](aima/search/nondeterministic/AndOrSearch.cs) | [`AndOrSearchTest`](aima.Tests/AndOrSearchTest.cs) |
+| — | One-Dimensional-State-Space | [`OneDimStateSpace`](aima/environment/onedim/OneDimStateSpace.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| — | Online-Search-Problem | [`OnlineSearchProblem`](aima/search/online/OnlineSearchProblem.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| 4.20 | Online-DFS-Agent | [`OnlineDFSAgent`](aima/search/online/OnlineDFSAgent.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| 4.23 | LRTA\*-Agent | [`LRTAStarAgent`](aima/search/online/LRTAStarAgent.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+| 5.3 | Minimax-Search | [`MinimaxSearch`](aima/search/adversarial/MinimaxSearch.cs) | [`MinimaxSearchTest`](aima.Tests/adversarial/MinimaxSearchTest.cs) |
+| 5.7 | Alpha-Beta-Search | [`AlphaBetaSearch`](aima/search/adversarial/AlphaBetaSearch.cs) | [`AlphaBetaSearchTest`](aima.Tests/adversarial/AlphaBetaSearchTest.cs) |
+| — | Alpha-Beta-Cutoff-Search | [`AlphaBetaCutoffSearch`](aima/search/adversarial/AlphaBetaCutoffSearch.cs) | [`GamesExtrasTest`](aima.Tests/GamesExtrasTest.cs) |
+| — | Iterative-Deepening-Alpha-Beta-Search | [`IterativeDeepeningAlphaBetaSearch`](aima/search/adversarial/IterativeDeepeningAlphaBetaSearch.cs) | [`IterativeDeepeningAlphaBetaSearchTest`](aima.Tests/adversarial/IterativeDeepeningAlphaBetaSearchTest.cs) |
+| — | Stochastic-Game | [`StochasticGame`](aima/search/adversarial/StochasticGame.cs) | [`GamesExtrasTest`](aima.Tests/GamesExtrasTest.cs) |
+| — | Expectiminimax | [`ExpectiminimaxSearch`](aima/search/adversarial/ExpectiminimaxSearch.cs) | [`GamesExtrasTest`](aima.Tests/GamesExtrasTest.cs) |
+| — | Random-Player | [`RandomPlayer`](aima/search/adversarial/RandomPlayer.cs) | [`GamesExtrasTest`](aima.Tests/GamesExtrasTest.cs) |
+| — | Play-Game | [`GamePlay`](aima/search/adversarial/GamePlay.cs) | [`GamesExtrasTest`](aima.Tests/GamesExtrasTest.cs) |
+| 5.11 | Monte-Carlo-Tree-Search | [`MonteCarloTreeSearch`](aima/search/adversarial/MonteCarloTreeSearch.cs) | [`AdversarialSearchTest`](aima.Tests/AdversarialSearchTest.cs) |
+| — | CSP | [`CSP`](aima/search/csp/CSP.cs) | [`CspTest`](aima.Tests/CspTest.cs) |
+| — | Map-CSP | [`MapCSP`](aima/search/csp/examples/MapCSP.cs) | [`CspTest`](aima.Tests/CspTest.cs) |
+| — | Map-Coloring-CSP | [`MapColoringCSP`](aima/search/csp/examples/MapColoringCSP.cs) | [`CspExtrasTest`](aima.Tests/CspExtrasTest.cs) |
+| — | Cryptarithmetic | [`NaryCSPExamples`](aima/search/csp/examples/NaryCSPExamples.cs) | [`NaryCspTest`](aima.Tests/NaryCspTest.cs) |
+| 6.3 | AC-3 | [`AC3Strategy`](aima/search/csp/solver/inference/AC3Strategy.cs) | [`CspExtrasTest`](aima.Tests/CspExtrasTest.cs) |
+| — | AC-3b | [`AC3bStrategy`](aima/search/csp/solver/inference/AC3bStrategy.cs) | [`CspExtrasTest`](aima.Tests/CspExtrasTest.cs) |
+| — | AC-4 | [`AC4Strategy`](aima/search/csp/solver/inference/AC4Strategy.cs) | [`CspExtrasTest`](aima.Tests/CspExtrasTest.cs) |
+| — | Arc-Heuristics (dom_j_up) | [`ArcHeuristic`](aima/search/csp/solver/inference/ArcHeuristic.cs) | [`CspExtrasTest`](aima.Tests/CspExtrasTest.cs) |
+| — | Forward-Checking | [`ForwardCheckingStrategy`](aima/search/csp/solver/inference/ForwardCheckingStrategy.cs) | [`CspTest`](aima.Tests/CspTest.cs) |
+| 6.5 | Backtracking-Search | [`AbstractBacktrackingSolver`](aima/search/csp/solver/AbstractBacktrackingSolver.cs) | [`CspTest`](aima.Tests/CspTest.cs) |
+| 6.9 | Min-Conflicts | [`MinConflictsSolver`](aima/search/csp/solver/MinConflictsSolver.cs) | [`CspTest`](aima.Tests/CspTest.cs) |
+| 6.11 | Tree-CSP-Solver | [`TreeCspSolver`](aima/search/csp/solver/TreeCspSolver.cs) | [`CspTest`](aima.Tests/CspTest.cs) |
+| — | N-ary-CSP | [`NaryCSP`](aima/search/csp/NaryCSP.cs) | [`NaryCspTest`](aima.Tests/NaryCspTest.cs) |
+| — | N-ary-Constraint | [`NaryConstraint`](aima/search/csp/NaryConstraint.cs) | [`NaryCspTest`](aima.Tests/NaryCspTest.cs) |
+| — | AC-Solver (GAC, domain splitting) | [`ACSolver`](aima/search/csp/solver/ACSolver.cs) | [`NaryCspTest`](aima.Tests/NaryCspTest.cs) |
+| — | AC-Search-Solver | [`ACSearchSolver`](aima/search/csp/solver/ACSearchSolver.cs) | [`NaryCspTest`](aima.Tests/NaryCspTest.cs) |
+| — | GAC-Heuristics (sat_up) | [`GacHeuristic`](aima/search/csp/solver/GacHeuristic.cs) | [`NaryCspTest`](aima.Tests/NaryCspTest.cs) |
+| — | Sudoku | [`SudokuCSP`](aima/search/csp/examples/SudokuCSP.cs) | [`CspExtrasTest`](aima.Tests/CspExtrasTest.cs) |
+| — | Zebra | [`ZebraCSP`](aima/search/csp/examples/ZebraCSP.cs) | [`CspExtrasTest`](aima.Tests/CspExtrasTest.cs) |
+| — | Crossword | [`CrosswordCSP`](aima/search/csp/examples/CrosswordCSP.cs) | [`NaryCspTest`](aima.Tests/NaryCspTest.cs) |
+| — | Kakuro | [`KakuroCSP`](aima/search/csp/examples/KakuroCSP.cs) | [`NaryCspTest`](aima.Tests/NaryCspTest.cs) |
+| — | Knowledge-Base | [`KnowledgeBase`](aima/logic/propositional/kb/KnowledgeBase.cs) | [`PropositionalInferenceTest`](aima.Tests/PropositionalInferenceTest.cs) |
+| 7.1 | KB-Agent | [`KBAgent`](aima/logic/propositional/agent/KBAgent.cs) | — |
+| — | Propositional-Logic-Sentence | [`Sentence`](aima/logic/propositional/parsing/ast/Sentence.cs) | [`PropositionalLogicTest`](aima.Tests/PropositionalLogicTest.cs) |
+| 7.10 | TT-Entails | [`TTEntails`](aima/logic/propositional/inference/TTEntails.cs) | [`PropositionalInferenceTest`](aima.Tests/PropositionalInferenceTest.cs) |
+| — | Convert-to-CNF | [`ConvertToCNF`](aima/logic/propositional/transformations/ConvertToCNF.cs) | [`PropositionalLogicTest`](aima.Tests/PropositionalLogicTest.cs) |
+| 7.13 | PL-Resolution | [`PLResolution`](aima/logic/propositional/inference/PLResolution.cs) | [`PropositionalInferenceTest`](aima.Tests/PropositionalInferenceTest.cs) |
+| 7.15 | PL-FC-Entails? | [`PLFCEntails`](aima/logic/propositional/inference/PLFCEntails.cs) | [`PropositionalInferenceTest`](aima.Tests/PropositionalInferenceTest.cs) |
+| 7.17 | DPLL-Satisfiable? | [`DPLL`](aima/logic/propositional/inference/DPLL.cs) | [`PropositionalInferenceTest`](aima.Tests/PropositionalInferenceTest.cs) |
+| — | DPLL branching heuristics (MOMS, MOMSF, POSIT, ZM, DLIS, DLCS, JW, JW2) | [`BranchingHeuristics`](aima/logic/propositional/inference/BranchingHeuristic.cs) | [`SatSolverTest`](aima.Tests/SatSolverTest.cs) |
+| — | CDCL | [`CDCL`](aima/logic/propositional/inference/CDCL.cs) | [`SatSolverTest`](aima.Tests/SatSolverTest.cs) |
+| — | Two-Watched-Literals | [`TwoWLClauseDatabase`](aima/logic/propositional/inference/TwoWLClauseDatabase.cs) | [`SatSolverTest`](aima.Tests/SatSolverTest.cs) |
+| — | Restart strategies (Luby, Glucose) | [`RestartStrategies`](aima/logic/propositional/inference/RestartStrategy.cs) | [`SatSolverTest`](aima.Tests/SatSolverTest.cs) |
+| 7.18 | WalkSAT | [`WalkSAT`](aima/logic/propositional/inference/WalkSAT.cs) | [`PropositionalInferenceTest`](aima.Tests/PropositionalInferenceTest.cs) |
+| — | Map-Coloring-SAT | [`MapColoringSAT`](aima/logic/propositional/inference/MapColoringSAT.cs) | [`SatSolverTest`](aima.Tests/SatSolverTest.cs) |
+| 7.20 | Hybrid-Wumpus-Agent | [`HybridWumpusAgent`](aima/environment/wumpusworld/HybridWumpusAgent.cs) | [`WumpusWorldTest`](aima.Tests/WumpusWorldTest.cs) |
+| 7.22 | SATPlan | [`SATPlan`](aima/logic/propositional/inference/SATPlan.cs) | [`PropositionalInferenceTest`](aima.Tests/PropositionalInferenceTest.cs) |
+| 9.1 | Unify | [`Unifier`](aima/logic/fol/Unifier.cs) | [`UnifyMMTest`](aima.Tests/UnifyMMTest.cs) |
+| — | Unify (Martelli-Montanari) | [`MartelliMontanariUnifier`](aima/logic/fol/MartelliMontanariUnifier.cs) | [`UnifyMMTest`](aima.Tests/UnifyMMTest.cs) |
+| 9.3 | FOL-FC-Ask | [`FOLFCAsk`](aima/logic/fol/inference/FOLFCAsk.cs) | — |
+| 9.6 | FOL-BC-Ask | [`FOLBCAsk`](aima/logic/fol/inference/FOLBCAsk.cs) | — |
+| 9.8 | Append | [`Append`](aima/logic/fol/inference/compiled/Append.cs) | [`CompiledAppendTest`](aima.Tests/CompiledAppendTest.cs) |
+| — | Convert-to-CNF (first-order) | [`CNFConverter`](aima/logic/fol/CNFConverter.cs) | — |
+| — | Resolution | [`FOLTFMResolution`](aima/logic/fol/inference/FOLTFMResolution.cs) | [`FOLResolutionExtrasTest`](aima.Tests/FOLResolutionExtrasTest.cs) |
+| — | Demodulation | [`Demodulation`](aima/logic/fol/inference/Demodulation.cs) | [`FOLResolutionExtrasTest`](aima.Tests/FOLResolutionExtrasTest.cs) |
+| — | Paramodulation | [`Paramodulation`](aima/logic/fol/inference/Paramodulation.cs) | [`FOLResolutionExtrasTest`](aima.Tests/FOLResolutionExtrasTest.cs) |
+| — | Subsumption | [`SubsumptionElimination`](aima/logic/fol/SubsumptionElimination.cs) | — |
+| 11.1 | Air-Cargo-Transport-Problem | [`PlanningProblemFactory`](aima/logic/planning/PlanningProblemFactory.cs) | [`StateSpacePlanningTest`](aima.Tests/StateSpacePlanningTest.cs) |
+| 11.2 | Spare-Tire-Problem | [`PlanningProblemFactory`](aima/logic/planning/PlanningProblemFactory.cs) | [`StateSpacePlanningTest`](aima.Tests/StateSpacePlanningTest.cs) |
+| 11.4 | Blocks-World | [`PlanningProblemFactory`](aima/logic/planning/PlanningProblemFactory.cs) | [`StateSpacePlanningTest`](aima.Tests/StateSpacePlanningTest.cs) |
+| 10.7 (3e) | Have-Cake-And-Eat-Cake-Too-Problem | [`PlanningProblemFactory`](aima/logic/planning/PlanningProblemFactory.cs) | [`GraphPlanTest`](aima.Tests/GraphPlanTest.cs) |
+| — | Forward-State-Space-Search | [`ForwardPlan`](aima/logic/planning/ForwardPlan.cs) | [`StateSpacePlanningTest`](aima.Tests/StateSpacePlanningTest.cs) |
+| — | Backward-State-Space-Search | [`BackwardPlan`](aima/logic/planning/BackwardPlan.cs) | [`StateSpacePlanningTest`](aima.Tests/StateSpacePlanningTest.cs) |
+| — | Planning-Graph | [`PlanningGraph`](aima/logic/planning/PlanningGraph.cs) | [`GraphPlanTest`](aima.Tests/GraphPlanTest.cs) |
+| 10.9 (3e) | Graphplan | [`GraphPlan`](aima/logic/planning/GraphPlan.cs) | [`GraphPlanTest`](aima.Tests/GraphPlanTest.cs) |
+| — | Linearize | [`Linearize`](aima/logic/planning/Linearize.cs) | [`GraphPlanTest`](aima.Tests/GraphPlanTest.cs) |
+| — | Partial-Order-Planner | [`PartialOrderPlanner`](aima/logic/planning/PartialOrderPlanner.cs) | [`PartialOrderPlannerTest`](aima.Tests/PartialOrderPlannerTest.cs) |
+| — | SATPlan (planning problem) | [`SATPlanner`](aima/logic/planning/SATPlanner.cs) | [`StateSpacePlanningTest`](aima.Tests/StateSpacePlanningTest.cs) |
+| — | CSPlan | [`CSPlan`](aima/logic/planning/CSPlan.cs) | [`CSPlanTest`](aima.Tests/CSPlanTest.cs) |
+| 11.7 | Refinement-High-Level-Actions | [`HighLevelAction`](aima/logic/planning/hierarchicalsearch/HighLevelAction.cs) | [`PlanningTest`](aima.Tests/PlanningTest.cs) |
+| 11.8 | Hierarchical-Search | [`HierarchicalSearchAlgorithm`](aima/logic/planning/hierarchicalsearch/HierarchicalSearchAlgorithm.cs) | [`PlanningTest`](aima.Tests/PlanningTest.cs) |
+| 11.11 | Angelic-Search | [`AngelicSearchAlgorithm`](aima/logic/planning/hierarchicalsearch/AngelicSearchAlgorithm.cs) | [`PlanningTest`](aima.Tests/PlanningTest.cs) |
+| 11.13 | Job-Shop-Scheduling-Problem | [`JobShopSchedulingProblem`](aima/logic/planning/scheduling/JobShopSchedulingProblem.cs) | [`PlanningTest`](aima.Tests/PlanningTest.cs) |
+| 12.1 | DT-Agent | [`DTAgent`](aima/agent/DTAgent.cs) | [`DTAgentTest`](aima.Tests/DTAgentTest.cs) |
+| — | Probability-Distribution | [`ProbabilityTable`](aima/probability/util/ProbabilityTable.cs) | [`TemporalInferenceTest`](aima.Tests/TemporalInferenceTest.cs) |
+| — | Full-Joint-Distribution | [`FullJointDistribution`](aima/probability/full/FullJointDistribution.cs) | [`FullJointDistributionTest`](aima.Tests/FullJointDistributionTest.cs) |
+| — | Bayesian-Network | [`BayesNet`](aima/probability/bayes/impl/BayesNet.cs) | [`BayesInferenceTest`](aima.Tests/BayesInferenceTest.cs) |
+| — | Hybrid-Bayesian-Network | [`ContinuousBayesNode`](aima/probability/bayes/hybrid/ContinuousBayesNode.cs) | [`HybridAndDiscreteBayesNetTest`](aima.Tests/HybridAndDiscreteBayesNetTest.cs) |
+| — | Read-BIF | [`BIFReader`](aima/probability/bayes/BIFReader.cs) | [`HybridAndDiscreteBayesNetTest`](aima.Tests/HybridAndDiscreteBayesNetTest.cs) |
+| 13.11 | Enumeration-Ask | [`EnumerationAsk`](aima/probability/bayes/exact/EnumerationAsk.cs) | [`BayesInferenceTest`](aima.Tests/BayesInferenceTest.cs) |
+| 13.13 | Elimination-Ask | [`EliminationAsk`](aima/probability/bayes/exact/EliminationAsk.cs) | [`BayesInferenceTest`](aima.Tests/BayesInferenceTest.cs) |
+| 13.16 | Prior-Sample | [`PriorSample`](aima/probability/bayes/approx/PriorSample.cs) | [`BayesInferenceTest`](aima.Tests/BayesInferenceTest.cs) |
+| 13.17 | Rejection-Sampling | [`RejectionSampling`](aima/probability/bayes/approx/RejectionSampling.cs) | [`BayesInferenceTest`](aima.Tests/BayesInferenceTest.cs) |
+| 13.18 | Likelihood-Weighting | [`LikelihoodWeighting`](aima/probability/bayes/approx/LikelihoodWeighting.cs) | [`BayesInferenceTest`](aima.Tests/BayesInferenceTest.cs) |
+| 13.20 | Gibbs-Ask | [`GibbsAsk`](aima/probability/bayes/approx/GibbsAsk.cs) | [`BayesInferenceTest`](aima.Tests/BayesInferenceTest.cs) |
+| — | Hidden-Markov-Model | [`HMM`](aima/probability/hmm/impl/HMM.cs) | [`TemporalInferenceTest`](aima.Tests/TemporalInferenceTest.cs) |
+| 14.4 | Forward-Backward | [`HMMForwardBackward`](aima/probability/hmm/exact/HMMForwardBackward.cs) | [`TemporalInferenceTest`](aima.Tests/TemporalInferenceTest.cs) |
+| 14.6 | Fixed-Lag-Smoothing | [`FixedLagSmoothing`](aima/probability/hmm/exact/FixedLagSmoothing.cs) | [`TemporalInferenceTest`](aima.Tests/TemporalInferenceTest.cs) |
+| — | Viterbi | [`Viterbi`](aima/probability/hmm/exact/Viterbi.cs) | [`TemporalModelsTest`](aima.Tests/TemporalModelsTest.cs) |
+| — | Kalman-Filter | [`KalmanFilter`](aima/probability/kalman/KalmanFilter.cs) | [`TemporalModelsTest`](aima.Tests/TemporalModelsTest.cs) |
+| — | Dynamic-Bayesian-Network | [`DynamicBayesNet`](aima/probability/bayes/impl/DynamicBayesNet.cs) | [`TemporalInferenceTest`](aima.Tests/TemporalInferenceTest.cs) |
+| — | DBN-Unrolling | [`DBNUnrolling`](aima/probability/bayes/exact/DBNUnrolling.cs) | [`TemporalModelsTest`](aima.Tests/TemporalModelsTest.cs) |
+| 14.17 | Particle-Filtering | [`ParticleFiltering`](aima/probability/bayes/approx/ParticleFiltering.cs) | [`TemporalInferenceTest`](aima.Tests/TemporalInferenceTest.cs) |
+| 15.5 | OUPM | [`CitationWorld`](aima/probability/programming/CitationWorld.cs) | [`ProbabilisticProgrammingTest`](aima.Tests/ProbabilisticProgrammingTest.cs) |
+| 15.6 | Net-Visa | [`SeismicWorld`](aima/probability/programming/SeismicWorld.cs) | [`ProbabilisticProgrammingTest`](aima.Tests/ProbabilisticProgrammingTest.cs) |
+| 15.9 | Radar | [`RadarWorld`](aima/probability/programming/RadarWorld.cs) | [`ProbabilisticProgrammingTest`](aima.Tests/ProbabilisticProgrammingTest.cs) |
+| 15.11 | Generate-Image | [`GenerateImage`](aima/probability/programming/GenerateImage.cs) | [`ProbabilisticProgrammingTest`](aima.Tests/ProbabilisticProgrammingTest.cs) |
+| 15.15 | Generate-Markov-Letters | [`GenerateMarkovLetters`](aima/probability/programming/GenerateMarkovLetters.cs) | [`ProbabilisticProgrammingTest`](aima.Tests/ProbabilisticProgrammingTest.cs) |
+| 16.9 | Information-Gathering-Agent | [`InformationGatheringAgent`](aima/probability/InformationGatheringAgent.cs) | [`InformationGatheringAgentTest`](aima.Tests/InformationGatheringAgentTest.cs) |
+| — | Markov-Decision-Process | [`MDP`](aima/probability/mdp/impl/MDP.cs) | [`MarkovDecisionProcessTest`](aima.Tests/MarkovDecisionProcessTest.cs) |
+| — | Sequential-Decision-Environment | [`CellWorldFactory`](aima/environment/cellworld/CellWorldFactory.cs) | [`MarkovDecisionProcessTest`](aima.Tests/MarkovDecisionProcessTest.cs) |
+| 17.6 | Value-Iteration | [`ValueIteration`](aima/probability/mdp/search/ValueIteration.cs) | [`MarkovDecisionProcessTest`](aima.Tests/MarkovDecisionProcessTest.cs) |
+| 17.9 | Policy-Iteration | [`PolicyIteration`](aima/probability/mdp/search/PolicyIteration.cs) | [`MarkovDecisionProcessTest`](aima.Tests/MarkovDecisionProcessTest.cs) |
+| 17.16 | POMDP-Value-Iteration | [`POMDPValueIteration`](aima/probability/mdp/search/POMDPValueIteration.cs) | [`MarkovDecisionProcessTest`](aima.Tests/MarkovDecisionProcessTest.cs) |
+| — | Dynamic-Decision-Network | [`DynamicDecisionNetwork`](aima/probability/mdp/search/DynamicDecisionNetwork.cs) | [`DynamicDecisionNetworkTest`](aima.Tests/DynamicDecisionNetworkTest.cs) |
+| 18.1 | Doubles-Tennis-Problem | [`PlanningProblemFactory`](aima/logic/planning/PlanningProblemFactory.cs) | [`MultiagentPlanningTest`](aima.Tests/MultiagentPlanningTest.cs) |
+| — | Iterated-Dominance | [`NormalFormGame`](aima/gametheory/NormalFormGame.cs) | [`GameTheoryTest`](aima.Tests/GameTheoryTest.cs) |
+| — | Pure-Nash-Equilibria | [`NormalFormGame`](aima/gametheory/NormalFormGame.cs) | [`GameTheoryTest`](aima.Tests/GameTheoryTest.cs) |
+| — | Zero-Sum-Game (LP) | [`NormalFormGame`](aima/gametheory/NormalFormGame.cs) | [`GameTheoryTest`](aima.Tests/GameTheoryTest.cs) |
+| — | Shapley-Value | [`CooperativeGame`](aima/gametheory/CooperativeGame.cs) | [`GameTheoryTest`](aima.Tests/GameTheoryTest.cs) |
+| — | Core | [`CooperativeGame`](aima/gametheory/CooperativeGame.cs) | [`GameTheoryTest`](aima.Tests/GameTheoryTest.cs) |
+| — | Voting (plurality, Borda, Condorcet) | [`SocialChoice`](aima/gametheory/SocialChoice.cs) | [`GameTheoryTest`](aima.Tests/GameTheoryTest.cs) |
+| — | Vickrey-Auction | [`Mechanisms`](aima/gametheory/Mechanisms.cs) | [`GameTheoryTest`](aima.Tests/GameTheoryTest.cs) |
+| — | Contract-Net-Protocol | [`Mechanisms`](aima/gametheory/Mechanisms.cs) | [`GameTheoryTest`](aima.Tests/GameTheoryTest.cs) |
+| — | Alternating-Offers-Bargaining | [`Mechanisms`](aima/gametheory/Mechanisms.cs) | [`GameTheoryTest`](aima.Tests/GameTheoryTest.cs) |
+| 19.5 | Learn-Decision-Tree | [`DecisionTreeLearner`](aima/learning/learners/DecisionTreeLearner.cs) | [`LearningTest`](aima.Tests/LearningTest.cs) |
+| 19.8 | Model-Selection | [`CrossValidation`](aima/learning/inductive/CrossValidation.cs) | [`LearningTest`](aima.Tests/LearningTest.cs) |
+| 19.11 | Decision-List-Learning | [`DecisionListLearner`](aima/learning/learners/DecisionListLearner.cs) | [`LearningTest`](aima.Tests/LearningTest.cs) |
+| 19.25 | AdaBoost | [`AdaBoostLearner`](aima/learning/learners/AdaBoostLearner.cs) | [`LearningTest`](aima.Tests/LearningTest.cs) |
+| — | K-Nearest-Neighbors | [`KNearestNeighborsLearner`](aima/learning/numeric/KNearestNeighborsLearner.cs) | [`LearningFromExamplesTest`](aima.Tests/LearningFromExamplesTest.cs) |
+| — | Linear-Regression | [`LinearRegression`](aima/learning/numeric/LinearRegression.cs) | [`LearningFromExamplesTest`](aima.Tests/LearningFromExamplesTest.cs) |
+| — | Logistic-Regression | [`LogisticRegression`](aima/learning/numeric/LinearRegression.cs) | [`LearningFromExamplesTest`](aima.Tests/LearningFromExamplesTest.cs) |
+| — | Perceptron | [`PerceptronLearner`](aima/learning/neural/NeuralNetworkLearner.cs) | [`LearningFromExamplesTest`](aima.Tests/LearningFromExamplesTest.cs) |
+| 18.24 (3e) | Back-Prop-Learning | [`NeuralNetworkLearner`](aima/learning/neural/NeuralNetworkLearner.cs) | [`LearningFromExamplesTest`](aima.Tests/LearningFromExamplesTest.cs) |
+| — | Support-Vector-Machine (SMO) | [`SVC`](aima/learning/numeric/SupportVectorMachine.cs) | [`LearningFromExamplesTest`](aima.Tests/LearningFromExamplesTest.cs) |
+| — | Support-Vector-Regression | [`SVR`](aima/learning/numeric/SupportVectorMachine.cs) | [`LearningFromExamplesTest`](aima.Tests/LearningFromExamplesTest.cs) |
+| — | Ensemble-Learning | [`EnsembleLearner`](aima/learning/learners/EnsembleLearner.cs) | [`LearningFromExamplesTest`](aima.Tests/LearningFromExamplesTest.cs) |
+| — | Random-Forest | [`RandomForestLearner`](aima/learning/learners/EnsembleLearner.cs) | [`LearningFromExamplesTest`](aima.Tests/LearningFromExamplesTest.cs) |
+| — | Weighted-Replicate | [`ReplicatedWeightedLearner`](aima/learning/learners/EnsembleLearner.cs) | [`LearningFromExamplesTest`](aima.Tests/LearningFromExamplesTest.cs) |
+| 19.2 (3e) | Current-Best-Learning | [`CurrentBestLearning`](aima/learning/knowledge/CurrentBestLearning.cs) | [`KnowledgeInLearningTest`](aima.Tests/KnowledgeInLearningTest.cs) |
+| 19.3 (3e) | Version-Space-Learning | [`VersionSpaceLearning`](aima/learning/knowledge/VersionSpaceLearning.cs) | [`KnowledgeInLearningTest`](aima.Tests/KnowledgeInLearningTest.cs) |
+| 19.8 (3e) | Minimal-Consistent-Det | [`MinimalConsistentDet`](aima/learning/knowledge/VersionSpaceLearning.cs) | [`KnowledgeInLearningTest`](aima.Tests/KnowledgeInLearningTest.cs) |
+| 19.12 (3e) | FOIL | [`FOILContainer`](aima/learning/knowledge/FOIL.cs) | [`KnowledgeInLearningTest`](aima.Tests/KnowledgeInLearningTest.cs) |
+| — | Naive-Bayes | [`NaiveBayesLearner`](aima/learning/learners/NaiveBayesLearner.cs) | [`LearningProbabilisticModelsTest`](aima.Tests/LearningProbabilisticModelsTest.cs) |
+| — | Gaussian-Naive-Bayes | [`GaussianNaiveBayesLearner`](aima/learning/numeric/GaussianNaiveBayesLearner.cs) | [`LearningProbabilisticModelsTest`](aima.Tests/LearningProbabilisticModelsTest.cs) |
+| — | Counting-Probability-Distribution | [`CountingProbDist`](aima/probability/util/CountingProbDist.cs) | [`LearningProbabilisticModelsTest`](aima.Tests/LearningProbabilisticModelsTest.cs) |
+| — | EM (mixture of Gaussians) | [`GaussianMixtureEM`](aima/learning/unsupervised/GaussianMixtureEM.cs) | [`LearningProbabilisticModelsTest`](aima.Tests/LearningProbabilisticModelsTest.cs) |
+| — | EM (Bayes net with a hidden variable) | [`NaiveBayesEM`](aima/learning/unsupervised/GaussianMixtureEM.cs) | [`LearningProbabilisticModelsTest`](aima.Tests/LearningProbabilisticModelsTest.cs) |
+| — | Baum-Welch | [`BaumWelch`](aima/probability/hmm/learning/BaumWelch.cs) | [`LearningProbabilisticModelsTest`](aima.Tests/LearningProbabilisticModelsTest.cs) |
+| — | Dense-Network (back-propagation) | [`DenseNetwork`](aima/learning/deep/DenseNetwork.cs) | [`DeepLearningTest`](aima.Tests/DeepLearningTest.cs) |
+| — | Stochastic-Gradient-Descent | [`StochasticGradientDescent`](aima/learning/deep/DenseNetwork.cs) | [`DeepLearningTest`](aima.Tests/DeepLearningTest.cs) |
+| — | Adam | [`Adam`](aima/learning/deep/DenseNetwork.cs) | [`DeepLearningTest`](aima.Tests/DeepLearningTest.cs) |
+| — | Convolution, Pooling, Batch-Normalization | [`ConvLayer1D`](aima/learning/deep/Layers.cs) | [`DeepLearningTest`](aima.Tests/DeepLearningTest.cs) |
+| 22.2 | Passive-ADP-Agent | [`PassiveADPAgent`](aima/learning/reinforcement/agent/PassiveADPAgent.cs) | [`ReinforcementLearningTest`](aima.Tests/ReinforcementLearningTest.cs) |
+| 22.4 | Passive-TD-Agent | [`PassiveTDAgent`](aima/learning/reinforcement/agent/PassiveTDAgent.cs) | [`ReinforcementLearningTest`](aima.Tests/ReinforcementLearningTest.cs) |
+| 22.8 | Q-Learning-Agent | [`QLearningAgent`](aima/learning/reinforcement/agent/QLearningAgent.cs) | [`ReinforcementLearningTest`](aima.Tests/ReinforcementLearningTest.cs) |
+| — | Passive-DUE-Agent | [`PassiveDUEAgent`](aima/learning/reinforcement/agent/PassiveDUEAgent.cs) | [`ReinforcementLearningExtrasTest`](aima.Tests/ReinforcementLearningExtrasTest.cs) |
+| — | SARSA-Agent | [`SARSAAgent`](aima/learning/reinforcement/agent/SARSAAgent.cs) | [`ReinforcementLearningExtrasTest`](aima.Tests/ReinforcementLearningExtrasTest.cs) |
+| — | N-Gram-Word-Model | [`NgramWordModel`](aima/nlp/text/TextModels.cs) | [`NaturalLanguageTest`](aima.Tests/NaturalLanguageTest.cs) |
+| — | N-Gram-Char-Model | [`NgramCharModel`](aima/nlp/text/TextModels.cs) | [`NaturalLanguageTest`](aima.Tests/NaturalLanguageTest.cs) |
+| — | Viterbi-Segmentation | [`ViterbiSegmentation`](aima/nlp/text/TextModels.cs) | [`NaturalLanguageTest`](aima.Tests/NaturalLanguageTest.cs) |
+| — | IR-System | [`IRSystem`](aima/nlp/text/IRSystem.cs) | [`NaturalLanguageTest`](aima.Tests/NaturalLanguageTest.cs) |
+| — | Shift-Decoder | [`ShiftDecoder`](aima/nlp/text/Ciphers.cs) | [`NaturalLanguageTest`](aima.Tests/NaturalLanguageTest.cs) |
+| 22.1 (3e) | HITS | [`HITS`](aima/nlp/hits/HITS.cs) | [`NaturalLanguageTest`](aima.Tests/NaturalLanguageTest.cs) |
+| — | Grammar | [`Grammar`](aima/nlp/parsing/Grammar.cs) | [`NaturalLanguageTest`](aima.Tests/NaturalLanguageTest.cs) |
+| — | Probabilistic-Grammar | [`ProbGrammar`](aima/nlp/parsing/Grammar.cs) | [`NaturalLanguageTest`](aima.Tests/NaturalLanguageTest.cs) |
+| — | Chart-Parse | [`Chart`](aima/nlp/parsing/Chart.cs) | [`NaturalLanguageTest`](aima.Tests/NaturalLanguageTest.cs) |
+| — | Parsing-As-Search (A\*, beam) | [`TextParsing`](aima/nlp/parsing/TextParsing.cs) | [`NaturalLanguageTest`](aima.Tests/NaturalLanguageTest.cs) |
+| 23.5 | CYK-Parse | [`CYK`](aima/nlp/parsing/CYK.cs) | [`NLPTest`](aima.Tests/NLPTest.cs) |
+| 23.8 | Sentence-Tree | [`Treebank`](aima/nlp/parsing/Treebank.cs) | [`NLPTest`](aima.Tests/NLPTest.cs) |
+| — | Edge-Detection | [`ImageProcessing`](aima/perception/ImageProcessing.cs) | [`PerceptionTest`](aima.Tests/PerceptionTest.cs) |
+| — | Histogram-Of-Oriented-Gradients | [`ImageProcessing`](aima/perception/ImageProcessing.cs) | [`PerceptionTest`](aima.Tests/PerceptionTest.cs) |
+| — | Optical-Flow (sum of squared differences) | [`ImageProcessing`](aima/perception/ImageProcessing.cs) | [`PerceptionTest`](aima.Tests/PerceptionTest.cs) |
+| — | Segmentation (contours, k-means, minimum cut) | [`Segmentation`](aima/perception/Segmentation.cs) | [`PerceptionTest`](aima.Tests/PerceptionTest.cs) |
+| — | ROI-Pooling | [`Segmentation`](aima/perception/Segmentation.cs) | [`PerceptionTest`](aima.Tests/PerceptionTest.cs) |
+| 26.6 | Monte-Carlo-Localization | [`MonteCarloLocalization`](aima/robotics/MonteCarloLocalization.cs) | [`MonteCarloLocalizationTest`](aima.Tests/MonteCarloLocalizationTest.cs) |
+| 29.1 (3e) | Powers-Of-2 | [`PowersOfTwo`](aima/util/PowersOfTwo.cs) | [`SearchExtrasTest`](aima.Tests/SearchExtrasTest.cs) |
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). In short: every change comes with its tests, `dotnet test aima.Tests/aima.Tests.csproj` must pass, and each pull request makes one change.
 
 ## Other aimacode projects
 

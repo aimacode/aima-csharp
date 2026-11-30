@@ -7,7 +7,7 @@ Thanks for considering contributing to `aima-csharp`! Whether you are an aspirin
 
 - First, read and understand the code to get a feel for the extent and the style.
 - Look at the [issues](https://github.com/aimacode/aima-csharp/issues) and pick one to work on.
-- One of the issues is that some algorithms are missing from the [list of algorithms](/README.md#index-of-implemented-algorithms).
+- One of the issues is that some algorithms are missing from the [list of algorithms](README.md#index-of-algorithms).
 
 ## New and Improved Algorithms
 
