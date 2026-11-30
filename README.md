@@ -53,6 +53,11 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |4.24|152|LRTA\*-Agent|[LRTAStarAgent](/aima-csharp/search/online/LRTAStarAgent.cs)|
 |5.3|166|Minimax-Decision|[MinimaxSearch](/aima-csharp/search/adversarial/MinimaxSearch.cs)|
 |5.7|170|Alpha-Beta-Search|[AlphaBetaSearch](/aima-csharp/search/adversarial/AlphaBetaSearch.cs)|
+|5||Alpha-Beta-Cutoff-Search|[AlphaBetaCutoffSearch](/aima-csharp/search/adversarial/AlphaBetaCutoffSearch.cs)|
+|5||Stochastic-Game|[StochasticGame](/aima-csharp/search/adversarial/StochasticGame.cs)|
+|5||Expectiminimax|[ExpectiminimaxSearch](/aima-csharp/search/adversarial/ExpectiminimaxSearch.cs)|
+|5||Random-Player|[RandomPlayer](/aima-csharp/search/adversarial/RandomPlayer.cs)|
+|5||Play-Game|[GamePlay](/aima-csharp/search/adversarial/GamePlay.cs)|
 |5.11 (4e)||Monte-Carlo-Tree-Search|[MonteCarloTreeSearch](/aima-csharp/search/adversarial/MonteCarloTreeSearch.cs)|
 |6|202|CSP|[CSP](/aima-csharp/search/csp/CSP.cs)|
 |6.1|204|Map-CSP|[MapCSP](/aima-csharp/search/csp/examples/MapCSP.cs)|
