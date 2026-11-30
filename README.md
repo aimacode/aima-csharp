@@ -133,7 +133,7 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |22.1|871|HITS|
 |23.5|894|CYK-Parse|[CYK](/aima-csharp/nlp/parsing/CYK.cs)|
 |23.6|895|Sentence-Tree|[Treebank](/aima-csharp/nlp/parsing/Treebank.cs)|
-|25.9|982|Monte-Carlo-Localization|
+|25.9|982|Monte-Carlo-Localization|[MonteCarloLocalization](/aima-csharp/robotics/MonteCarloLocalization.cs)|
 
 # Index of data structures
 
