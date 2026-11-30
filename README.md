@@ -187,6 +187,12 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |19.3|773|Version-Space-Learning|---|
 |19.8|786|Minimal-Consistent-Det|---|
 |19.12|793|FOIL|---|
+|20||Naive-Bayes|[NaiveBayesLearner](/aima-csharp/learning/learners/NaiveBayesLearner.cs)|
+|20||Gaussian-Naive-Bayes|[GaussianNaiveBayesLearner](/aima-csharp/learning/numeric/GaussianNaiveBayesLearner.cs)|
+|20||Counting-Probability-Distribution|[CountingProbDist](/aima-csharp/probability/util/CountingProbDist.cs)|
+|20||EM (Mixture of Gaussians)|[GaussianMixtureEM](/aima-csharp/learning/unsupervised/GaussianMixtureEM.cs)|
+|20||EM (Bayes net hidden variable)|[NaiveBayesEM](/aima-csharp/learning/unsupervised/GaussianMixtureEM.cs)|
+|20||Baum-Welch|[BaumWelch](/aima-csharp/probability/hmm/learning/BaumWelch.cs)|
 |21.2|834|Passive-ADP-Agent|[PassiveADPAgent](/aima-csharp/learning/reinforcement/agent/PassiveADPAgent.cs)|
 |21.4|837|Passive-TD-Agent|[PassiveTDAgent](/aima-csharp/learning/reinforcement/agent/PassiveTDAgent.cs)|
 |21.8|844|Q-Learning-Agent|[QLearningAgent](/aima-csharp/learning/reinforcement/agent/QLearningAgent.cs)|
