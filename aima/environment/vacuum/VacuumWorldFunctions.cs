@@ -60,7 +60,17 @@ namespace aima.core.environment.vacuum
             }
         }
 
-        private class ErraticVacuumResultsFunction : ResultsFunction
+        /**
+         * Artificial Intelligence A Modern Approach (4th Edition): Section
+         * 4.3.1.<br>
+         * <br>
+         * The erratic vacuum world: Suck on a dirty square cleans it and
+         * sometimes cleans the adjacent square too, while Suck on a clean square
+         * sometimes deposits dirt on it; Left and Right are deterministic. The
+         * results are the possible successor states, the first one being the
+         * outcome of the deterministic world.
+         */
+        public class ErraticVacuumResultsFunction : ResultsFunction
         {
             private readonly Agent vacuumAgent;
 

@@ -191,7 +191,8 @@ namespace aima.core.search.uninformed
                     if (reached2.TryGetValue(s, out Node other))
                     {
                         // solution2 <- JOIN-NODES(dir, child, reached2[s]))
-                        Node solution2 = forward ? joinNodes(problemF, child, other) : joinNodes(problemF, other, child);
+                        Node solution2 = forward ? joinNodes(nodeExpander, problemF, child, other)
+                            : joinNodes(nodeExpander, problemF, other, child);
                         // if PATH-COST(solution2) < PATH-COST(solution) then
                         if (solution2 != null && (solution == null || solution2.PathCost < solution.PathCost))
                         {
@@ -212,7 +213,7 @@ namespace aima.core.search.uninformed
          * problem, following reverse actions to the parents of nodeB. Returns null
          * if some step of the backward path cannot be reversed.
          */
-        private Node joinNodes(Problem problemF, Node nodeF, Node nodeB)
+        internal static Node joinNodes(NodeExpander nodeExpander, Problem problemF, Node nodeF, Node nodeB)
         {
             Node result = nodeF;
             for (Node revNode = nodeB; revNode.Parent != null; revNode = revNode.Parent)

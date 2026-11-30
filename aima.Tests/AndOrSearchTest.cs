@@ -127,5 +127,30 @@ namespace aima.test
                 return new List<Object> { s };
             }
         }
+
+        [Fact]
+        public void ErraticVacuumWorldResults()
+        {
+            const VacuumEnvironment.LocationState D = VacuumEnvironment.LocationState.Dirty;
+            const VacuumEnvironment.LocationState C = VacuumEnvironment.LocationState.Clean;
+            const String A = VacuumEnvironment.LOCATION_A;
+            const String B = VacuumEnvironment.LOCATION_B;
+            var results = new VacuumWorldFunctions.ErraticVacuumResultsFunction(agent);
+            // Suck on a dirty square cleans it, and sometimes the adjacent one too
+            Assert.Equal(new List<Object> { state(C, D, A), state(C, C, A) },
+                results.results(state(D, D, A), VacuumEnvironment.ACTION_SUCK));
+            Assert.Equal(new List<Object> { state(C, C, A) },
+                results.results(state(D, C, A), VacuumEnvironment.ACTION_SUCK));
+            // Suck on a clean square sometimes deposits dirt on it
+            Assert.Equal(new List<Object> { state(C, D, A), state(D, D, A) },
+                results.results(state(C, D, A), VacuumEnvironment.ACTION_SUCK));
+            Assert.Equal(new List<Object> { state(C, C, B), state(C, D, B) },
+                results.results(state(C, C, B), VacuumEnvironment.ACTION_SUCK));
+            // the moves are deterministic
+            Assert.Equal(new List<Object> { state(C, C, B) },
+                results.results(state(C, C, A), VacuumEnvironment.ACTION_MOVE_RIGHT));
+            Assert.Equal(new List<Object> { state(D, C, A) },
+                results.results(state(D, C, B), VacuumEnvironment.ACTION_MOVE_LEFT));
+        }
     }
 }

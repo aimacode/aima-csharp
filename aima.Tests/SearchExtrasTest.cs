@@ -308,6 +308,117 @@ namespace aima.test
             Assert.All(actions, a => Assert.Same(OneDimStateSpace.RIGHT, a));
         }
 
+        // SIMPLE-PROBLEM-SOLVING-AGENT (Figure 3.1): a traveller in Romania, who
+        // formulates the goal of reaching Bucharest, searches for a route and
+        // follows it
+
+        private class RomaniaTraveller : SimpleProblemSolvingAgent
+        {
+            private readonly Map map;
+            private String location;
+            public int metricsNotified = 0;
+
+            public RomaniaTraveller(Map map, int maxGoalsToFormulate) : base(maxGoalsToFormulate)
+            {
+                this.map = map;
+            }
+
+            protected override State updateState(Percept p)
+            {
+                location = (String)((StatePercept)p).state;
+                var state = new DynamicState();
+                state.setAttribute("location", location);
+                return state;
+            }
+
+            protected override Object formulateGoal()
+            {
+                return R.BUCHAREST;
+            }
+
+            protected override Problem formulateProblem(Object goal)
+            {
+                return mapProblem(map, location, (String)goal);
+            }
+
+            protected override List<aima.core.agent.Action> search(Problem problem)
+            {
+                return new BreadthFirstSearch().search(problem);
+            }
+
+            protected override void notifyViewOfMetrics()
+            {
+                metricsNotified++;
+            }
+        }
+
+        [Fact]
+        public void SimpleProblemSolvingAgentFollowsTheSolutionOfItsProblem()
+        {
+            var agent = new RomaniaTraveller(romania, 1);
+            var route = new List<aima.core.agent.Action>();
+            String at = R.ARAD;
+            for (int i = 0; i < 3; i++)
+            {
+                aima.core.agent.Action a = agent.execute(new StatePercept(at));
+                route.Add(a);
+                at = ((MoveToAction)a).getToLocation();
+            }
+            Assert.Equal("Sibiu, Fagaras, Bucharest", locations(route));
+            Assert.True(agent.isAlive());
+            // the action sequence is over and no more goals are formulated
+            Assert.True(agent.execute(new StatePercept(R.BUCHAREST)).isNoOp());
+            Assert.False(agent.isAlive());
+            Assert.Equal(1, agent.metricsNotified);
+
+            // a second goal, formulated at Bucharest, is already achieved
+            var twice = new RomaniaTraveller(romania, 2);
+            Assert.Equal(R.SIBIU, ((MoveToAction)twice.execute(new StatePercept(R.ARAD))).getToLocation());
+            Assert.Equal(R.FAGARAS, ((MoveToAction)twice.execute(new StatePercept(R.SIBIU))).getToLocation());
+            Assert.Equal(R.BUCHAREST, ((MoveToAction)twice.execute(new StatePercept(R.FAGARAS))).getToLocation());
+            Assert.True(twice.execute(new StatePercept(R.BUCHAREST)).isNoOp());
+            Assert.True(twice.isAlive());
+            Assert.True(twice.execute(new StatePercept(R.BUCHAREST)).isNoOp());
+            Assert.False(twice.isAlive());
+        }
+
+        // The frontiers of QueueFactory
+
+        [Fact]
+        public void QueueFactoryCreatesFifoLifoAndPriorityQueues()
+        {
+            var nodes = new[] { new Node("a"), new Node("b"), new Node("c"), new Node("d") };
+            Frontier fifo = QueueFactory.createFifoQueue();
+            Frontier lifo = QueueFactory.createLifoQueue();
+            // b and c have the same priority
+            var priorities = new Dictionary<Object, double> { { "a", 1 }, { "b", 2 }, { "c", 2 }, { "d", 3 } };
+            Frontier priority = QueueFactory.createPriorityQueue(n => priorities[n.State]);
+            foreach (Frontier f in new[] { fifo, lifo, priority })
+            {
+                Assert.True(f.isEmpty());
+                foreach (Node n in new[] { nodes[2], nodes[0], nodes[3], nodes[1] })
+                {
+                    f.add(n);
+                }
+                Assert.Equal(4, f.size());
+            }
+            Assert.Equal("c a d b", string.Join(" ", drain(fifo)));
+            Assert.Equal("b d a c", string.Join(" ", drain(lifo)));
+            // the smallest priority first, the ties in the order of insertion
+            Assert.Same(nodes[0], priority.peek());
+            Assert.Equal("a c b d", string.Join(" ", drain(priority)));
+        }
+
+        private static List<Object> drain(Frontier frontier)
+        {
+            var states = new List<Object>();
+            while (!frontier.isEmpty())
+            {
+                states.Add(frontier.remove().State);
+            }
+            return states;
+        }
+
         // POWERS-OF-2
 
         [Fact]
