@@ -12,7 +12,7 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |2.1|35|Agent|[Agent](/aima-csharp/agent/Agent.cs)|
 |2.3|36|Table-Driven-Vacuum-Agent||
 |2.7|47|Table-Driven-Agent|[TableDrivenAgentProgram](/aima-csharp/agent/impl/aprog/TableDrivenAgentProgram.cs)|
-|2.8|48|Reflex-Vacuum-Agent|[?ReflexVacuumAgent?](/aima-csharp/agent/impl/aprog/ModelBasedReflexAgentProgram.cs)|
+|2.8|48|Reflex-Vacuum-Agent|[ReflexVacuumAgent](/aima-csharp/environment/vacuum/ReflexVacuumAgent.cs)|
 |2.10|49|Simple-Reflex-Agent|[SimpleReflexAgentProgram](/aima-csharp/agent/impl/aprog/SimpleReflexAgentProgram.cs)|
 |2.12|51|Model-Based-Reflex-Agent|[ModelBasedReflexAgentProgram](/aima-csharp/agent/impl/aprog/ModelBasedReflexAgentProgram.cs)|
 |3|66|Problem|
@@ -21,31 +21,33 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |3.7|77|Tree-Search|[TreeSearch](/aima-csharp/search/framework/qsearch/TreeSearch.cs)|
 |3.7|77|Graph-Search|[GraphSearch](/aima-csharp/search/framework/qsearch/GraphSearch.cs)|
 |3.10|79|Node|[Node](/aima-csharp/search/framework/Node.cs)|
-|3.11|82|Breadth-First-Search|
-|3.14|84|Uniform-Cost-Search|
-|3|85|Depth-first Search|
-|3.17|88|Depth-Limited-Search|
-|3.18|89|Iterative-Deepening-Search|
-|3|90|Bidirectional search|
-|3|92|Best-First search|
-|3|92|Greedy best-First search|
-|3|93|A\* Search|
-|3.26|99|Recursive-Best-First-Search |
-|4.2|122|Hill-Climbing|
-|4.5|126|Simulated-Annealing|
-|4.8|129|Genetic-Algorithm|
-|4.11|136|And-Or-Graph-Search|
+|3.11|82|Breadth-First-Search|[BreadthFirstSearch](/aima-csharp/search/uninformed/BreadthFirstSearch.cs)|
+|3.14|84|Uniform-Cost-Search|[UniformCostSearch](/aima-csharp/search/uninformed/UniformCostSearch.cs)|
+|3|85|Depth-first Search|[DepthFirstSearch](/aima-csharp/search/uninformed/DepthFirstSearch.cs)|
+|3.17|88|Depth-Limited-Search|[DepthLimitedSearch](/aima-csharp/search/uninformed/DepthLimitedSearch.cs)|
+|3.18|89|Iterative-Deepening-Search|[IterativeDeepeningSearch](/aima-csharp/search/uninformed/IterativeDeepeningSearch.cs)|
+|3|90|Bidirectional search|[BidirectionalBestFirstSearch](/aima-csharp/search/uninformed/BidirectionalBestFirstSearch.cs)|
+|3|92|Best-First search|[BestFirstSearch](/aima-csharp/search/informed/BestFirstSearch.cs)|
+|3|92|Greedy best-First search|[GreedyBestFirstSearch](/aima-csharp/search/informed/GreedyBestFirstSearch.cs)|
+|3|93|A\* Search|[AStarSearch](/aima-csharp/search/informed/AStarSearch.cs)|
+|3.26|99|Recursive-Best-First-Search|[RecursiveBestFirstSearch](/aima-csharp/search/informed/RecursiveBestFirstSearch.cs)|
+|3|101|SMA\*|[SMAStarSearch](/aima-csharp/search/informed/SMAStarSearch.cs)|
+|4.2|122|Hill-Climbing|[HillClimbingSearch](/aima-csharp/search/Local/HillClimbingSearch.cs)|
+|4.5|126|Simulated-Annealing|[SimulatedAnnealingSearch](/aima-csharp/search/Local/SimulatedAnnealingSearch.cs)|
+|4.8|129|Genetic-Algorithm|[GeneticAlgorithm](/aima-csharp/search/Local/GeneticAlgorithm.cs)|
+|4.11|136|And-Or-Graph-Search|[AndOrSearch](/aima-csharp/search/nondeterministic/AndOrSearch.cs)|
 |4|147|Online search problem|[OnlineSearchProblem](/aima-csharp/search/online/OnlineSearchProblem.cs)|
 |4.21|150|Online-DFS-Agent|[OnlineDFSAgent](/aima-csharp/search/online/OnlineDFSAgent.cs)|
 |4.24|152|LRTA\*-Agent|[LRTAStarAgent](/aima-csharp/search/online/LRTAStarAgent.cs)|
-|5.3|166|Minimax-Decision|
-|5.7|170|Alpha-Beta-Search|
-|6|202|CSP|
-|6.1|204|Map CSP|
-|6.3|209|AC-3|
-|6.5|215|Backtracking-Search|
-|6.8|221|Min-Conflicts|
-|6.11|224|Tree-CSP-Solver|
+|5.3|166|Minimax-Decision|[MinimaxSearch](/aima-csharp/search/adversarial/MinimaxSearch.cs)|
+|5.7|170|Alpha-Beta-Search|[AlphaBetaSearch](/aima-csharp/search/adversarial/AlphaBetaSearch.cs)|
+|5.11 (4e)||Monte-Carlo-Tree-Search|[MonteCarloTreeSearch](/aima-csharp/search/adversarial/MonteCarloTreeSearch.cs)|
+|6|202|CSP|[CSP](/aima-csharp/search/csp/CSP.cs)|
+|6.1|204|Map CSP|[MapCSP](/aima-csharp/search/csp/examples/MapCSP.cs)|
+|6.3|209|AC-3|[AC3Strategy](/aima-csharp/search/csp/solver/inference/AC3Strategy.cs)|
+|6.5|215|Backtracking-Search|[AbstractBacktrackingSolver](/aima-csharp/search/csp/solver/AbstractBacktrackingSolver.cs)|
+|6.8|221|Min-Conflicts|[MinConflictsSolver](/aima-csharp/search/csp/solver/MinConflictsSolver.cs)|
+|6.11|224|Tree-CSP-Solver|[TreeCspSolver](/aima-csharp/search/csp/solver/TreeCspSolver.cs)|
 |7|235|Knowledge Base|
 |7.1|236|KB-Agent|[KBAgent](/aima-csharp/logic/propositional/agent/KBAgent.cs)|
 |7.7|244|Propositional-Logic-Sentence|[Sentence](/aima-csharp/logic/propositional/parsing/ast/Sentence.cs)|
