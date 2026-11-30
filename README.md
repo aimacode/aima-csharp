@@ -200,6 +200,8 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |21.2|834|Passive-ADP-Agent|[PassiveADPAgent](/aima-csharp/learning/reinforcement/agent/PassiveADPAgent.cs)|
 |21.4|837|Passive-TD-Agent|[PassiveTDAgent](/aima-csharp/learning/reinforcement/agent/PassiveTDAgent.cs)|
 |21.8|844|Q-Learning-Agent|[QLearningAgent](/aima-csharp/learning/reinforcement/agent/QLearningAgent.cs)|
+|21||Passive-DUE-Agent|[PassiveDUEAgent](/aima-csharp/learning/reinforcement/agent/PassiveDUEAgent.cs)|
+|21||SARSA-Agent|[SARSAAgent](/aima-csharp/learning/reinforcement/agent/SARSAAgent.cs)|
 |22.1|871|HITS|
 |23.5|894|CYK-Parse|[CYK](/aima-csharp/nlp/parsing/CYK.cs)|
 |23.6|895|Sentence-Tree|[Treebank](/aima-csharp/nlp/parsing/Treebank.cs)|
