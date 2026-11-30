@@ -4,10 +4,10 @@ C# code for the book *[Artificial Intelligence: A Modern Approach](https://aima.
 
 ## Installation
 
-The code needs the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later. The library is the project `aima` (namespaces `aima.core...`), and its tests, written with xUnit, are the project `aima.Tests`:
+The code needs the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later. The library is the project `aima` (namespaces `aima.core...`), and its tests, written with xUnit, are the project `aima.Tests`; the data sets come from [aima-data](https://github.com/aimacode/aima-data), a submodule:
 
 ```sh
-git clone https://github.com/aimacode/aima-csharp.git
+git clone --recurse-submodules https://github.com/aimacode/aima-csharp.git
 cd aima-csharp
 dotnet test aima.Tests/aima.Tests.csproj
 ```
