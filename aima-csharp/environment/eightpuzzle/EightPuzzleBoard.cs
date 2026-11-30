@@ -122,7 +122,7 @@ namespace aima.core.environment.eightpuzzle
         public void setBoard(List<XYLocation> locs)
         {
             int count = 0;
-            for (int i = 0; i < locs.Capacity; i++)
+            for (int i = 0; i < locs.Count; i++)
             {
                 XYLocation loc = locs[i];
                 this.setValue(loc.getXCoOrdinate(), loc.getYCoOrdinate(), count);

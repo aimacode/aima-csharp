@@ -49,8 +49,8 @@ namespace aima.core.util
         public MixedRadixNumber(long value, List<int> radices)
         {
             this.value = value;
-            this.radices = new int[radices.Capacity];
-            for (int i = 0; i < radices.Capacity; i++)
+            this.radices = new int[radices.Count];
+            for (int i = 0; i < radices.Count; i++)
             {
                 this.radices[i] = radices[i];
             }
