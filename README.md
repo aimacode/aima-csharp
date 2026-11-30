@@ -117,6 +117,7 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |10||Linearize|[Linearize](/aima-csharp/logic/planning/Linearize.cs)|
 |10.13||Partial-Order-Planner|[PartialOrderPlanner](/aima-csharp/logic/planning/PartialOrderPlanner.cs)|
 |10||SATPlan (planning problem)|[SATPlanner](/aima-csharp/logic/planning/SATPlanner.cs)|
+|10||CSPlan|[CSPlan](/aima-csharp/logic/planning/CSPlan.cs)|
 |11.1|402|Job-Shop-Scheduling-Problem|[JobShopSchedulingProblem](/aima-csharp/logic/planning/scheduling/JobShopSchedulingProblem.cs)|
 |11.4|407|Refinement-High-Level-Actions|[HighLevelAction](/aima-csharp/logic/planning/hierarchicalsearch/HighLevelAction.cs)|
 |11.5|409|Hierarchical-Search|[HierarchicalSearchAlgorithm](/aima-csharp/logic/planning/hierarchicalsearch/HierarchicalSearchAlgorithm.cs)|
