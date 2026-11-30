@@ -32,6 +32,10 @@ namespace aima.core.logic.common
 
         EQUALS = 13,
 
+        LSQRBRACKET = 14,
+
+        RSQRBRACKET = 15,
+
         WHITESPACE = 1000,
 
         EOI = 9999 // End of Input.

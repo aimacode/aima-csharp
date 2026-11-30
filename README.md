@@ -48,17 +48,17 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |6.5|215|Backtracking-Search|[AbstractBacktrackingSolver](/aima-csharp/search/csp/solver/AbstractBacktrackingSolver.cs)|
 |6.8|221|Min-Conflicts|[MinConflictsSolver](/aima-csharp/search/csp/solver/MinConflictsSolver.cs)|
 |6.11|224|Tree-CSP-Solver|[TreeCspSolver](/aima-csharp/search/csp/solver/TreeCspSolver.cs)|
-|7|235|Knowledge Base|
+|7|235|Knowledge Base|[KnowledgeBase](/aima-csharp/logic/propositional/kb/KnowledgeBase.cs)|
 |7.1|236|KB-Agent|[KBAgent](/aima-csharp/logic/propositional/agent/KBAgent.cs)|
 |7.7|244|Propositional-Logic-Sentence|[Sentence](/aima-csharp/logic/propositional/parsing/ast/Sentence.cs)|
-|7.10|248|TT-Entails|
-|7|253|Convert-to-CNF|
-|7.12|255|PL-Resolution|
-|7.15|258|PL-FC-Entails?|
-|7.17|261|DPLL-Satisfiable?|
-|7.18|263|WalkSAT|
-|7.20|270|Hybrid-Wumpus-Agent|
-|7.22|272|SATPlan|
+|7.10|248|TT-Entails|[TTEntails](/aima-csharp/logic/propositional/inference/TTEntails.cs)|
+|7|253|Convert-to-CNF|[ConvertToCNF](/aima-csharp/logic/propositional/transformations/ConvertToCNF.cs)|
+|7.12|255|PL-Resolution|[PLResolution](/aima-csharp/logic/propositional/inference/PLResolution.cs)|
+|7.15|258|PL-FC-Entails?|[PLFCEntails](/aima-csharp/logic/propositional/inference/PLFCEntails.cs)|
+|7.17|261|DPLL-Satisfiable?|[DPLL](/aima-csharp/logic/propositional/inference/DPLL.cs)|
+|7.18|263|WalkSAT|[WalkSAT](/aima-csharp/logic/propositional/inference/WalkSAT.cs)|
+|7.20|270|Hybrid-Wumpus-Agent|[HybridWumpusAgent](/aima-csharp/environment/wumpusworld/HybridWumpusAgent.cs)|
+|7.22|272|SATPlan|[SATPlan](/aima-csharp/logic/propositional/inference/SATPlan.cs)|
 |9|323|Subst|
 |9.1|328|Unify|[Unifier](/aima-csharp/logic/fol/Unifier.cs)|
 |9.3|332|FOL-FC-Ask|[FOLFCAsk](/aima-csharp/logic/fol/inference/FOLFCAsk.cs)|
