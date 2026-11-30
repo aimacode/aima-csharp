@@ -30,6 +30,8 @@ namespace aima.core.agent.impl.aprog
 
         private Table<List<Percept>, System.String, Action> table;
 
+        private List<List<Percept>> rowHeaders;
+
         private const System.String ACTION = "action";
 
         // persistent: percepts, a sequence, initially empty
@@ -44,7 +46,7 @@ namespace aima.core.agent.impl.aprog
          */
         public TableDrivenAgentProgram(Dictionary<List<Percept>, Action> perceptSequenceActions)
         {
-            List<List<Percept>> rowHeaders = new List<List<Percept>>(perceptSequenceActions.Keys);
+            rowHeaders = new List<List<Percept>>(perceptSequenceActions.Keys);
 
             List<System.String> colHeaders = new List<System.String>();
             colHeaders.Add(ACTION);
@@ -77,7 +79,16 @@ namespace aima.core.agent.impl.aprog
         {
             Action action = null;
 
-            action = table.get(percepts, ACTION);
+            // the table is indexed by the percept sequence, not by the list object
+            // which holds it, so the row is looked up by comparing the percepts
+            foreach (List<Percept> row in rowHeaders)
+            {
+                if (row.SequenceEqual(percepts))
+                {
+                    action = table.get(row, ACTION);
+                    break;
+                }
+            }
             if (null == action)
             {
                 action = NoOpAction.NO_OP;

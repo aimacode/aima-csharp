@@ -10,11 +10,14 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 | -------- |:--------:| :-----| :----- |
 |2|34|Environment|[Environment](/aima-csharp/agent/Environment.cs)|
 |2.1|35|Agent|[Agent](/aima-csharp/agent/Agent.cs)|
-|2.3|36|Table-Driven-Vacuum-Agent||
+|2||Random-Agent-Program|[RandomAgentProgram](/aima-csharp/agent/impl/aprog/RandomAgentProgram.cs)|
+|2||Random-Vacuum-Agent|[RandomVacuumAgent](/aima-csharp/environment/vacuum/RandomVacuumAgent.cs)|
+|2.3|36|Table-Driven-Vacuum-Agent|[TableDrivenVacuumAgent](/aima-csharp/environment/vacuum/TableDrivenVacuumAgent.cs)|
 |2.7|47|Table-Driven-Agent|[TableDrivenAgentProgram](/aima-csharp/agent/impl/aprog/TableDrivenAgentProgram.cs)|
 |2.8|48|Reflex-Vacuum-Agent|[ReflexVacuumAgent](/aima-csharp/environment/vacuum/ReflexVacuumAgent.cs)|
 |2.10|49|Simple-Reflex-Agent|[SimpleReflexAgentProgram](/aima-csharp/agent/impl/aprog/SimpleReflexAgentProgram.cs)|
 |2.12|51|Model-Based-Reflex-Agent|[ModelBasedReflexAgentProgram](/aima-csharp/agent/impl/aprog/ModelBasedReflexAgentProgram.cs)|
+|2||Model-Based-Vacuum-Agent|[ModelBasedVacuumAgent](/aima-csharp/environment/vacuum/ModelBasedVacuumAgent.cs)|
 |3|66|Problem|
 |3.1|67|Simple-Problem-Solving-Agent|[SimpleProblemSolvingAgent](/aima-csharp/search/framework/SimpleProblemSolvingAgent.cs)|
 |3.2|68|Romania|[SimplifiedRoadMapOfPartOfRomania](/aima-csharp/environment/map/SimplifiedRoadMapOfPartOfRomania.cs)|
