@@ -16,10 +16,10 @@ namespace aima.test.adversarial
         public void ValuesMatchFigure52()
         {
             // Computed on a new search, before any decision.
-            Assert.Equal(3.0, figure52.maxValue("A", Figure52Game.MAX));
-            Assert.Equal(3.0, figure52.minValue("B", Figure52Game.MAX));
-            Assert.Equal(2.0, figure52.minValue("C", Figure52Game.MAX));
-            Assert.Equal(2.0, figure52.minValue("D", Figure52Game.MAX));
+            Assert.Equal(3.0, figure52.maxValue("A", Figure52Game.MAX).value);
+            Assert.Equal(3.0, figure52.minValue("B", Figure52Game.MAX).value);
+            Assert.Equal(2.0, figure52.minValue("C", Figure52Game.MAX).value);
+            Assert.Equal(2.0, figure52.minValue("D", Figure52Game.MAX).value);
         }
 
         [Fact]
@@ -34,7 +34,7 @@ namespace aima.test.adversarial
         public void PerfectTicTacToeIsADraw()
         {
             MinimaxSearch<TicTacToeState, XYLocation, string> search = new MinimaxSearch<TicTacToeState, XYLocation, string>(game);
-            Assert.Equal(TicTacToeGame.UTILITY_DRAW, search.maxValue(game.getInitialState(), TicTacToeState.X));
+            Assert.Equal(TicTacToeGame.UTILITY_DRAW, search.maxValue(game.getInitialState(), TicTacToeState.X).value);
         }
 
         [Fact]
