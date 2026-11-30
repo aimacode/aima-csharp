@@ -13,4 +13,12 @@
     <Folder Include="environment\wumpusworld\action\" />
   </ItemGroup>
 
+  <!-- the files of the aima-data submodule that the code and the tests read,
+       copied to aima-data next to the assemblies (see util/AimaData.cs) -->
+  <ItemGroup>
+    <None Include="..\aima-data\restaurant.csv" Link="aima-data\restaurant.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\aima-data\iris.csv" Link="aima-data\iris.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\aima-data\EN-text\flatland.txt" Link="aima-data\EN-text\flatland.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
