@@ -235,5 +235,34 @@ namespace aima.test
             Assert.Equal(8, new KakuroCSP(KakuroCSP.KAKURO2).getVariables().Count);
             Assert.Equal(new Variable("X0102"), KakuroCSP.cell(1, 2));
         }
+
+        [Fact]
+        public void GacHeuristicOrdersThePairsByTheScopeOfTheirConstraint()
+        {
+            var a = new Variable("a");
+            var b = new Variable("b");
+            var c = new Variable("c");
+            var binary = new NaryConstraint<Variable, int>(new List<Variable> { a, b }, NaryConstraints.allDiff<int>);
+            var ternary = new NaryConstraint<Variable, int>(new List<Variable> { a, b, c }, NaryConstraints.sum(6));
+            GacHeuristic<Variable, int> satUp = GacHeuristics.satUp<Variable, int>();
+            GacHeuristic<Variable, int> none = GacHeuristics.noHeuristic<Variable, int>();
+            // sat_up pops first the pairs of the constraints with the smallest scope
+            Assert.Equal(2, satUp.priority(a, binary));
+            Assert.Equal(3, satUp.priority(c, ternary));
+            Assert.True(satUp.priority(a, binary) < satUp.priority(a, ternary));
+            // no_heuristic keeps the order in which the pairs were added
+            Assert.Equal(none.priority(a, binary), none.priority(a, ternary));
+            Assert.Equal("sat_up", satUp.ToString());
+            Assert.Equal("no_heuristic", none.ToString());
+            // both orders reach the same arc-consistent domains
+            foreach (GacHeuristic<Variable, int> heuristic in new[] { satUp, none })
+            {
+                var solver = new ACSolver<Variable, int>(heuristic);
+                Assert.Same(heuristic, solver.getHeuristic());
+                Assert.True(solver.gac(NaryCSPExamples.sendMoreMoney(), null, null,
+                    out Dictionary<Variable, Domain<int>> domains, out _));
+                Assert.Equal(new Domain<int>(1), domains[new Variable("M")]);
+            }
+        }
     }
 }

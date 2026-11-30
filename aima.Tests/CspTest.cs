@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using aima.core.search.csp;
 using aima.core.search.csp.examples;
 using aima.core.search.csp.solver;
@@ -225,6 +226,61 @@ namespace aima.test
         public void TreeCspSolverRejectsACycle()
         {
             Assert.Throws<ArgumentException>(() => new TreeCspSolver<Variable, String>().solve(new MapCSP()));
+        }
+
+        // BACKTRACKING-SEARCH (Figure 5.5) with the plainest choices: the
+        // variables in their order, the values in the order of the domain, and
+        // no inference
+        private class ChronologicalBacktrackingSolver : AbstractBacktrackingSolver<Variable, String>
+        {
+            protected override Variable selectUnassignedVariable(CSP<Variable, String> csp,
+                Assignment<Variable, String> assignment)
+            {
+                foreach (Variable var in csp.getVariables())
+                {
+                    if (!assignment.contains(var))
+                    {
+                        return var;
+                    }
+                }
+                return null;
+            }
+
+            protected override IEnumerable<String> orderDomainValues(CSP<Variable, String> csp,
+                Assignment<Variable, String> assignment, Variable var)
+            {
+                return csp.getDomain(var);
+            }
+
+            protected override InferenceLog<Variable, String> inference(CSP<Variable, String> csp,
+                Assignment<Variable, String> assignment, Variable var)
+            {
+                return new EmptyInferenceLog<Variable, String>();
+            }
+        }
+
+        [Fact]
+        public void AbstractBacktrackingSolverBacktracksChronologically()
+        {
+            var csp = new MapCSP();
+            AbstractBacktrackingSolver<Variable, String> solver = new ChronologicalBacktrackingSolver();
+            var counter = new StepCounter<Variable, String>();
+            solver.addCspListener(counter);
+            Assignment<Variable, String> solution = solver.solve(csp);
+            Assert.True(solution.isSolution(csp));
+            // the first solution in the order NT, SA, V, T, NSW, Q, WA and Red,
+            // Green, Blue, found after 35 assignments
+            Assert.Equal(new[] { MapCSP.RED, MapCSP.GREEN, MapCSP.BLUE, MapCSP.RED, MapCSP.RED, MapCSP.BLUE, MapCSP.BLUE },
+                csp.getVariables().Select(v => solution.getValue(v)));
+            Assert.Equal(35, counter.getResults().getInt(StepCounter<Variable, String>.ASSIGNMENT_COUNT));
+
+            // Australia cannot be colored with two colors
+            var twoColors = new MapCSP();
+            foreach (Variable var in twoColors.getVariables())
+            {
+                twoColors.setDomain(var, new Domain<String>(MapCSP.RED, MapCSP.GREEN));
+            }
+            Assert.Null(new ChronologicalBacktrackingSolver().solve(twoColors));
         }
     }
 }
