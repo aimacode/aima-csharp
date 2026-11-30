@@ -1,40 +1,13 @@
-How to Contribute to aima-csharp
-==========================
+# How to contribute to aima-csharp
 
-Thanks for considering contributing to `aima-csharp`! Whether you are an aspiring [Google Summer of Code](https://summerofcode.withgoogle.com/organizations/5663121491361792/) student, or an independent contributor, here is a guide to how you can help:
-
-## Read the Code and Start on an Issue
-
-- First, read and understand the code to get a feel for the extent and the style.
-- Look at the [issues](https://github.com/aimacode/aima-csharp/issues) and pick one to work on.
-- One of the issues is that some algorithms are missing from the [list of algorithms](README.md#index-of-algorithms).
-
-## New and Improved Algorithms
-
-- Implement functions that were in the third edition of the book but were not yet implemented in the code. Check the [list of pseudocode algorithms (pdf)](https://github.com/aimacode/pseudocode/blob/master/aima3e-algorithms.pdf) to see what's missing.
-- As we finish chapters for the new fourth edition, we will share the new pseudocode in the [`aima-pseudocode`](https://github.com/aimacode/aima-pseudocode) repository, and describe what changes are necessary.
-We hope to have a `algorithm-name.md` file for each algorithm, eventually; it would be great if contributors could add some for the existing algorithms.
-
-
-Contributing a Patch
-====================
-
-1. Submit an issue describing your proposed change to the repo in question (or work on an existing issue).
-1. The repo owner will respond to your issue promptly.
-1. Fork the desired repo, develop and test your code changes.
-1. Submit a pull request.
-
-Reporting Issues
-================
-
-- Under which versions of Visual Studio does this happen?
-
-- Is anybody working on this?
+1. Pick an open [issue](https://github.com/aimacode/aima-csharp/issues), or a row of the [index of algorithms](README.md#index-of-algorithms) whose Code or Tests is missing.
+2. The pseudocode of the algorithms is in [aima-pseudocode](https://github.com/aimacode/aima-pseudocode).
+3. Fork the repository, add the code and its test in the style of the code around it, run the tests with `dotnet test aima.Tests/aima.Tests.csproj` (clone with `--recurse-submodules`, as the tests read the data of [aima-data](https://github.com/aimacode/aima-data)), and open a pull request, one change per pull request.
 
 # Choice of Programming Languages
 
 Are we right to concentrate on Java and Python versions of the code? I think so; both languages are popular; Java is
-fast enough for our purposes, and has reasonable type declarations (but can be verbose); Python is popular and has a very direct mapping to the pseudocode in the book (but lacks type declarations and can be slow). The [TIOBE Index](http://www.tiobe.com/tiobe_index) says the top seven most popular languages, in order, are:
+fast enough for our purposes, and has reasonable type declarations (but can be verbose); Python is popular and has a very direct mapping to the pseudocode in the book (but lacks type declarations and can be slow). The [TIOBE Index](https://www.tiobe.com/tiobe-index/) says the top seven most popular languages, in order, are:
 
         Java, C, C++, C#, Python, PHP, Javascript
 
