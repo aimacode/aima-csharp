@@ -135,6 +135,8 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |14.15|534|Likelihood-Weighting|[LikelihoodWeighting](/aima-csharp/probability/bayes/approx/LikelihoodWeighting.cs)|
 |14.16|537|Gibbs-Ask|
 |14|510|Bayesian Network|[BayesNet](/aima-csharp/probability/bayes/impl/BayesNet.cs)|
+|14||Hybrid-Bayesian-Network|[ContinuousBayesNode](/aima-csharp/probability/bayes/hybrid/ContinuousBayesNode.cs)|
+|14||Read-BIF|[BIFReader](/aima-csharp/probability/bayes/BIFReader.cs)|
 |14.16|537|GIBBS-Ask|[GibbsAsk](/aima-csharp/probability/bayes/approx/GibbsAsk.cs)|
 |15.4|576|Forward-Backward|[HMMForwardBackward](/aima-csharp/probability/hmm/exact/HMMForwardBackward.cs)|
 |15|578|Hidden-Markov-Model|
