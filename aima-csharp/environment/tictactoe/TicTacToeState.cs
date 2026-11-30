@@ -3,156 +3,97 @@ using aima.core.util;
 
 namespace aima.core.environment.tictactoe
 {
-    /**
-     * A state of the tic-tac-toe game: the board, the player to move and the
-     * utility (1: win for X, 0: win for O, 0.5: draw, -1: not terminal).
-     * 
-     * @author Ravi Mohan
-     * @author R. Lunde
-     */
+    /// <summary>
+    ///     An immutable state of a tic-tac-toe game. X always moves first.
+    /// </summary>
+    /// <remarks>
+    ///     Actions are <see cref="XYLocation" />s, where x is the column and y is the row,
+    ///     both from 0 to 2.
+    ///     <para />
+    ///     @author Federico Stella
+    /// </remarks>
     public class TicTacToeState
     {
-        public const String O = "O";
-        public const String X = "X";
-        public const String EMPTY = "-";
+        public const string X = "X";
+        public const string O = "O";
+        public const string EMPTY = "-";
 
-        private readonly String[] board;
-        private String playerToMove;
-        // 1: win for X, 0: win for O, 0.5: draw
-        private double utility = -1;
+        private readonly string[] board;
 
-        public TicTacToeState()
+        /// <summary>
+        ///     Creates the empty board, with X to move.
+        /// </summary>
+        public TicTacToeState() : this("---------")
         {
-            board = new String[] { EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY };
-            playerToMove = X;
         }
 
-        /**
-         * Creates the state with the specified board (row by row) and player to
-         * move.
-         */
-        public TicTacToeState(String[] board, String playerToMove)
+        /// <summary>
+        ///     Creates a state from the 9 cells of the board, row by row, using
+        ///     <c>X</c>, <c>O</c> and <c>-</c> for empty cells (e.g. <c>"XO--X---O"</c>).
+        ///     Whitespace is ignored. The player to move is derived from the number of marks.
+        /// </summary>
+        public TicTacToeState(string cells)
         {
-            this.board = (String[])board.Clone();
-            // the utility is computed as if the other player had just moved
-            this.playerToMove = playerToMove == X ? O : X;
-            analyzeUtility();
-            this.playerToMove = playerToMove;
+            if (cells == null)
+            {
+                throw new ArgumentNullException(nameof(cells));
+            }
+            board = cells.Where(c => !char.IsWhiteSpace(c)).Select(c => c.ToString()).ToArray();
+            if (board.Length != 9 || board.Any(c => c != X && c != O && c != EMPTY))
+            {
+                throw new ArgumentException("A board has 9 cells, each one 'X', 'O' or '-'.", nameof(cells));
+            }
+            int xs = board.Count(c => c == X);
+            int os = board.Count(c => c == O);
+            if (xs != os && xs != os + 1)
+            {
+                throw new ArgumentException("X moves first and the players alternate.", nameof(cells));
+            }
         }
 
-        private TicTacToeState(TicTacToeState other)
+        private TicTacToeState(string[] board)
         {
-            board = (String[])other.board.Clone();
-            playerToMove = other.playerToMove;
-            utility = other.utility;
+            this.board = board;
         }
 
-        public TicTacToeState clone()
+        /// <summary>
+        ///     The player who has the move.
+        /// </summary>
+        public string getPlayerToMove()
         {
-            return new TicTacToeState(this);
+            return board.Count(c => c == X) > board.Count(c => c == O) ? O : X;
         }
 
-        public String getPlayerToMove()
+        /// <summary>
+        ///     The mark at the given column and row: <see cref="X" />, <see cref="O" /> or <see cref="EMPTY" />.
+        /// </summary>
+        public string getValue(int col, int row)
         {
-            return playerToMove;
+            if (col < 0 || col > 2)
+            {
+                throw new ArgumentOutOfRangeException(nameof(col));
+            }
+            if (row < 0 || row > 2)
+            {
+                throw new ArgumentOutOfRangeException(nameof(row));
+            }
+            return board[row * 3 + col];
         }
 
         public bool isEmpty(int col, int row)
         {
-            return board[getAbsPosition(col, row)] == EMPTY;
+            return getValue(col, row) == EMPTY;
         }
 
-        public String getValue(int col, int row)
-        {
-            return board[getAbsPosition(col, row)];
-        }
-
-        public double getUtility()
-        {
-            return utility;
-        }
-
-        public void mark(XYLocation action)
-        {
-            mark(action.getXCoOrdinate(), action.getYCoOrdinate());
-        }
-
-        public void mark(int col, int row)
-        {
-            if (utility == -1 && getValue(col, row) == EMPTY)
-            {
-                board[getAbsPosition(col, row)] = playerToMove;
-                analyzeUtility();
-                playerToMove = playerToMove == X ? O : X;
-            }
-        }
-
-        private void analyzeUtility()
-        {
-            if (lineThroughBoard())
-            {
-                utility = playerToMove == X ? 1 : 0;
-            }
-            else if (getNumberOfMarkedPositions() == 9)
-            {
-                utility = 0.5;
-            }
-        }
-
-        public bool lineThroughBoard()
-        {
-            return isAnyRowComplete() || isAnyColumnComplete() || isAnyDiagonalComplete();
-        }
-
-        private bool isAnyRowComplete()
-        {
-            for (int row = 0; row < 3; row++)
-            {
-                String val = getValue(0, row);
-                if (val != EMPTY && val == getValue(1, row) && val == getValue(2, row))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private bool isAnyColumnComplete()
-        {
-            for (int col = 0; col < 3; col++)
-            {
-                String val = getValue(col, 0);
-                if (val != EMPTY && val == getValue(col, 1) && val == getValue(col, 2))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private bool isAnyDiagonalComplete()
-        {
-            String val = getValue(0, 0);
-            if (val != EMPTY && val == getValue(1, 1) && val == getValue(2, 2))
-            {
-                return true;
-            }
-            val = getValue(0, 2);
-            return val != EMPTY && val == getValue(1, 1) && val == getValue(2, 0);
-        }
-
-        public int getNumberOfMarkedPositions()
-        {
-            return board.Count(v => v != EMPTY);
-        }
-
-        /** Returns the unmarked positions, column by column. */
-        public List<XYLocation> getUnMarkedPositions()
+        /// <summary>
+        ///     The empty cells, row by row.
+        /// </summary>
+        public List<XYLocation> getUnmarkedPositions()
         {
             List<XYLocation> result = new List<XYLocation>();
-            for (int col = 0; col < 3; col++)
+            for (int row = 0; row < 3; row++)
             {
-                for (int row = 0; row < 3; row++)
+                for (int col = 0; col < 3; col++)
                 {
                     if (isEmpty(col, row))
                     {
@@ -163,39 +104,86 @@ namespace aima.core.environment.tictactoe
             return result;
         }
 
-        public override bool Equals(Object anObj)
+        /// <summary>
+        ///     Returns the state after the player to move marks the given empty cell.
+        ///     This state is not modified.
+        /// </summary>
+        public TicTacToeState mark(XYLocation location)
         {
-            return anObj is TicTacToeState other && GetType() == anObj.GetType()
-                && board.SequenceEqual(other.board);
+            int col = location.getXCoOrdinate();
+            int row = location.getYCoOrdinate();
+            if (!isEmpty(col, row))
+            {
+                throw new ArgumentException("The cell is not empty.", nameof(location));
+            }
+            if (hasWinner())
+            {
+                throw new InvalidOperationException("The game is over.");
+            }
+            string[] newBoard = (string[])board.Clone();
+            newBoard[row * 3 + col] = getPlayerToMove();
+            return new TicTacToeState(newBoard);
+        }
+
+        /// <summary>
+        ///     True if the player has three marks in a row, column or diagonal.
+        /// </summary>
+        public bool hasWon(string player)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                if (lineOf(player, 0, i, 1, 0) || lineOf(player, i, 0, 0, 1))
+                {
+                    return true;
+                }
+            }
+            return lineOf(player, 0, 0, 1, 1) || lineOf(player, 2, 0, -1, 1);
+        }
+
+        public bool hasWinner()
+        {
+            return hasWon(X) || hasWon(O);
+        }
+
+        public bool isBoardFull()
+        {
+            return board.All(c => c != EMPTY);
+        }
+
+        public override bool Equals(object obj)
+        {
+            return obj is TicTacToeState other && board.SequenceEqual(other.board);
         }
 
         public override int GetHashCode()
         {
-            int hash = 17;
-            foreach (String v in board)
-            {
-                hash = hash * 31 + (v == X ? 1 : v == O ? 2 : 0);
-            }
-            return hash;
+            return string.Concat(board).GetHashCode();
         }
 
-        public override String ToString()
+        public override string ToString()
         {
-            StringBuilder builder = new StringBuilder();
+            StringBuilder sb = new StringBuilder();
             for (int row = 0; row < 3; row++)
             {
                 for (int col = 0; col < 3; col++)
                 {
-                    builder.Append(getValue(col, row)).Append(' ');
+                    sb.Append(getValue(col, row));
+                    sb.Append(col < 2 ? " " : "\n");
                 }
-                builder.Append('\n');
             }
-            return builder.ToString();
+            return sb.ToString();
         }
 
-        private static int getAbsPosition(int col, int row)
+        private bool lineOf(string player, int col, int row, int dCol, int dRow)
         {
-            return row * 3 + col;
+            for (int i = 0; i < 3; i++)
+            {
+                if (board[(row + i * dRow) * 3 + col + i * dCol] != player)
+                {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 }

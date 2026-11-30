@@ -139,5 +139,24 @@ namespace aima.core.search.adversarial
         {
             return metrics;
         }
+
+        /// <summary>
+        ///     The legal actions of a state from which a decision has to be made,
+        ///     failing clearly if there is no decision to make.
+        /// </summary>
+        /// <remarks>@author Federico Stella</remarks>
+        internal static List<A> legalActionsOf(Game<S, A, P> game, S state)
+        {
+            if (game.isTerminal(state))
+            {
+                throw new ArgumentException("Cannot make a decision in a terminal state.", nameof(state));
+            }
+            List<A> actions = game.getActions(state);
+            if (actions == null || actions.Count == 0)
+            {
+                throw new ArgumentException("Cannot make a decision in a state without legal actions.", nameof(state));
+            }
+            return actions;
+        }
     }
 }
