@@ -17,8 +17,8 @@ namespace aima.core.agent.impl.aprog.simplerule
 
         public EQUALCondition(Object k, Object val)
         {
-            Debug.Assert(null != key);
-            Debug.Assert(null != value);
+            Debug.Assert(null != k);
+            Debug.Assert(null != val);
 
             key = k;
             value = val;

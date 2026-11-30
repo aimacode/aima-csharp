@@ -91,7 +91,7 @@ namespace aima.core.agent.impl
 	 */
         public Object getAttribute(Object key)
         {
-            return attributes[key];
+            return attributes.GetValueOrDefault(key);
         }
 
         /**
