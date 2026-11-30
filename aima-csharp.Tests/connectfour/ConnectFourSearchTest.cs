@@ -45,7 +45,7 @@ namespace aima.test.connectfour
             // Plain minimax agrees, but needs about 130 million nodes, too many for a unit test.
             AlphaBetaSearch<ConnectFourState, int, string> search = new AlphaBetaSearch<ConnectFourState, int, string>(small);
             Assert.Equal(ConnectFourGame.UTILITY_DRAW, search.maxValue(small.getInitialState(), ConnectFourState.BLUE,
-                double.NegativeInfinity, double.PositiveInfinity).value);
+                double.NegativeInfinity, double.PositiveInfinity));
         }
 
         [Fact]
@@ -75,7 +75,7 @@ namespace aima.test.connectfour
 
             // The chosen move keeps the draw, and the deepest depth is at most the 16 cells of the board.
             Assert.Equal(ConnectFourGame.UTILITY_DRAW, alphaBeta.minValue(small.getResult(initial, column),
-                ConnectFourState.BLUE, double.NegativeInfinity, double.PositiveInfinity).value);
+                ConnectFourState.BLUE, double.NegativeInfinity, double.PositiveInfinity));
             Assert.InRange(search.getMetrics().getInt("maxDepth"), 1, 16);
         }
 

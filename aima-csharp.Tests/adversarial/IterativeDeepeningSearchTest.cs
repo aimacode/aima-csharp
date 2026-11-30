@@ -97,7 +97,7 @@ namespace aima.test.adversarial
 
             Assert.InRange(maxDepthOf(search), 2, 9);
             Assert.Equal(TicTacToeGame.UTILITY_DRAW,
-                minimax.minValue(game.getResult(game.getInitialState(), action), TicTacToeState.X).value);
+                minimax.minValue(game.getResult(game.getInitialState(), action), TicTacToeState.X));
         }
 
         [Fact]
@@ -110,7 +110,7 @@ namespace aima.test.adversarial
             {
                 string player = game.getPlayer(state);
                 XYLocation action = search.makeDecision(state);
-                Assert.Equal(minimax.maxValue(state, player).value, minimax.minValue(game.getResult(state, action), player).value);
+                Assert.Equal(minimax.maxValue(state, player), minimax.minValue(game.getResult(state, action), player));
             }
         }
 
