@@ -159,6 +159,7 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |17.4|653|Value-Iteration|[ValueIteration](/aima-csharp/probability/mdp/search/ValueIteration.cs)|
 |17.7|657|Policy-Iteration|[PolicyIteration](/aima-csharp/probability/mdp/search/PolicyIteration.cs)|
 |17.9|663|POMDP-Value-Iteration|[POMDPValueIteration](/aima-csharp/probability/mdp/search/POMDPValueIteration.cs)|
+|17||Dynamic-Decision-Network|[DynamicDecisionNetwork](/aima-csharp/probability/mdp/search/DynamicDecisionNetwork.cs)|
 |18.5|702|Decision-Tree-Learning|[DecisionTreeLearner](/aima-csharp/learning/learners/DecisionTreeLearner.cs)|
 |18.8|710|Cross-Validation-Wrapper|[CrossValidation](/aima-csharp/learning/inductive/CrossValidation.cs)|
 |18.11|717|Decision-List-Learning|[DecisionListLearner](/aima-csharp/learning/learners/DecisionListLearner.cs)|
