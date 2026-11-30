@@ -126,7 +126,7 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |13.1|484|DT-Agent|[DTAgent](/aima-csharp/agent/DTAgent.cs)|
 |13|484|Probability-Model|
 |13|487|Probability-Distribution|[ProbabilityTable](/aima-csharp/probability/util/ProbabilityTable.cs)|
-|13|490|Full-Joint-Distribution|
+|13|490|Full-Joint-Distribution|[FullJointDistribution](/aima-csharp/probability/full/FullJointDistribution.cs)|
 |14|510|Bayesian-Network|
 |14.9|525|Enumeration-Ask|[EnumerationAsk](/aima-csharp/probability/bayes/exact/EnumerationAsk.cs)|
 |14.11|528|Elimination-Ask|[EliminationAsk](/aima-csharp/probability/bayes/exact/EliminationAsk.cs)|
