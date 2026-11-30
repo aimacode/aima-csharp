@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using aima.core.learning.framework;
+using aima.core.learning.inductive;
 using aima.core.learning.learners;
 using aima.core.learning.neural;
 using aima.core.learning.numeric;
@@ -208,6 +209,78 @@ namespace aima.test
             Assert.Equal(2.9, svr.predict(new[] { 1.0 }), 6);
             Assert.Equal(9, Kernels.polynomial(2, 1)(new[] { 1.0, 1 }, new[] { 1.0, 1 }), 12);
             Assert.Equal(Math.Exp(-2), Kernels.rbf(1)(new[] { 0.0, 0 }, new[] { 1.0, 1 }), 12);
+        }
+
+        // WEIGHTED-MAJORITY (Figure 19.25)
+
+        private class ConstantLearner : Learner
+        {
+            private readonly String value;
+
+            public ConstantLearner(String value)
+            {
+                this.value = value;
+            }
+
+            public void train(DataSet ds)
+            {
+
+            }
+
+            public String predict(Example e)
+            {
+                return value;
+            }
+
+            public int[] test(DataSet ds)
+            {
+                int right = ds.examples.Count(e => e.targetValue() == value);
+                return new[] { right, ds.size() - right };
+            }
+        }
+
+        [Fact]
+        public void WeightedMajorityVote()
+        {
+            var h = new List<Learner> { new ConstantLearner("Yes"), new ConstantLearner("No"), new ConstantLearner("No") };
+            Example e = DataSetFactory.getRestaurantDataSet().getExample(0);
+            var values = new List<String> { "Yes", "No" };
+            Assert.Equal("Yes", AdaBoostLearner.weightedMajority(h, new List<double> { 3, 1, 1 }, values, e));
+            Assert.Equal("No", AdaBoostLearner.weightedMajority(h, new List<double> { 1, 1, 1 }, values, e));
+            Assert.Equal("No", AdaBoostLearner.weightedMajority(h, new List<double> { 1.9, 1, 1 }, values, e));
+            // a tie goes to the first value
+            Assert.Equal("Yes", AdaBoostLearner.weightedMajority(h, new List<double> { 2, 1, 1 }, values, e));
+            Assert.Equal("No", AdaBoostLearner.weightedMajority(h, new List<double> { 2, 1, 1 }, new List<String> { "No", "Yes" }, e));
+        }
+
+        // The learning curve (Figure 19.7)
+
+        [Fact]
+        public void LearningCurveOfADecisionTree()
+        {
+            // the parity of x, with an irrelevant attribute
+            DataSetSpecification spec = new DataSetSpecification();
+            spec.defineStringAttribute("x", new[] { "0", "1", "2", "3" });
+            spec.defineStringAttribute("noise", new[] { "p", "q" });
+            spec.defineStringAttribute("parity", new[] { "even", "odd" });
+            DataSet ds = new DataSet(spec);
+            for (int i = 0; i < 40; i++)
+            {
+                ds.add(DataSetFactory.exampleFromString((i % 4) + "," + (i % 3 == 0 ? "p" : "q") + ","
+                    + (i % 2 == 0 ? "even" : "odd"), spec, ","));
+            }
+            List<Tuple<int, double>> curve = LearningCurve.learningCurve(() => new DecisionTreeLearner(), ds,
+                new[] { 1, 5, 20 }, 20, new Random(1));
+            Assert.Equal(new[] { 1, 5, 20 }, curve.Select(p => p.Item1));
+            // trained on one example, the tree predicts its class, which 19 of the
+            // other 39 examples have
+            Assert.Equal(19.0 / 39, curve[0].Item2, 9);
+            // trained on 20, it has almost surely seen every value of x
+            Assert.InRange(curve[2].Item2, 0.95, 1.0);
+            Assert.True(curve[1].Item2 > curve[0].Item2);
+            Assert.Equal(40, ds.size());
+            Assert.Throws<ArgumentException>(() => LearningCurve.learningCurve(() => new DecisionTreeLearner(), ds,
+                new[] { 40 }, 1, new Random(1)));
         }
     }
 }

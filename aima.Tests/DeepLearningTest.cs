@@ -131,5 +131,86 @@ namespace aima.test
             double[] shifted = new BatchNormalizationLayer(2, 5, 0).forward(new[] { 1.0, 2, 3 });
             Assert.Equal(new[] { 3.0, 5, 7 }, shifted.Select(v => Math.Round(v, 9)));
         }
+
+        // A simple recurrent network (section 21.6)
+
+        [Fact]
+        public void BackPropagationThroughTimeMatchesTheNumericalGradient()
+        {
+            var rnn = new SimpleRNN(2, 3, 2, new Random(1));
+            var sequence = new List<double[]> { new[] { 0.5, -1.0 }, new[] { 1.0, 0.3 }, new[] { -0.2, 0.8 } };
+            double[] target = { 1.0, 0.0 };
+            double[] g = rnn.gradient(sequence, target, out double loss);
+            double CrossEntropy()
+            {
+                double[] y = rnn.forward(sequence);
+                return -(Math.Log(y[0]) + Math.Log(1 - y[1]));
+            }
+            Assert.True(Math.Abs(CrossEntropy() - loss) < 1e-12);
+            double[] w = rnn.getParameters();
+            // W_xz, W_zz, b_z, W_zy and b_y
+            Assert.Equal(3 * 2 + 3 * 3 + 3 + 2 * 3 + 2, w.Length);
+            double h = 1e-6;
+            for (int i = 0; i < w.Length; i++)
+            {
+                double saved = w[i];
+                w[i] = saved + h;
+                double plus = CrossEntropy();
+                w[i] = saved - h;
+                double minus = CrossEntropy();
+                w[i] = saved;
+                Assert.True(Math.Abs((plus - minus) / (2 * h) - g[i]) < 1e-6, "weight " + i);
+            }
+        }
+
+        [Fact]
+        public void SimpleRNNLearnsTheMajorityOfASequence()
+        {
+            // all the sequences of 5 bits, in the class if most bits are 1: the
+            // network must count the ones through time
+            var sequences = new List<List<double[]>>();
+            var labels = new List<bool>();
+            for (int n = 0; n < 32; n++)
+            {
+                List<double[]> sequence = Enumerable.Range(0, 5).Select(i => new[] { (double)((n >> i) & 1) }).ToList();
+                sequences.Add(sequence);
+                labels.Add(sequence.Sum(x => x[0]) > 2.5);
+            }
+            var learner = new SimpleRNNLearner(6, 0.1, 300, new Random(1));
+            learner.train(sequences, labels);
+            int right = Enumerable.Range(0, sequences.Count).Count(i => learner.predict(sequences[i]) == labels[i]);
+            Assert.True(right >= 29, right + " of 32");
+            List<double> losses = learner.getLosses();
+            Assert.Equal(300, losses.Count);
+            Assert.True(losses[losses.Count - 1] < losses[0] / 5);
+        }
+
+        // An autoencoder (section 21.7.1)
+
+        [Fact]
+        public void AutoencoderReconstructsTheIrisDataFromTwoNumbers()
+        {
+            NumericDataSet iris = NumericDataSet.getIrisDataSet();
+            // the attributes scaled to [0, 1]
+            List<double[]> inputs = Enumerable.Range(0, iris.size()).Select(j => iris.getInput(j)).ToList();
+            double[] min = Enumerable.Range(0, 4).Select(i => inputs.Min(x => x[i])).ToArray();
+            double[] max = Enumerable.Range(0, 4).Select(i => inputs.Max(x => x[i])).ToArray();
+            inputs = inputs.Select(x => x.Select((v, i) => (v - min[i]) / (max[i] - min[i])).ToArray()).ToList();
+            double[] mean = Enumerable.Range(0, 4).Select(i => inputs.Average(x => x[i])).ToArray();
+
+            var autoencoder = new AutoencoderLearner(2, new Adam(0.01, 300, 10, random: new Random(1)), new Random(2));
+            autoencoder.train(inputs);
+            Assert.Equal(2, autoencoder.encode(inputs[0]).Length);
+            Assert.Equal(4, autoencoder.predict(inputs[0]).Length);
+            // the decoder of the encoding is the reconstruction
+            Assert.Equal(autoencoder.predict(inputs[7]), autoencoder.decode(autoencoder.encode(inputs[7])));
+            // the squared error of the reconstructions is much smaller than that
+            // of the mean, which knows nothing of each flower
+            double error = inputs.Sum(x => autoencoder.predict(x).Select((v, i) => (v - x[i]) * (v - x[i])).Sum());
+            double variance = inputs.Sum(x => x.Select((v, i) => (v - mean[i]) * (v - mean[i])).Sum());
+            Assert.True(error < 0.2 * variance, error + " >= 0.2 * " + variance);
+            List<double> losses = autoencoder.getLosses();
+            Assert.True(losses[losses.Count - 1] < losses[0]);
+        }
     }
 }

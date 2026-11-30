@@ -53,5 +53,34 @@ namespace aima.test
             // the cell next to the reward is worth more than the start
             Assert.True(U.GetValueOrDefault(cw.getCellAt(3, 3)) > U.GetValueOrDefault(cw.getCellAt(1, 1)));
         }
+
+        // The exploratory ADP agent (section 22.3.1)
+
+        [Fact]
+        public void ExploratoryADPAgentLearnsTheUtilitiesOfFig17_3()
+        {
+            CellWorldEnvironment cwe = CellWorldEnvironment.createForFig17_1(new Random(17));
+            CellWorld<double> cw = cwe.getCellWorld();
+            var agent = new ExploratoryADPAgent<Cell<double>, ActionEnum>(cwe.actions, 1.0, 5, 2.0, 10);
+            Assert.Equal(2.0, agent.f(0.5, 4));
+            Assert.Equal(0.5, agent.f(0.5, 5));
+            cwe.executeTrials(agent, 300);
+
+            // unlike the passive agents, it explores all the states
+            Dictionary<Cell<double>, double> U = agent.getUtility();
+            Assert.Equal(11, U.Count);
+            Assert.Equal(1.0, U[cw.getCellAt(4, 3)], 9);
+            Assert.Equal(-1.0, U[cw.getCellAt(4, 2)], 9);
+            // once every action has been tried Ne times the optimism is gone, and
+            // the utilities are close to those of Figure 17.3
+            Assert.InRange(U[cw.getCellAt(1, 1)], 0.645, 0.765);
+            Assert.InRange(U[cw.getCellAt(1, 2)], 0.702, 0.822);
+            Assert.InRange(U[cw.getCellAt(3, 3)], 0.858, 0.978);
+            // the learned model of Up from (1, 1)
+            Assert.InRange(agent.transitionProbability(cw.getCellAt(1, 2), cw.getCellAt(1, 1), ActionEnum.Up), 0.7, 0.9);
+
+            agent.reset();
+            Assert.Empty(agent.getUtility());
+        }
     }
 }

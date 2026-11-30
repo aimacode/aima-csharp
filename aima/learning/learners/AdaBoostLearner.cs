@@ -134,14 +134,29 @@ namespace aima.core.learning.learners
         // WEIGHTED-MAJORITY(h, z)
         public String predict(Example e)
         {
+            return weightedMajority(h, z, targetValues, e);
+        }
+
+        /**
+         * WEIGHTED-MAJORITY(h, z): the value with the highest vote from the
+         * hypotheses in h, with votes weighted by z (weighted_majority of
+         * aima-python).
+         *
+         * @param values
+         *            the possible values, in the order in which ties are
+         *            broken (the first one wins).
+         */
+        public static String weightedMajority(IList<Learner> h, IList<double> z, IEnumerable<String> values, Example e)
+        {
+            List<String> predictions = h.Select(hk => hk.predict(e)).ToList();
             String best = null;
             double bestVote = double.NegativeInfinity;
-            foreach (String value in targetValues)
+            foreach (String value in values)
             {
                 double vote = 0.0;
-                for (int k = 0; k < h.Count; k++)
+                for (int k = 0; k < predictions.Count; k++)
                 {
-                    if (h[k].predict(e).Equals(value))
+                    if (predictions[k].Equals(value))
                     {
                         vote += z[k];
                     }
