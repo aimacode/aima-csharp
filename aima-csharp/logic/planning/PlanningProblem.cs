@@ -102,7 +102,104 @@ namespace aima.core.logic.planning
             return propositionalisedActionSchemas;
         }
 
+        /**
+         * Returns the ground actions that are reachable in the relaxed problem
+         * that ignores the delete lists and the negative preconditions, i.e.
+         * those whose positive preconditions can all become true from the
+         * initial state. The others can never be applied, so the planners of
+         * chapter 10 (4th Edition: chapter 11) consider only these, as
+         * aima-python's expand_actions does with the domain of the actions.
+         *
+         * @return the reachable ground actions, in the order of
+         *         {@link #getPropositionalisedActions()}.
+         */
+        public List<ActionSchema> getReachableActions()
+        {
+            if (reachableActions == null)
+            {
+                HashSet<Literal> reached = new HashSet<Literal>(initialState.getFluents().Where(l => l.isPositiveLiteral()));
+                List<ActionSchema> candidates = getPropositionalisedActions();
+                bool[] added = new bool[candidates.Count];
+                bool changed = true;
+                while (changed)
+                {
+                    changed = false;
+                    for (int i = 0; i < candidates.Count; i++)
+                    {
+                        if (!added[i] && candidates[i].getPrecondition()
+                                .Where(l => l.isPositiveLiteral()).All(reached.Contains))
+                        {
+                            added[i] = true;
+                            changed = true;
+                            reached.UnionWith(candidates[i].getEffectsPositiveLiterals());
+                        }
+                    }
+                }
+                reachableActions = new List<ActionSchema>();
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    if (added[i])
+                    {
+                        reachableActions.Add(candidates[i]);
+                    }
+                }
+            }
+            return reachableActions;
+        }
+
+        /**
+         * Returns the ground atoms (as positive literals) of the problem: those
+         * of the initial state, of the goal and of the preconditions and
+         * effects of the reachable ground actions.
+         *
+         * @return the atoms, sorted by their names.
+         */
+        public List<Literal> getAtoms()
+        {
+            if (atoms == null)
+            {
+                HashSet<Literal> result = new HashSet<Literal>();
+                IEnumerable<Literal> literals = initialState.getFluents().Concat(goal);
+                foreach (ActionSchema action in getReachableActions())
+                {
+                    literals = literals.Concat(action.getPrecondition()).Concat(action.getEffect());
+                }
+                foreach (Literal literal in literals)
+                {
+                    result.Add(literal.isPositiveLiteral() ? literal : literal.getComplementaryLiteral());
+                }
+                atoms = result.OrderBy(l => l.ToString(), StringComparer.Ordinal).ToList();
+            }
+            return atoms;
+        }
+
+        /**
+         * Returns the literals that hold in a state under the closed-world
+         * assumption: its fluents, and the negation of every atom of the
+         * problem that is not one of them.
+         *
+         * @param state
+         *            a state of the problem.
+         * @return the positive and negative literals true in the state.
+         */
+        public List<Literal> getClosedWorldLiterals(State state)
+        {
+            HashSet<Literal> fluents = new HashSet<Literal>(state.getFluents());
+            List<Literal> result = new List<Literal>(state.getFluents());
+            foreach (Literal atom in getAtoms())
+            {
+                if (!fluents.Contains(atom))
+                {
+                    result.Add(atom.getComplementaryLiteral());
+                }
+            }
+            return result;
+        }
+
         // PRIVATE
+
+        private List<ActionSchema> reachableActions;
+        private List<Literal> atoms;
 
         private static void addConstants(List<Constant> constants, List<Literal> literals)
         {

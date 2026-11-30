@@ -175,6 +175,202 @@ namespace aima.core.logic.planning
         }
 
         /**
+         * Generates the have cake and eat cake too problem. Artificial
+         * Intelligence A Modern Approach (3rd Edition): Figure 10.7, page
+         * 380.<br>
+         *
+         * <pre>
+         * Init(Have(Cake))
+         * Goal(Have(Cake) &and; Eaten(Cake))
+         * Action(Eat(Cake),
+         *   PRECOND: Have(Cake)
+         *   EFFECT: &not; Have(Cake) &and; Eaten(Cake))
+         * Action(Bake(Cake),
+         *   PRECOND: &not; Have(Cake)
+         *   EFFECT: Have(Cake))
+         * </pre>
+         *
+         * Figure 10.7 The "have cake and eat cake too" problem.<br>
+         * <br>
+         * Note: the actions take the cake as a variable x, which the ground
+         * actions bind to Cake, the only constant of the problem.
+         *
+         * @return The have cake and eat cake too problem.
+         */
+        public static PlanningProblem haveCakeAndEatCakeTooProblem()
+        {
+            State initialState = new State("Have(Cake)");
+            List<Literal> goal = Utils.parse("Have(Cake)^Eaten(Cake)");
+            List<Term> vars = new List<Term> { new Variable("x") };
+            ActionSchema eatAction = new ActionSchema("Eat", vars, "Have(x)", "~Have(x)^Eaten(x)");
+            ActionSchema bakeAction = new ActionSchema("Bake", vars, "~Have(x)", "Have(x)");
+            return new PlanningProblem(initialState, goal, eatAction, bakeAction);
+        }
+
+        /**
+         * Generates a simplified version of the Sussman anomaly in the blocks
+         * world, where the table is not an object and the blocks are moved to
+         * and from it by two different actions (simple_blocks_world of
+         * aima-python).<br>
+         *
+         * <pre>
+         * Init(On(A, B) &and; Clear(A) &and; OnTable(B) &and; OnTable(C) &and; Clear(C))
+         * Goal(On(B, A) &and; On(C, B))
+         * Action(ToTable(x, y),
+         *   PRECOND: On(x, y) &and; Clear(x)
+         *   EFFECT: &not; On(x, y) &and; Clear(y) &and; OnTable(x))
+         * Action(FromTable(y, x),
+         *   PRECOND: OnTable(y) &and; Clear(y) &and; Clear(x)
+         *   EFFECT: &not; OnTable(y) &and; &not; Clear(x) &and; On(y, x))
+         * </pre>
+         *
+         * One solution is [ToTable(A, B), FromTable(B, A), FromTable(C, B)].
+         *
+         * @return The simple blocks world problem.
+         */
+        public static PlanningProblem simpleBlocksWorldProblem()
+        {
+            State initialState = new State("On(A,B)^Clear(A)^OnTable(B)^OnTable(C)^Clear(C)");
+            List<Literal> goal = Utils.parse("On(B,A)^On(C,B)");
+            Variable x = new Variable("x");
+            Variable y = new Variable("y");
+            ActionSchema toTableAction = new ActionSchema("ToTable", new List<Term> { x, y },
+                    "On(x,y)^Clear(x)",
+                    "~On(x,y)^Clear(y)^OnTable(x)");
+            ActionSchema fromTableAction = new ActionSchema("FromTable", new List<Term> { y, x },
+                    "OnTable(y)^Clear(y)^Clear(x)",
+                    "~OnTable(y)^~Clear(x)^On(y,x)");
+            return new PlanningProblem(initialState, goal, toTableAction, fromTableAction);
+        }
+
+        /**
+         * Generates the shopping problem of section 10.4.4 (3rd Edition, page
+         * 390; 4th Edition: section 11.2.4), the acquisition of some items
+         * given the stores that sell them (shopping_problem of
+         * aima-python).<br>
+         *
+         * <pre>
+         * Init(At(Home) &and; Sells(SM, Milk) &and; Sells(SM, Banana) &and; Sells(HW, Drill)
+         *   &and; Place(Home) &and; Place(SM) &and; Place(HW) &and; Store(SM) &and; Store(HW)
+         *   &and; Item(Milk) &and; Item(Banana) &and; Item(Drill))
+         * Goal(Have(Milk) &and; Have(Banana) &and; Have(Drill))
+         * Action(Buy(x, store),
+         *   PRECOND: At(store) &and; Sells(store, x) &and; Store(store) &and; Item(x)
+         *   EFFECT: Have(x))
+         * Action(Go(x, y),
+         *   PRECOND: At(x) &and; Place(x) &and; Place(y)
+         *   EFFECT: At(y) &and; &not; At(x))
+         * </pre>
+         *
+         * @return The shopping problem.
+         */
+        public static PlanningProblem shoppingProblem()
+        {
+            State initialState = new State("At(Home)^Sells(SM,Milk)^Sells(SM,Banana)^Sells(HW,Drill)"
+                    + "^Place(Home)^Place(SM)^Place(HW)^Store(SM)^Store(HW)^Item(Milk)^Item(Banana)^Item(Drill)");
+            List<Literal> goal = Utils.parse("Have(Milk)^Have(Banana)^Have(Drill)");
+            Variable x = new Variable("x");
+            Variable y = new Variable("y");
+            Variable store = new Variable("store");
+            ActionSchema buyAction = new ActionSchema("Buy", new List<Term> { x, store },
+                    "At(store)^Sells(store,x)^Store(store)^Item(x)",
+                    "Have(x)");
+            ActionSchema goAction = new ActionSchema("Go", new List<Term> { x, y },
+                    "At(x)^Place(x)^Place(y)",
+                    "At(y)^~At(x)");
+            return new PlanningProblem(initialState, goal, buyAction, goAction);
+        }
+
+        /**
+         * Generates the problem of putting on socks and shoes. Artificial
+         * Intelligence A Modern Approach (3rd Edition): Figure 10.12 (4th
+         * Edition: section 11.2.4), whose partial-order plan puts on each sock
+         * before the shoe of the same foot.<br>
+         *
+         * <pre>
+         * Goal(RightShoeOn &and; LeftShoeOn)
+         * Init()
+         * Action(RightShoe, PRECOND: RightSockOn, EFFECT: RightShoeOn)
+         * Action(RightSock, EFFECT: RightSockOn)
+         * Action(LeftShoe, PRECOND: LeftSockOn, EFFECT: LeftShoeOn)
+         * Action(LeftSock, EFFECT: LeftSockOn)
+         * </pre>
+         *
+         * @return The socks and shoes problem.
+         */
+        public static PlanningProblem socksAndShoesProblem()
+        {
+            State initialState = new State("");
+            List<Literal> goal = Utils.parse("RightShoeOn^LeftShoeOn");
+            ActionSchema rightShoeAction = new ActionSchema("RightShoe", null, "RightSockOn", "RightShoeOn");
+            ActionSchema rightSockAction = new ActionSchema("RightSock", null, "", "RightSockOn");
+            ActionSchema leftShoeAction = new ActionSchema("LeftShoe", null, "LeftSockOn", "LeftShoeOn");
+            ActionSchema leftSockAction = new ActionSchema("LeftSock", null, "", "LeftSockOn");
+            return new PlanningProblem(initialState, goal, rightShoeAction, rightSockAction,
+                    leftShoeAction, leftSockAction);
+        }
+
+        /**
+         * Generates the logistics problem of aima-python's logistics_problem, in
+         * the default initial state, where the robot R1 holds C1 in D1 and the
+         * containers C2 and C3 are in D1 and D2.
+         *
+         * @param goal
+         *            the goal, e.g. "In(C2,D3)^In(C3,D3)".
+         * @return The logistics problem.
+         */
+        public static PlanningProblem logisticsProblem(String goal)
+        {
+            return logisticsProblem("In(C1,R1)^In(C2,D1)^In(C3,D2)^In(R1,D1)^Holding(R1)", goal);
+        }
+
+        /**
+         * Generates a logistics problem, where a robot moves between places,
+         * picking up and putting down containers to deliver them to their
+         * destinations (logistics_problem of aima-python).<br>
+         *
+         * <pre>
+         * Action(PickUp(r, c, d),
+         *   PRECOND: In(r, d) &and; In(c, d) &and; &not; Holding(r) &and; Robot(r) &and; Place(d) &and; Container(c)
+         *   EFFECT: Holding(r) &and; &not; In(c, d) &and; In(c, r))
+         * Action(PutDown(r, c, d),
+         *   PRECOND: In(r, d) &and; In(c, r) &and; Holding(r) &and; Robot(r) &and; Place(d) &and; Container(c)
+         *   EFFECT: &not; Holding(r) &and; &not; In(c, r) &and; In(c, d))
+         * Action(Move(r, from, to),
+         *   PRECOND: In(r, from) &and; Robot(r) &and; Place(from) &and; Place(to)
+         *   EFFECT: &not; In(r, from) &and; In(r, to))
+         * </pre>
+         *
+         * @param initial
+         *            the In and Holding fluents of the initial state; the
+         *            domain fluents Container(C1..C3), Place(D1..D3) and
+         *            Robot(R1) are added.
+         * @param goal
+         *            the goal.
+         * @return The logistics problem.
+         */
+        public static PlanningProblem logisticsProblem(String initial, String goal)
+        {
+            State initialState = new State(initial + "^Container(C1)^Container(C2)^Container(C3)"
+                    + "^Place(D1)^Place(D2)^Place(D3)^Robot(R1)");
+            Variable r = new Variable("r");
+            Variable c = new Variable("c");
+            Variable d = new Variable("d");
+            Variable from = new Variable("from");
+            Variable to = new Variable("to");
+            ActionSchema pickUpAction = new ActionSchema("PickUp", new List<Term> { r, c, d },
+                    "In(r,d)^In(c,d)^~Holding(r)^Robot(r)^Place(d)^Container(c)",
+                    "Holding(r)^~In(c,d)^In(c,r)");
+            ActionSchema putDownAction = new ActionSchema("PutDown", new List<Term> { r, c, d },
+                    "In(r,d)^In(c,r)^Holding(r)^Robot(r)^Place(d)^Container(c)",
+                    "~Holding(r)^~In(c,r)^In(c,d)");
+            ActionSchema moveAction = new ActionSchema("Move", new List<Term> { r, from, to },
+                    "In(r,from)^Robot(r)^Place(from)^Place(to)",
+                    "~In(r,from)^In(r,to)");
+            return new PlanningProblem(initialState, Utils.parse(goal), pickUpAction, putDownAction, moveAction);
+        }
+
+        /**
          * Generates the doubles tennis problem. Artificial Intelligence A
          * Modern Approach (4th Edition): Figure 18.1 (3rd Edition: Figure
          * 11.10).<br>
