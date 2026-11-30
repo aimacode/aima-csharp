@@ -12,8 +12,26 @@ namespace aima.core.environment.vacuum
      */
     public class VacuumEnvironmentState : EnvironmentState
     {
-        private readonly Dictionary<String, VacuumEnvironment.LocationState> state = new Dictionary<String, VacuumEnvironment.LocationState>();
-        private readonly Dictionary<Agent, String> agentLocations = new Dictionary<Agent, String>();
+        private readonly Dictionary<String, VacuumEnvironment.LocationState> state;
+        private readonly Dictionary<Agent, String> agentLocations;
+
+        public VacuumEnvironmentState()
+        {
+            state = new Dictionary<String, VacuumEnvironment.LocationState>();
+            agentLocations = new Dictionary<Agent, String>();
+        }
+
+        private VacuumEnvironmentState(VacuumEnvironmentState other)
+        {
+            state = new Dictionary<String, VacuumEnvironment.LocationState>(other.state);
+            agentLocations = new Dictionary<Agent, String>(other.agentLocations);
+        }
+
+        /** Returns a copy of this state. */
+        public VacuumEnvironmentState clone()
+        {
+            return new VacuumEnvironmentState(this);
+        }
 
         public String getAgentLocation(Agent agent)
         {
