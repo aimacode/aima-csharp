@@ -55,6 +55,10 @@ namespace aima.core.probability.bayes.exact
          */
         public CategoricalDistribution eliminationAsk(RandomVariable[] X, AssignmentProposition[] e, BayesianNetwork bn)
         {
+            // the evidence on query variables is applied to the result, as
+            // MAKE-FACTOR would remove them from the factors
+            AssignmentProposition[] eOnX = ProbUtil.splitEvidence(X, e, true);
+            e = ProbUtil.splitEvidence(X, e, false);
             HashSet<RandomVariable> hidden = new HashSet<RandomVariable>();
             List<RandomVariable> VARS = new List<RandomVariable>();
             calculateVariables(X, e, bn, hidden, VARS);
@@ -75,7 +79,9 @@ namespace aima.core.probability.bayes.exact
             // return NORMALIZE(POINTWISE-PRODUCT(factors))
             Factor product = pointwiseProduct(factors);
             // Note: the order of the product must match the query variables
-            return ((ProbabilityTable)product.pointwiseProductPOS(_identity, X)).normalize();
+            ProbabilityTable result = (ProbabilityTable)product.pointwiseProductPOS(_identity, X);
+            ProbUtil.removeInconsistentAssignments(result, eOnX);
+            return result.normalize();
         }
 
         // START-BayesInference

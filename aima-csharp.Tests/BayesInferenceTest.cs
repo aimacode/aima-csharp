@@ -106,6 +106,27 @@ namespace aima.test
         }
 
         [Fact]
+        public void QueryVariablesThatAreAlsoEvidence()
+        {
+            // a query variable with a value in e has probability 1 for that
+            // value; MAKE-FACTOR removes evidence variables from the factors,
+            // which made the last product of ELIMINATION-ASK miss it
+            BayesianNetwork bn = BayesNetExampleFactory.constructBurglaryAlarmNetwork();
+            foreach (BayesInference inference in new BayesInference[] { new EliminationAsk(), new EnumerationAsk() })
+            {
+                CategoricalDistribution d = inference.ask(new RandomVariable[] { ExampleRV.BURGLARY_RV },
+                    Evidence(ExampleRV.BURGLARY_RV, true, ExampleRV.JOHN_CALLS_RV, true), bn);
+                AssertClose(new double[] { 1.0, 0.0 }, d.getValues(), EXACT);
+
+                // P(Alarm, Burglary | a, j, m) = P(Burglary | a) for Alarm = true, 0 otherwise
+                double[] pb = inference.ask(new RandomVariable[] { ExampleRV.BURGLARY_RV }, Evidence(ExampleRV.ALARM_RV, true), bn).getValues();
+                d = inference.ask(new RandomVariable[] { ExampleRV.ALARM_RV, ExampleRV.BURGLARY_RV },
+                    Evidence(ExampleRV.ALARM_RV, true, ExampleRV.JOHN_CALLS_RV, true, ExampleRV.MARY_CALLS_RV, true), bn);
+                AssertClose(new double[] { pb[0], pb[1], 0.0, 0.0 }, d.getValues(), EXACT);
+            }
+        }
+
+        [Fact]
         public void EnumerationAndEliminationAgreeOnAJointQuery()
         {
             // P(JohnCalls, MaryCalls | burglary), with the variables in the
