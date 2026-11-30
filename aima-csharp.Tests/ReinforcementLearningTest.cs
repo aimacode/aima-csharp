@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using aima.core.environment.cellworld;
+using aima.core.learning.reinforcement.agent;
+using aima.core.learning.reinforcement.example;
+using Xunit;
+using ActionEnum = aima.core.environment.cellworld.CellWorldAction.ActionEnum;
+
+namespace aima.test
+{
+    public class ReinforcementLearningTest
+    {
+        // the utilities of Figure 17.3, gamma = 1 and reward -0.04
+        private static readonly double[,] utilitiesOfFig17_3 =
+        {
+            // y = 1, 2, 3
+            { 0.705, 0.762, 0.812 }, // x = 1
+            { 0.655, double.NaN, 0.868 }, // x = 2
+            { 0.611, 0.660, 0.918 }, // x = 3
+            { 0.388, -1.0, 1.0 } // x = 4
+        };
+
+        // The root mean square error of U(1, 1) over numRuns runs of
+        // numTrialsPerRun trials, the agent reset before each run.
+        private static double rmseOfUtilityOf1_1(ReinforcementAgent<Cell<double>, ActionEnum> agent,
+                CellWorldEnvironment cwe, int numRuns, int numTrialsPerRun)
+        {
+            Cell<double> cell1_1 = cwe.getCellWorld().getCellAt(1, 1);
+            double xSsquared = 0;
+            for (int r = 0; r < numRuns; r++)
+            {
+                agent.reset();
+                cwe.executeTrials(agent, numTrialsPerRun);
+                Dictionary<Cell<double>, double> u = agent.getUtility();
+                Assert.True(u.ContainsKey(cell1_1), "U(1,1) is not present: r=" + r);
+                xSsquared += Math.Pow(0.705 - u[cell1_1], 2);
+            }
+            return Math.Sqrt(xSsquared / numRuns);
+        }
+
+        // The 4 x 3 world of Figure 17.1
+
+        [Fact]
+        public void CellWorldOfFig17_1()
+        {
+            CellWorldEnvironment cwe = CellWorldEnvironment.createForFig17_1(new Random(1));
+            CellWorld<double> cw = cwe.getCellWorld();
+            Assert.Equal(11, cw.getCells().Count);
+            Assert.Null(cw.getCellAt(2, 2));
+            Assert.Null(cw.getCellAt(5, 1));
+            Assert.Equal(1.0, cw.getCellAt(4, 3).getContent());
+            Assert.Equal(-1.0, cw.getCellAt(4, 2).getContent());
+            Assert.Equal(-0.04, cw.getCellAt(1, 1).getContent());
+            Assert.Empty(cwe.actions(cw.getCellAt(4, 3)));
+            Assert.Equal(4, cwe.actions(cw.getCellAt(1, 1)).Count);
+
+            // Up from (1, 1): (1, 2) with 0.8, (2, 1) with 0.1, and the wall
+            // on the left leaves the agent in (1, 1) with 0.1
+            Cell<double> cell1_1 = cw.getCellAt(1, 1);
+            Assert.Equal(0.8, cwe.transitionProbability(cw.getCellAt(1, 2), cell1_1, ActionEnum.Up), 9);
+            Assert.Equal(0.1, cwe.transitionProbability(cw.getCellAt(2, 1), cell1_1, ActionEnum.Up), 9);
+            Assert.Equal(0.1, cwe.transitionProbability(cell1_1, cell1_1, ActionEnum.Up), 9);
+            // Right from (1, 2) bumps into the wall of (2, 2)
+            Assert.Equal(0.8, cwe.transitionProbability(cw.getCellAt(1, 2), cw.getCellAt(1, 2), ActionEnum.Right), 9);
+            foreach (Cell<double> s in cw.getCells())
+            {
+                foreach (ActionEnum a in cwe.actions(s))
+                {
+                    double total = 0.0;
+                    foreach (Cell<double> sDelta in cw.getCells())
+                    {
+                        total += cwe.transitionProbability(sDelta, s, a);
+                    }
+                    Assert.Equal(1.0, total, 9);
+                }
+            }
+        }
+
+        // PASSIVE-ADP-AGENT (Figure 22.2)
+
+        [Fact]
+        public void PassiveADPAgentLearnsTheUtilitiesOfFig17_3()
+        {
+            CellWorldEnvironment cwe = CellWorldEnvironment.createForFig17_1(new Random(17));
+            CellWorld<double> cw = cwe.getCellWorld();
+            PassiveADPAgent<Cell<double>, ActionEnum> padpa =
+                    new PassiveADPAgent<Cell<double>, ActionEnum>(cwe.getPolicyOfFig17_2(), 1.0, 10);
+            cwe.executeTrials(padpa, 2000);
+
+            Dictionary<Cell<double>, double> U = padpa.getUtility();
+            // (3, 1) and (4, 1) are not reachable from (1, 1) with the policy
+            Assert.False(U.ContainsKey(cw.getCellAt(3, 1)));
+            Assert.False(U.ContainsKey(cw.getCellAt(4, 1)));
+            Assert.Equal(9, U.Count);
+            foreach (KeyValuePair<Cell<double>, double> u in U)
+            {
+                double expected = utilitiesOfFig17_3[u.Key.getX() - 1, u.Key.getY() - 1];
+                Assert.True(Math.Abs(expected - u.Value) < 0.1, "U" + u.Key + " = " + u.Value);
+            }
+            Assert.True(Math.Abs(U[cw.getCellAt(1, 1)] - 0.705) < 0.03);
+            // the learned model of Up from (1, 1)
+            Assert.True(Math.Abs(padpa.transitionProbability(cw.getCellAt(1, 2), cw.getCellAt(1, 1), ActionEnum.Up) - 0.8) < 0.05);
+
+            Assert.True(rmseOfUtilityOf1_1(padpa, cwe, 20, 100) < 0.05);
+        }
+
+        // PASSIVE-TD-AGENT (Figure 22.4)
+
+        [Fact]
+        public void PassiveTDAgentLearnsTheUtilitiesOfFig17_3()
+        {
+            CellWorldEnvironment cwe = CellWorldEnvironment.createForFig17_1(new Random(17));
+            CellWorld<double> cw = cwe.getCellWorld();
+            PassiveTDAgent<Cell<double>, ActionEnum> ptda =
+                    new PassiveTDAgent<Cell<double>, ActionEnum>(cwe.getPolicyOfFig17_2(), 0.2, 1.0);
+            cwe.executeTrials(ptda, 10000);
+
+            Dictionary<Cell<double>, double> U = ptda.getUtility();
+            Assert.False(U.ContainsKey(cw.getCellAt(3, 1)));
+            Assert.False(U.ContainsKey(cw.getCellAt(4, 1)));
+            Assert.Equal(9, U.Count);
+            // the terminal states keep their rewards
+            Assert.Equal(1.0, U[cw.getCellAt(4, 3)]);
+            Assert.Equal(-1.0, U[cw.getCellAt(4, 2)]);
+
+            Assert.True(rmseOfUtilityOf1_1(ptda, cwe, 20, 1000) < 0.07);
+        }
+
+        // Q-LEARNING-AGENT (Figure 22.8)
+
+        [Fact]
+        public void QLearningAgentLearnsTheUtilitiesOfFig17_3()
+        {
+            CellWorldEnvironment cwe = CellWorldEnvironment.createForFig17_1(new Random(17));
+            CellWorld<double> cw = cwe.getCellWorld();
+            QLearningAgent<Cell<double>, ActionEnum> qla =
+                    new QLearningAgent<Cell<double>, ActionEnum>(cwe.actions, 0.2, 1.0, 5, 2.0);
+            cwe.executeTrials(qla, 100000);
+
+            // without a fixed policy, the agent explores all the states
+            Dictionary<Cell<double>, double> U = qla.getUtility();
+            Assert.Equal(11, U.Count);
+            Assert.Equal(1.0, U[cw.getCellAt(4, 3)]);
+            Assert.Equal(-1.0, U[cw.getCellAt(4, 2)]);
+
+            Assert.True(rmseOfUtilityOf1_1(qla, cwe, 20, 10000) < 0.2);
+        }
+    }
+}

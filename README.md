@@ -127,9 +127,9 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |19.3|773|Version-Space-Learning|---|
 |19.8|786|Minimal-Consistent-Det|---|
 |19.12|793|FOIL|---|
-|21.2|834|Passive-ADP-Agent|
-|21.4|837|Passive-TD-Agent|
-|21.8|844|Q-Learning-Agent|
+|21.2|834|Passive-ADP-Agent|[PassiveADPAgent](/aima-csharp/learning/reinforcement/agent/PassiveADPAgent.cs)|
+|21.4|837|Passive-TD-Agent|[PassiveTDAgent](/aima-csharp/learning/reinforcement/agent/PassiveTDAgent.cs)|
+|21.8|844|Q-Learning-Agent|[QLearningAgent](/aima-csharp/learning/reinforcement/agent/QLearningAgent.cs)|
 |22.1|871|HITS|
 |23.5|894|CYK-Parse|
 |25.9|982|Monte-Carlo-Localization|
