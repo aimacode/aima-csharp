@@ -183,10 +183,10 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |18||Ensemble-Learning|[EnsembleLearner](/aima-csharp/learning/learners/EnsembleLearner.cs)|
 |18||Random-Forest|[RandomForestLearner](/aima-csharp/learning/learners/EnsembleLearner.cs)|
 |18||Weighted-Replicate|[ReplicatedWeightedLearner](/aima-csharp/learning/learners/EnsembleLearner.cs)|
-|19.2|771|Current-Best-Learning|---|
-|19.3|773|Version-Space-Learning|---|
-|19.8|786|Minimal-Consistent-Det|---|
-|19.12|793|FOIL|---|
+|19.2|771|Current-Best-Learning|[CurrentBestLearning](/aima-csharp/learning/knowledge/CurrentBestLearning.cs)|
+|19.3|773|Version-Space-Learning|[VersionSpaceLearning](/aima-csharp/learning/knowledge/VersionSpaceLearning.cs)|
+|19.8|786|Minimal-Consistent-Det|[MinimalConsistentDet](/aima-csharp/learning/knowledge/VersionSpaceLearning.cs)|
+|19.12|793|FOIL|[FOILContainer](/aima-csharp/learning/knowledge/FOIL.cs)|
 |20||Naive-Bayes|[NaiveBayesLearner](/aima-csharp/learning/learners/NaiveBayesLearner.cs)|
 |20||Gaussian-Naive-Bayes|[GaussianNaiveBayesLearner](/aima-csharp/learning/numeric/GaussianNaiveBayesLearner.cs)|
 |20||Counting-Probability-Distribution|[CountingProbDist](/aima-csharp/probability/util/CountingProbDist.cs)|
