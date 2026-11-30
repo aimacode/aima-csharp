@@ -151,15 +151,15 @@ namespace aima.core.search.online
                         }
 
                         // add s to the front of the unbacktracked[s']
-                        unbacktracked[sDelta].Add(s);
+                        unbacktracked[sDelta].Insert(0, s);
                     }
                 }
 
                 // if untried[s'] is empty then
-                if (untried[sDelta].Capacity == 0)
+                if (untried[sDelta].Count == 0)
                 {
                     // if unbacktracked[s'] is empty then return stop
-                    if (unbacktracked[sDelta].Capacity == 0)
+                    if (!unbacktracked.TryGetValue(sDelta, out List<object> backtracks) || backtracks.Count == 0)
                     {
                         a = NoOpAction.NO_OP;
                     }
@@ -167,21 +167,24 @@ namespace aima.core.search.online
                     {
                         // else a <- an action b such that result[s', b] =
                         // POP(unbacktracked[s'])
-                        object popped = unbacktracked[sDelta].Remove(0);
-                        foreach (Pair<object, agent.Action> sa in result.Keys)
+                        object popped = backtracks[0];
+                        backtracks.RemoveAt(0);
+                        a = NoOpAction.NO_OP;
+                        foreach (KeyValuePair<Pair<object, agent.Action>, object> sa in result)
                         {
-                            if (sa.getFirst().Equals(sDelta) && result[sa].Equals(popped))
+                            if (sa.Key.getFirst().Equals(sDelta) && sa.Value.Equals(popped))
                             {
-                                a = sa.getSecond();
+                                a = sa.Key.getSecond();
                                 break;
                             }
                         }
                     }
                 }
-                else //Needs debugging.
+                else
                 {
                     // else a <- POP(untried[s'])
-                    //a = untried[sDelta].Remove(0);
+                    a = untried[sDelta][0];
+                    untried[sDelta].RemoveAt(0);
                 }
             }
 

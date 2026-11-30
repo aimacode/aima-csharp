@@ -35,7 +35,8 @@ namespace aima.core.util
          */
         public void put(K1 key1, K2 key2, V value)
         {
-            base.Add(new Pair<K1, K2>(key1, key2), value);
+            // as java.util.HashMap.put, a mapping already present is replaced
+            this[new Pair<K1, K2>(key1, key2)] = value;
         }
 
         /**
