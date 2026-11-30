@@ -100,8 +100,7 @@ namespace aima.core.logic.fol.inference
                         .getNegativeLiterals()))))
                     {
                         // q' <- SUBST(theta, q)
-                        Literal qPrime = KB.subst(theta, impl.getPositiveLiterals()
-                            [0]);
+                        Literal qPrime = KB.subst(theta, impl2.getPositiveLiterals()[0]);
                         // if q' does not unify with some sentence already in KB or
                         // new then do
                         if (!KB.isRenaming(qPrime)
@@ -109,7 +108,7 @@ namespace aima.core.logic.fol.inference
                         {
                             // add q' to new
                             newSentences.Add(qPrime);
-                            ansHandler.addProofStep(impl, qPrime, theta);
+                            ansHandler.addProofStep(impl2, qPrime, theta);
                             // theta <- UNIFY(q', alpha)
                             Dictionary<Variable, Term> theta2 = KB.unify(qPrime.getAtomicSentence(), alpha
                                 .getAtomicSentence());
