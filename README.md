@@ -1,6 +1,6 @@
 # aima-csharp [![tests](https://github.com/aimacode/aima-csharp/actions/workflows/tests.yml/badge.svg)](https://github.com/aimacode/aima-csharp/actions/workflows/tests.yml) [![license](https://img.shields.io/github/license/aimacode/aima-csharp)](LICENSE)
 
-C# code for the book *[Artificial Intelligence: A Modern Approach](https://aima.cs.berkeley.edu)*. You can use this in conjunction with a course on AI, or for study on your own.
+C# code for the book *[Artificial Intelligence: A Modern Approach](https://aima.cs.berkeley.edu)*.
 
 ## Installation
 
