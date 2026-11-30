@@ -172,7 +172,11 @@ namespace aima.core.logic.fol.inference
                                     {
                                         c1.setStandardizedApartCheckNotRequired();
                                     }
-                                    paraExpressions.Add(nc);
+                                    // a set of clauses, as in aima-java
+                                    if (!paraExpressions.Contains(nc))
+                                    {
+                                        paraExpressions.Add(nc);
+                                    }
                                     break;
                                 }
                             }

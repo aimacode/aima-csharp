@@ -159,7 +159,7 @@ namespace aima.core.logic.fol.inference
             {
                 Clause c2 = KB.standardizeApart(c);
                 c2.setStandardizedApartCheckNotRequired();
-                usable.AddRange(c2.getFactors());
+                addAll(usable, c2.getFactors());
             }
 
             // Ensure reflexivity axiom is added to usable if using paramodulation.
@@ -172,7 +172,7 @@ namespace aima.core.logic.fol.inference
                 reflexivityClause.addLiteral(new Literal(reflexivityAxiom));
                 reflexivityClause = KB.standardizeApart(reflexivityClause);
                 reflexivityClause.setStandardizedApartCheckNotRequired();
-                usable.Add(reflexivityClause);
+                addAll(usable, new List<Clause> { reflexivityClause });
             }
 
             Sentence notAlpha = new NotSentence(alpha);
@@ -192,7 +192,7 @@ namespace aima.core.logic.fol.inference
                     Clause c2 = KB.standardizeApart(c);
                     c2.setProofStep(new ProofStepGoal(c2));
                     c2.setStandardizedApartCheckNotRequired();
-                    sos.AddRange(c2.getFactors());
+                    addAll(sos, c2.getFactors());
                 }
 
                 answerClause.addLiteral(answerLiteral);
@@ -204,7 +204,7 @@ namespace aima.core.logic.fol.inference
                     Clause c2 = KB.standardizeApart(c);
                     c2.setProofStep(new ProofStepGoal(c2));
                     c2.setStandardizedApartCheckNotRequired();
-                    sos.AddRange(c2.getFactors());
+                    addAll(sos, c2.getFactors());
                 }
             }
 
@@ -252,7 +252,7 @@ namespace aima.core.logic.fol.inference
                     // * move clause from sos to usable
                     sos.Remove(clause);
                     getLightestClauseHeuristic().removedClauseFromSOS(clause);
-                    usable.Add(clause);
+                    addAll(usable, new List<Clause> { clause });
                     // * PROCESS(INFER(clause, usable), sos)
                     process(ansHandler, idxdClauses, infer(clause, usable), sos,
                         usable);
@@ -292,6 +292,18 @@ namespace aima.core.logic.fol.inference
 
             // * return the resulting clauses after applying filter
             return getClauseFilter().filter(new HashSet<Clause>(resultingClauses)).ToList();
+        }
+
+        // sos and usable are sets of clauses, as in aima-java (HashSet)
+        private static void addAll(List<Clause> target, IEnumerable<Clause> source)
+        {
+            foreach (Clause c in source)
+            {
+                if (!target.Contains(c))
+                {
+                    target.Add(c);
+                }
+            }
         }
 
         // procedure PROCESS(clauses, sos)
@@ -443,7 +455,7 @@ namespace aima.core.logic.fol.inference
                 bool addToSOS = true;
                 for (int i = minNoLiterals; i < c.getNumberLiterals(); i++)
                 {
-                    List<Clause> fs = clausesGroupedBySize[i];
+                    List<Clause> fs = clausesGroupedBySize.GetValueOrDefault(i);
                     if (null != fs)
                     {
                         foreach (Clause s in fs)
@@ -463,7 +475,10 @@ namespace aima.core.logic.fol.inference
 
                 if (addToSOS)
                 {
-                    sos.Add(c);
+                    if (!sos.Contains(c))
+                    {
+                        sos.Add(c);
+                    }
                     lightestClauseHeuristic.addedClauseToSOS(c);
                     indexClause(c);
                     // Have added clause, therefore
@@ -472,7 +487,7 @@ namespace aima.core.logic.fol.inference
                     for (int i = c.getNumberLiterals() + 1; i <= maxNoLiterals; i++)
                     {
                         subsumed.Clear();
-                        List<Clause> bs = clausesGroupedBySize[i];
+                        List<Clause> bs = clausesGroupedBySize.GetValueOrDefault(i);
                         if (null != bs)
                         {
                             foreach (Clause s in bs)
@@ -521,7 +536,10 @@ namespace aima.core.logic.fol.inference
                 {
                     cforsize = clausesGroupedBySize[size];
                 }
-                cforsize.Add(c);
+                if (!cforsize.Contains(c))
+                {
+                    cforsize.Add(c);
+                }
             }
         }
 
@@ -543,7 +561,8 @@ namespace aima.core.logic.fol.inference
                 this.answerLiteralVariables = answerLiteralVariables;
                 this.answerClause = answerClause;
                 //
-                this.finishTime = DateTime.UtcNow.Ticks + maxQueryTime;
+                // maxQueryTime is in milliseconds, as in aima-java
+                this.finishTime = DateTime.UtcNow.Ticks + maxQueryTime * TimeSpan.TicksPerMillisecond;
             }
 
             // START-InferenceResult
@@ -655,7 +674,7 @@ namespace aima.core.logic.fol.inference
                         bool addNewAnswer = true;
                         foreach (Proof p in proofs)
                         {
-                            if (p.getAnswerBindings().Equals(answerBindings))
+                            if (sameBindings(p.getAnswerBindings(), answerBindings))
                             {
                                 addNewAnswer = false;
                                 break;
@@ -678,6 +697,23 @@ namespace aima.core.logic.fol.inference
                 }
 
                 return isAns;
+            }
+
+            // the content equality of two maps, as Map.equals of aima-java
+            private static bool sameBindings(Dictionary<Variable, Term> b1, Dictionary<Variable, Term> b2)
+            {
+                if (b1.Count != b2.Count)
+                {
+                    return false;
+                }
+                foreach (KeyValuePair<Variable, Term> binding in b1)
+                {
+                    if (!b2.TryGetValue(binding.Key, out Term t) || !binding.Value.Equals(t))
+                    {
+                        return false;
+                    }
+                }
+                return true;
             }
 
             public override String ToString()

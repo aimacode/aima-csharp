@@ -68,8 +68,8 @@ namespace aima.core.logic.fol.inference.otter.defaultimpl
             int c1Len = c1.getEqualityIdentity().Length;
             int c2Len = c2.getEqualityIdentity().Length;
 
-            return (c1Len < c2Len ? -1 : (c1Len == c2Len ? c1.getEqualityIdentity()
-                .CompareTo(c2.getEqualityIdentity()) : 1));
+            return (c1Len < c2Len ? -1 : (c1Len == c2Len ? String.CompareOrdinal(c1.getEqualityIdentity(),
+                c2.getEqualityIdentity()) : 1));
         }
     }
 }

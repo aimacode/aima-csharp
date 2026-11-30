@@ -72,7 +72,7 @@ namespace aima.core.logic.fol
             // subsumes any of the larger clauses.
             for (int i = min; i < max; i++)
             {
-                List<Clause> scs = clausesGroupedBySize[i];
+                List<Clause> scs = clausesGroupedBySize.GetValueOrDefault(i);
                 // Ensure there are clauses with this # of literals
                 if (null != scs)
                 {

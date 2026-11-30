@@ -93,7 +93,7 @@ namespace aima.core.logic.fol.parsing.ast
             }
             QuantifiedSentence cs = (QuantifiedSentence)o;
             return cs.quantifier.Equals(quantifier)
-                    && cs.variables.Equals(variables)
+                    && cs.variables.SequenceEqual(variables)
                     && cs.quantified.Equals(quantified);
         }
 

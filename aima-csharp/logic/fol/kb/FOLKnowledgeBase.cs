@@ -143,8 +143,7 @@ namespace aima.core.logic.fol.kb
                 Dictionary<Variable, Term> em = new Dictionary<Variable, Term>();
                 foreach (Variable rev in saResult.getReverseSubstitution().Keys)
                 {
-                    em.Add((Variable)saResult.getReverseSubstitution()[rev],
-                        im[rev]);
+                    em[(Variable)saResult.getReverseSubstitution()[rev]] = im.GetValueOrDefault(rev);
                 }
                 p.replaceAnswerBindings(em);
             }
@@ -436,7 +435,7 @@ namespace aima.core.logic.fol.kb
                 // across the predicates).
                 foreach (Variable key in theta.Keys)
                 {
-                    psubst.Add(key, theta[key]);
+                    psubst[key] = theta[key];
                 }
                 if (remainingLiterals.Count == 0)
                 {
