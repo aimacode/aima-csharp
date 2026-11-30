@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using aima.core.probability.bayes;
 using aima.core.probability.domain;
+using aima.core.probability.proposition;
 using aima.core.util;
 
 namespace aima.core.probability.util
@@ -195,6 +196,48 @@ namespace aima.core.probability.util
             }
             values[idx] = xDelta;
             return values;
+        }
+
+        /**
+         * @return the assignments of the evidence to variables of X (onX true)
+         *         or to the other variables (onX false).
+         */
+        public static AssignmentProposition[] splitEvidence(RandomVariable[] X, AssignmentProposition[] e, bool onX)
+        {
+            List<AssignmentProposition> result = new List<AssignmentProposition>();
+            foreach (AssignmentProposition ap in e)
+            {
+                if ((Array.IndexOf(X, ap.getTermVariable()) >= 0) == onX)
+                {
+                    result.Add(ap);
+                }
+            }
+            return result.ToArray();
+        }
+
+        /**
+         * Set to 0 the entries of the table that disagree with the evidence,
+         * so that a distribution over query variables that are also evidence
+         * gives probability 1 to their observed values once normalized.
+         */
+        public static void removeInconsistentAssignments(ProbabilityTable table, AssignmentProposition[] evidence)
+        {
+            if (evidence.Length == 0)
+            {
+                return;
+            }
+            int idx = 0;
+            table.iterateOverTable((possibleWorld, probability) =>
+            {
+                foreach (AssignmentProposition ap in evidence)
+                {
+                    if (!ap.holds(possibleWorld))
+                    {
+                        table.setValue(idx, 0);
+                    }
+                }
+                idx++;
+            });
         }
 
         /**

@@ -64,6 +64,10 @@ namespace aima.core.probability.bayes.exact
          */
         public CategoricalDistribution enumerationAsk(RandomVariable[] X, AssignmentProposition[] observedEvidence, BayesianNetwork bn)
         {
+            // the evidence on query variables is applied to the result, as
+            // the query variables are extended with each of their values
+            AssignmentProposition[] eOnX = ProbUtil.splitEvidence(X, observedEvidence, true);
+            observedEvidence = ProbUtil.splitEvidence(X, observedEvidence, false);
             // Q(X) <- a distribution over X, initially empty
             ProbabilityTable Q = new ProbabilityTable(X);
             ObservedEvidence e = new ObservedEvidence(X, observedEvidence, bn);
@@ -80,6 +84,7 @@ namespace aima.core.probability.bayes.exact
                 Q.setValue(cnt, enumerateAll(bn.getVariablesInTopologicalOrder(), 0, e));
                 cnt++;
             });
+            ProbUtil.removeInconsistentAssignments(Q, eOnX);
             // return NORMALIZE(Q(X))
             return Q.normalize();
         }
