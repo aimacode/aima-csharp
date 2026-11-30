@@ -12,12 +12,14 @@ namespace aima.core.logic.planning
      * search.<br>
      * <br>
      * The schema consists of the action name, a list of all the variables used
-     * in the schema, a precondition and an effect.
+     * in the schema, a precondition and an effect. A ground action schema is
+     * also an action of the agent framework, so that the state-space planners
+     * of section 10.2 (4th Edition: section 11.2) can search with it.
      *
      * @author samagra
      * @author Ruediger Lunde
      */
-    public class ActionSchema
+    public class ActionSchema : aima.core.agent.Action
     {
         /**
          * Name for persistence actions.
@@ -63,6 +65,14 @@ namespace aima.core.logic.planning
             }
             result.Append(")");
             return result.ToString();
+        }
+
+        /**
+         * @return true for the persistence actions of the planning graph.
+         */
+        public bool isNoOp()
+        {
+            return NO_OP.Equals(name);
         }
 
         public List<Term> getVariables()
