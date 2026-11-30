@@ -75,18 +75,18 @@ namespace aima.test
             AgentPosition pos11n = new AgentPosition(1, 1, AgentPosition.Orientation.FACING_NORTH);
             HashSet<aima.core.agent.Action> actions = actionsFn.actions(pos11n);
             Assert.Equal(3, actions.Count);
-            Assert.True(actions.Contains(WumpusAction.FORWARD));
-            Assert.True(actions.Contains(WumpusAction.TURN_LEFT));
-            Assert.True(actions.Contains(WumpusAction.TURN_RIGHT));
+            Assert.Contains(WumpusAction.FORWARD, actions);
+            Assert.Contains(WumpusAction.TURN_LEFT, actions);
+            Assert.Contains(WumpusAction.TURN_RIGHT, actions);
             Assert.Equal("[1,2]->FacingNorth", resultFn.result(pos11n, WumpusAction.FORWARD).ToString());
             Assert.Equal("[1,1]->FacingWest", resultFn.result(pos11n, WumpusAction.TURN_LEFT).ToString());
             Assert.Equal("[1,1]->FacingEast", resultFn.result(pos11n, WumpusAction.TURN_RIGHT).ToString());
 
             // In front of a wall the forward action is not possible
-            Assert.False(actionsFn.actions(new AgentPosition(3, 1, AgentPosition.Orientation.FACING_SOUTH))
-                    .Contains(WumpusAction.FORWARD));
-            Assert.False(actionsFn.actions(new AgentPosition(4, 1, AgentPosition.Orientation.FACING_EAST))
-                    .Contains(WumpusAction.FORWARD));
+            Assert.DoesNotContain(WumpusAction.FORWARD,
+                actionsFn.actions(new AgentPosition(3, 1, AgentPosition.Orientation.FACING_SOUTH)));
+            Assert.DoesNotContain(WumpusAction.FORWARD,
+                actionsFn.actions(new AgentPosition(4, 1, AgentPosition.Orientation.FACING_EAST)));
         }
 
         [Fact]
