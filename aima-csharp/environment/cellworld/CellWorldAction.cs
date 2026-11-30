@@ -36,6 +36,12 @@ namespace aima.core.environment.cellworld
 
         private ActionEnum _action;
 
+        public static readonly CellWorldAction Up = new CellWorldAction(ActionEnum.Up);
+        public static readonly CellWorldAction Down = new CellWorldAction(ActionEnum.Down);
+        public static readonly CellWorldAction Left = new CellWorldAction(ActionEnum.Left);
+        public static readonly CellWorldAction Right = new CellWorldAction(ActionEnum.Right);
+        public static readonly CellWorldAction None = new CellWorldAction(ActionEnum.None);
+
         private static readonly LinkedHashSet<ActionEnum> _actions = new LinkedHashSet<ActionEnum>();
 
 
@@ -55,6 +61,30 @@ namespace aima.core.environment.cellworld
         public static LinkedHashSet<ActionEnum> actions()
         {
             return _actions;
+        }
+
+        /**
+         * 
+         * @return the action as a CellWorldAction for each of actions(), in
+         *         the same order.
+         */
+        public static LinkedHashSet<CellWorldAction> actionObjects()
+        {
+            LinkedHashSet<CellWorldAction> result = new LinkedHashSet<CellWorldAction>();
+            foreach (ActionEnum a in _actions)
+            {
+                result.Add(new CellWorldAction(a));
+            }
+            return result;
+        }
+
+        /**
+         * 
+         * @return the actual action.
+         */
+        public ActionEnum getAction()
+        {
+            return _action;
         }
 
         // START-Action
@@ -162,6 +192,25 @@ namespace aima.core.environment.cellworld
                     break;
             }
             return a;
+        }
+
+        public override bool Equals(object o)
+        {
+            if (o is CellWorldAction)
+            {
+                return _action == ((CellWorldAction)o)._action;
+            }
+            return false;
+        }
+
+        public override int GetHashCode()
+        {
+            return _action.GetHashCode();
+        }
+
+        public override string ToString()
+        {
+            return _action.ToString();
         }
     }
 }
