@@ -177,6 +177,45 @@ namespace aima.test
         }
 
         [Fact]
+        public void BidirectionalBreadthFirstSearchFindsTheShallowestPath()
+        {
+            var search = new BidirectionalSearch();
+            var actions = search.search(new BidirectionalMapProblem(romania, R.ARAD, R.BUCHAREST));
+            // the same path as breadth-first search
+            Assert.Equal("Sibiu, Fagaras, Bucharest", locations(actions));
+            Assert.Equal(450.0, search.getMetrics().getDouble(BidirectionalSearch.METRIC_PATH_COST));
+            // Arad, then Bucharest, then the level of Zerind, Sibiu and Timisoara,
+            // where Fagaras is met
+            Assert.Equal(5, search.getMetrics().getInt(BidirectionalSearch.METRIC_NODES_EXPANDED));
+            // from Bucharest to Arad, the reverse path
+            Assert.Equal("Fagaras, Sibiu, Arad",
+                locations(search.search(new BidirectionalMapProblem(romania, R.BUCHAREST, R.ARAD))));
+        }
+
+        [Fact]
+        public void BidirectionalBreadthFirstSearchSolvesTheEightPuzzle()
+        {
+            var board = new EightPuzzleBoard(new[] { 1, 4, 2, 7, 5, 8, 3, 0, 6 });
+            var problem = new BidirectionalEightPuzzleProblem(board);
+            var actions = new BidirectionalSearch().search(problem);
+            // the shortest solution has 9 moves, as bidirectional best-first search finds
+            Assert.Equal(9, actions.Count);
+            assertSolves(problem, actions);
+        }
+
+        [Fact]
+        public void BidirectionalBreadthFirstSearchAtTheGoalAndOnFailure()
+        {
+            var actions = new BidirectionalSearch().search(new BidirectionalMapProblem(romania, R.ARAD, R.ARAD));
+            Assert.Single(actions);
+            Assert.True(actions[0].isNoOp());
+            var map = new ExtendableMap();
+            map.addBidirectionalLink("A", "B", 1.0);
+            map.addBidirectionalLink("C", "D", 1.0);
+            Assert.Empty(new BidirectionalSearch().search(new BidirectionalMapProblem(map, "A", "D")));
+        }
+
+        [Fact]
         public void BidirectionalSearchFindsTheCheapestPath()
         {
             var search = new BidirectionalBestFirstSearch();
