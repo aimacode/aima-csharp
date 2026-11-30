@@ -105,6 +105,11 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |15.6|580|Fixed-Lag-Smoothing|[FixedLagSmoothing](/aima-csharp/probability/hmm/exact/FixedLagSmoothing.cs)|
 |15|590|Dynamic Bayesian Network|[DynamicBayesNet](/aima-csharp/probability/bayes/impl/DynamicBayesNet.cs)|
 |15.17|598|Particle-Filtering|[ParticleFiltering](/aima-csharp/probability/bayes/approx/ParticleFiltering.cs)|
+|15.5 (4e)||OUPM|[CitationWorld](/aima-csharp/probability/programming/CitationWorld.cs)|
+|15.6 (4e)||Net-Visa|[SeismicWorld](/aima-csharp/probability/programming/SeismicWorld.cs)|
+|15.9 (4e)||Radar|[RadarWorld](/aima-csharp/probability/programming/RadarWorld.cs)|
+|15.11 (4e)||Generate-Image|[GenerateImage](/aima-csharp/probability/programming/GenerateImage.cs)|
+|15.15 (4e)||Generate-Markov-Letters|[GenerateMarkovLetters](/aima-csharp/probability/programming/GenerateMarkovLetters.cs)|
 |16.9|632|Information-Gathering-Agent|---|
 |17|647|Markov-Decision-Process|
 |17.4|653|Value-Iteration|
