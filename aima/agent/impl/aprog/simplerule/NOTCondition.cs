@@ -15,7 +15,7 @@ namespace aima.core.agent.impl.aprog.simplerule
 
         public NOTCondition(Condition c)
         {
-            Debug.Assert(null != con);
+            Debug.Assert(null != c);
 
             con = c;
         }

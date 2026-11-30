@@ -26,8 +26,8 @@ namespace aima.core.agent.impl.aprog.simplerule
          */
         public Rule(Condition c, Action act)
         {
-            Debug.Assert(null != con);
-            Debug.Assert(null != action);
+            Debug.Assert(null != c);
+            Debug.Assert(null != act);
 
             con = c;
             action = act;
