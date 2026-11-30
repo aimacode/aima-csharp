@@ -100,6 +100,11 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |15.6|580|Fixed-Lag-Smoothing|
 |15|590|Dynamic-Bayesian-Network|
 |15.17|598|Particle-Filtering|
+|15.4|576|Forward-Backward|[HMMForwardBackward](/aima-csharp/probability/hmm/exact/HMMForwardBackward.cs)|
+|15|578|Hidden Markov Model|[HMM](/aima-csharp/probability/hmm/impl/HMM.cs)|
+|15.6|580|Fixed-Lag-Smoothing|[FixedLagSmoothing](/aima-csharp/probability/hmm/exact/FixedLagSmoothing.cs)|
+|15|590|Dynamic Bayesian Network|[DynamicBayesNet](/aima-csharp/probability/bayes/impl/DynamicBayesNet.cs)|
+|15.17|598|Particle-Filtering|[ParticleFiltering](/aima-csharp/probability/bayes/approx/ParticleFiltering.cs)|
 |16.9|632|Information-Gathering-Agent|---|
 |17|647|Markov-Decision-Process|
 |17.4|653|Value-Iteration|
