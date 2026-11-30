@@ -214,6 +214,11 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |23||Parsing-As-Search (A*, beam)|[TextParsing](/aima-csharp/nlp/parsing/TextParsing.cs)|
 |23.5|894|CYK-Parse|[CYK](/aima-csharp/nlp/parsing/CYK.cs)|
 |23.6|895|Sentence-Tree|[Treebank](/aima-csharp/nlp/parsing/Treebank.cs)|
+|24||Edge-Detection|[ImageProcessing](/aima-csharp/perception/ImageProcessing.cs)|
+|24||Histogram-Of-Oriented-Gradients|[ImageProcessing](/aima-csharp/perception/ImageProcessing.cs)|
+|24||Optical-Flow (sum of squared differences)|[ImageProcessing](/aima-csharp/perception/ImageProcessing.cs)|
+|24||Segmentation (contours, k-means, minimum cut)|[Segmentation](/aima-csharp/perception/Segmentation.cs)|
+|24||ROI-Pooling|[Segmentation](/aima-csharp/perception/Segmentation.cs)|
 |25.9|982|Monte-Carlo-Localization|[MonteCarloLocalization](/aima-csharp/robotics/MonteCarloLocalization.cs)|
 |29.1||Powers-Of-2|[PowersOfTwo](/aima-csharp/util/PowersOfTwo.cs)|
 

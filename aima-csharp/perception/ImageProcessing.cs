@@ -1,0 +1,322 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace aima.core.perception
+{
+    /**
+     * Artificial Intelligence A Modern Approach (4th Edition): Section 25.2
+     * (3rd Edition: Section 24.2).<br>
+     * <br>
+     * Early image-processing operators on gray-scale images (arrays of
+     * intensities indexed [row, column]): edge detection by convolution with
+     * the gradient filters, with the derivatives of a Gaussian, or with the
+     * Laplacian, the result normalized to [0, 255]; the histogram of oriented
+     * gradients of Dalal and Triggs (Section 25.4.1), the descriptor of the
+     * book; and the sum of squared differences for optical flow (Section
+     * 25.2.3).
+     *
+     * @author Donato Meoli
+     */
+    public static class ImageProcessing
+    {
+        /**
+         * @return the values moved and scaled to the range [rangeMin,
+         *         rangeMax].
+         */
+        public static double[] arrayNormalization(double[] array, double rangeMin, double rangeMax)
+        {
+            double min = array.Min();
+            double max = array.Max() - min;
+            return array.Select(v => (v - min) * (rangeMax - rangeMin) / max + rangeMin).ToArray();
+        }
+
+        public static double[,] arrayNormalization(double[,] image, double rangeMin, double rangeMax)
+        {
+            int rows = image.GetLength(0);
+            int cols = image.GetLength(1);
+            double[] flat = image.Cast<double>().ToArray();
+            double[] normalized = arrayNormalization(flat, rangeMin, rangeMax);
+            double[,] result = new double[rows, cols];
+            for (int i = 0; i < rows; i++)
+            {
+                for (int j = 0; j < cols; j++)
+                {
+                    result[i, j] = normalized[i * cols + j];
+                }
+            }
+            return result;
+        }
+
+        /**
+         * @return the two-dimensional convolution of the image with the
+         *         kernel, of the size of the image and centered on it (the
+         *         "same" mode of scipy).
+         */
+        public static double[,] convolve2D(double[,] image, double[,] kernel)
+        {
+            int M = image.GetLength(0);
+            int N = image.GetLength(1);
+            int P = kernel.GetLength(0);
+            int Q = kernel.GetLength(1);
+            int offsetRow = (P - 1) / 2;
+            int offsetCol = (Q - 1) / 2;
+            double[,] result = new double[M, N];
+            for (int i = 0; i < M; i++)
+            {
+                for (int j = 0; j < N; j++)
+                {
+                    int fi = i + offsetRow;
+                    int fj = j + offsetCol;
+                    double sum = 0;
+                    for (int p = 0; p < P; p++)
+                    {
+                        for (int q = 0; q < Q; q++)
+                        {
+                            int r = fi - p;
+                            int c = fj - q;
+                            if (r >= 0 && r < M && c >= 0 && c < N)
+                            {
+                                sum += image[r, c] * kernel[p, q];
+                            }
+                        }
+                    }
+                    result[i, j] = sum;
+                }
+            }
+            return result;
+        }
+
+        /**
+         * @return the edges as the sum of the convolutions with the gradient
+         *         filters [1, -1] and its transpose, normalized to [0, 255].
+         */
+        public static double[,] gradientEdgeDetector(double[,] image)
+        {
+            double[,] yEdges = convolve2D(image, new double[,] { { 1, -1 } });
+            double[,] xEdges = convolve2D(image, new double[,] { { 1 }, { -1 } });
+            return arrayNormalization(add(xEdges, yEdges), 0, 255);
+        }
+
+        /**
+         * @return the edges by convolution with the derivatives of a 3 x 3
+         *         Gaussian kernel of deviation 0.5, normalized to [0, 255].
+         */
+        public static double[,] gaussianDerivativeEdgeDetector(double[,] image)
+        {
+            double[,] gaussian = gaussianKernel2D(3, 0.5);
+            double[,] xFilter = convolve2D(gaussian, new double[,] { { 1, -1 } });
+            double[,] yFilter = convolve2D(gaussian, new double[,] { { 1 }, { -1 } });
+            double[,] yEdges = convolve2D(image, xFilter);
+            double[,] xEdges = convolve2D(image, yFilter);
+            return arrayNormalization(add(xEdges, yEdges), 0, 255);
+        }
+
+        /**
+         * @return the edges by convolution with the Laplacian filter,
+         *         normalized to [0, 255].
+         */
+        public static double[,] laplacianEdgeDetector(double[,] image)
+        {
+            double[,] laplacian = { { 0, -1, 0 }, { -1, 4, -1 }, { 0, -1, 0 } };
+            return arrayNormalization(convolve2D(image, laplacian), 0, 255);
+        }
+
+        /**
+         * @return the size x size Gaussian kernel of the deviation, normalized
+         *         to sum to 1.
+         */
+        public static double[,] gaussianKernel2D(int size = 3, double sigma = 0.5)
+        {
+            double[,] g = new double[size, size];
+            int start = -size / 2 + 1;
+            if (size % 2 == 1)
+            {
+                start = -(size / 2);
+            }
+            double total = 0;
+            for (int i = 0; i < size; i++)
+            {
+                for (int j = 0; j < size; j++)
+                {
+                    double x = start + i;
+                    double y = start + j;
+                    g[i, j] = Math.Exp(-(x * x + y * y) / (2 * sigma * sigma));
+                    total += g[i, j];
+                }
+            }
+            for (int i = 0; i < size; i++)
+            {
+                for (int j = 0; j < size; j++)
+                {
+                    g[i, j] /= total;
+                }
+            }
+            return g;
+        }
+
+        /**
+         * The histogram of oriented gradients: the magnitude and the unsigned
+         * orientation (0 to 180 degrees) of the gradient of each pixel; for
+         * each cell of cellSize x cellSize pixels, a histogram of the
+         * orientations over the bins weighted by the magnitudes; the
+         * histograms of each block of blockSize x blockSize cells normalized
+         * in L<sup>2</sup> and concatenated.
+         *
+         * @return the feature vector.
+         */
+        public static double[] hog(double[,] image, int cellSize = 8, int bins = 9, int blockSize = 2)
+        {
+            int rows = image.GetLength(0);
+            int cols = image.GetLength(1);
+            double[,] gy = gradient(image, true);
+            double[,] gx = gradient(image, false);
+            int cellsY = rows / cellSize;
+            int cellsX = cols / cellSize;
+            double binWidth = 180.0 / bins;
+            double[,,] histograms = new double[cellsY, cellsX, bins];
+            for (int cy = 0; cy < cellsY; cy++)
+            {
+                for (int cx = 0; cx < cellsX; cx++)
+                {
+                    for (int r = cy * cellSize; r < (cy + 1) * cellSize; r++)
+                    {
+                        for (int c = cx * cellSize; c < (cx + 1) * cellSize; c++)
+                        {
+                            double magnitude = Math.Sqrt(gx[r, c] * gx[r, c] + gy[r, c] * gy[r, c]);
+                            double orientation = Math.Atan2(gy[r, c], gx[r, c]) * 180 / Math.PI;
+                            orientation = ((orientation % 180) + 180) % 180;
+                            int bin = ((int)Math.Floor(orientation / binWidth)) % bins;
+                            histograms[cy, cx, bin] += magnitude;
+                        }
+                    }
+                }
+            }
+            double eps = 1e-5;
+            List<double> features = new List<double>();
+            for (int by = 0; by + blockSize <= cellsY; by++)
+            {
+                for (int bx = 0; bx + blockSize <= cellsX; bx++)
+                {
+                    List<double> block = new List<double>();
+                    for (int y = by; y < by + blockSize; y++)
+                    {
+                        for (int x = bx; x < bx + blockSize; x++)
+                        {
+                            for (int k = 0; k < bins; k++)
+                            {
+                                block.Add(histograms[y, x, k]);
+                            }
+                        }
+                    }
+                    double norm = Math.Sqrt(block.Sum(v => v * v) + eps * eps);
+                    features.AddRange(block.Select(v => v / norm));
+                }
+            }
+            if (features.Count == 0)
+            {
+                return histograms.Cast<double>().ToArray();
+            }
+            return features.ToArray();
+        }
+
+        /**
+         * The sum of squared differences for optical flow: the shift (dx, dy)
+         * of the second frame, cyclic and between -30 and 30 in each
+         * direction, that best matches the first one.
+         *
+         * @param ssd
+         *            on return, the sum of squared differences of the best
+         *            shift.
+         * @return the best shift, by rows and columns.
+         */
+        public static (int dx, int dy) sumSquaredDifference(double[,] pic1, double[,] pic2, out double ssd)
+        {
+            int rows = pic1.GetLength(0);
+            int cols = pic1.GetLength(1);
+            if (rows != pic2.GetLength(0) || cols != pic2.GetLength(1))
+            {
+                throw new ArgumentException("The frames must have the same size.");
+            }
+            ssd = double.PositiveInfinity;
+            (int, int) best = (0, 0);
+            for (int dx = -30; dx <= 30; dx++)
+            {
+                for (int dy = -30; dy <= 30; dy++)
+                {
+                    double diff = 0;
+                    for (int i = 0; i < rows; i++)
+                    {
+                        for (int j = 0; j < cols; j++)
+                        {
+                            // np.roll: the value at i comes from i - dx
+                            double shifted = pic2[mod(i - dx, rows), mod(j - dy, cols)];
+                            diff += (pic1[i, j] - shifted) * (pic1[i, j] - shifted);
+                        }
+                    }
+                    if (diff < ssd)
+                    {
+                        ssd = diff;
+                        best = (dx, dy);
+                    }
+                }
+            }
+            return best;
+        }
+
+        // the gradient along the rows (vertical) or the columns, with central
+        // differences inside and one-sided ones at the borders, as numpy
+        private static double[,] gradient(double[,] image, bool alongRows)
+        {
+            int rows = image.GetLength(0);
+            int cols = image.GetLength(1);
+            int n = alongRows ? rows : cols;
+            double[,] g = new double[rows, cols];
+            for (int i = 0; i < rows; i++)
+            {
+                for (int j = 0; j < cols; j++)
+                {
+                    int k = alongRows ? i : j;
+                    Func<int, double> at = m => alongRows ? image[m, j] : image[i, m];
+                    if (n == 1)
+                    {
+                        g[i, j] = 0;
+                    }
+                    else if (k == 0)
+                    {
+                        g[i, j] = at(1) - at(0);
+                    }
+                    else if (k == n - 1)
+                    {
+                        g[i, j] = at(n - 1) - at(n - 2);
+                    }
+                    else
+                    {
+                        g[i, j] = (at(k + 1) - at(k - 1)) / 2;
+                    }
+                }
+            }
+            return g;
+        }
+
+        private static double[,] add(double[,] a, double[,] b)
+        {
+            int rows = a.GetLength(0);
+            int cols = a.GetLength(1);
+            double[,] c = new double[rows, cols];
+            for (int i = 0; i < rows; i++)
+            {
+                for (int j = 0; j < cols; j++)
+                {
+                    c[i, j] = a[i, j] + b[i, j];
+                }
+            }
+            return c;
+        }
+
+        private static int mod(int a, int n)
+        {
+            return ((a % n) + n) % n;
+        }
+    }
+}
