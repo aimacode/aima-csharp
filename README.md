@@ -172,8 +172,17 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |18.5|702|Decision-Tree-Learning|[DecisionTreeLearner](/aima-csharp/learning/learners/DecisionTreeLearner.cs)|
 |18.8|710|Cross-Validation-Wrapper|[CrossValidation](/aima-csharp/learning/inductive/CrossValidation.cs)|
 |18.11|717|Decision-List-Learning|[DecisionListLearner](/aima-csharp/learning/learners/DecisionListLearner.cs)|
-|18.24|734|Back-Prop-Learning|
+|18.24|734|Back-Prop-Learning|[NeuralNetworkLearner](/aima-csharp/learning/neural/NeuralNetworkLearner.cs)|
 |18.34|751|AdaBoost|[AdaBoostLearner](/aima-csharp/learning/learners/AdaBoostLearner.cs)|
+|18||K-Nearest-Neighbors|[KNearestNeighborsLearner](/aima-csharp/learning/numeric/KNearestNeighborsLearner.cs)|
+|18||Linear-Regression|[LinearRegression](/aima-csharp/learning/numeric/LinearRegression.cs)|
+|18||Logistic-Regression|[LogisticRegression](/aima-csharp/learning/numeric/LinearRegression.cs)|
+|18||Perceptron|[PerceptronLearner](/aima-csharp/learning/neural/NeuralNetworkLearner.cs)|
+|18||Support-Vector-Machine (SMO)|[SVC](/aima-csharp/learning/numeric/SupportVectorMachine.cs)|
+|18||Support-Vector-Regression|[SVR](/aima-csharp/learning/numeric/SupportVectorMachine.cs)|
+|18||Ensemble-Learning|[EnsembleLearner](/aima-csharp/learning/learners/EnsembleLearner.cs)|
+|18||Random-Forest|[RandomForestLearner](/aima-csharp/learning/learners/EnsembleLearner.cs)|
+|18||Weighted-Replicate|[ReplicatedWeightedLearner](/aima-csharp/learning/learners/EnsembleLearner.cs)|
 |19.2|771|Current-Best-Learning|---|
 |19.3|773|Version-Space-Learning|---|
 |19.8|786|Minimal-Consistent-Det|---|

@@ -1,0 +1,213 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using aima.core.learning.framework;
+using aima.core.learning.learners;
+using aima.core.learning.neural;
+using aima.core.learning.numeric;
+using Xunit;
+
+namespace aima.test
+{
+    public class LearningFromExamplesTest
+    {
+        private static readonly (double[] x, string y)[] IRIS_TESTS =
+        {
+            (new[] { 5.0, 3.1, 0.9, 0.1 }, "setosa"),
+            (new[] { 5.1, 3.5, 1.0, 0.0 }, "setosa"),
+            (new[] { 4.9, 3.3, 1.1, 0.1 }, "setosa"),
+            (new[] { 6.0, 3.0, 4.0, 1.1 }, "versicolor"),
+            (new[] { 6.1, 2.2, 3.5, 1.0 }, "versicolor"),
+            (new[] { 5.9, 2.5, 3.3, 1.1 }, "versicolor"),
+            (new[] { 7.5, 4.1, 6.2, 2.3 }, "virginica"),
+            (new[] { 7.3, 4.0, 6.1, 2.4 }, "virginica"),
+            (new[] { 7.0, 3.3, 6.1, 2.5 }, "virginica")
+        };
+
+        private static double Grade(NumericLearner learner)
+        {
+            return IRIS_TESTS.Count(t => learner.predict(t.x) == t.y) / (double)IRIS_TESTS.Length;
+        }
+
+        [Fact]
+        public void IrisDataSet()
+        {
+            NumericDataSet iris = NumericDataSet.getIrisDataSet();
+            Assert.Equal(150, iris.size());
+            Assert.Equal(4, iris.inputSize());
+            Assert.Equal(new[] { 5.1, 3.5, 1.4, 0.2 }, iris.getInput(0));
+            Assert.Equal("setosa", iris.getTarget(0));
+            Assert.Equal(new List<string> { "setosa", "versicolor", "virginica" }, iris.getClasses());
+            Assert.Equal(iris, NumericDataSet.getIrisDataSet());
+            Assert.Equal(iris.GetHashCode(), NumericDataSet.getIrisDataSet().GetHashCode());
+            Assert.Equal(2, iris.subset(new[] { 0, 149 }).size());
+        }
+
+        [Fact]
+        public void KNearestNeighbors()
+        {
+            NumericDataSet iris = NumericDataSet.getIrisDataSet();
+            KNearestNeighborsLearner knn = new KNearestNeighborsLearner(3);
+            knn.train(iris);
+            Assert.Equal("setosa", knn.predict(new[] { 5, 3, 1, 0.1 }));
+            Assert.Equal("virginica", knn.predict(new[] { 7.5, 4, 6, 2 }));
+            Assert.Equal(1.0, Grade(knn));
+            Assert.True(iris.errorRatio(knn) < 0.1);
+            Assert.Throws<ArgumentException>(() => new KNearestNeighborsLearner(0));
+        }
+
+        [Fact]
+        public void LinearRegressionByGradientDescent()
+        {
+            List<double[]> X = Enumerable.Range(0, 11).Select(i => new[] { i / 10.0 }).ToList();
+            List<double> y = X.Select(x => 2 * x[0] + 1).ToList();
+            LinearRegression h = new LinearRegression(0.5, 2000, new Random(1));
+            h.train(X, y);
+            Assert.Equal(1, h.getWeights()[0], 6);
+            Assert.Equal(2, h.getWeights()[1], 6);
+            Assert.Equal(2, h.predict(new[] { 0.5 }), 6);
+
+            // on iris, with the classes as numbers, it gives a number
+            NumericDataSet iris = NumericDataSet.getIrisDataSet();
+            List<string> classes = iris.getClasses();
+            NumericDataSet numbered = new NumericDataSet();
+            for (int i = 0; i < iris.size(); i++)
+            {
+                numbered.add(iris.getInput(i), classes.IndexOf(iris.getTarget(i)).ToString());
+            }
+            LinearRegression linear = new LinearRegression();
+            linear.train(numbered);
+            Assert.False(double.IsNaN(linear.predict(iris.getInput(0))));
+        }
+
+        [Fact]
+        public void LogisticRegressionSeparatesTheClasses()
+        {
+            List<double[]> X = new[] { -2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2 }.Select(v => new[] { v }).ToList();
+            List<double> y = new List<double> { 0, 0, 0, 0, 1, 1, 1, 1 };
+            LogisticRegression h = new LogisticRegression(1, 1000, new Random(1));
+            h.train(X, y);
+            Assert.True(h.predict(new[] { -1.0 }) < 0.05);
+            Assert.True(h.predict(new[] { 1.0 }) > 0.95);
+            Assert.InRange(h.predict(new[] { 0.0 }), 0.45, 0.55);
+        }
+
+        [Fact]
+        public void NeuralNetworkByBackPropagation()
+        {
+            NumericDataSet iris = NumericDataSet.getIrisDataSet();
+            NeuralNetworkLearner nn = new NeuralNetworkLearner(new[] { 5 }, 0.15, 75, new Sigmoid(), new Random(1));
+            nn.train(iris);
+            Assert.True(Grade(nn) >= 1.0 / 3);
+            Assert.True(iris.errorRatio(nn) < 0.21);
+            Assert.Equal(3, nn.outputs(iris.getInput(0)).Length);
+        }
+
+        [Fact]
+        public void Perceptron()
+        {
+            NumericDataSet iris = NumericDataSet.getIrisDataSet();
+            PerceptronLearner perceptron = new PerceptronLearner(0.1, 100, new Random(1));
+            perceptron.train(iris);
+            Assert.True(Grade(perceptron) > 0.5);
+            Assert.True(iris.errorRatio(perceptron) < 0.4);
+        }
+
+        [Fact]
+        public void Activations()
+        {
+            Assert.Equal(0.5, new Sigmoid().function(0), 12);
+            Assert.Equal(0.25, new Sigmoid().derivative(0.5), 12);
+            Assert.Equal(0, new ReLU().function(-3), 12);
+            Assert.Equal(1, new ReLU().derivative(2), 12);
+            Assert.Equal(0, new Tanh().derivative(1), 12);
+            Assert.Equal(-0.02, new LeakyReLU(0.01).function(-2), 12);
+            Assert.Equal(0.01 * Math.Exp(-1), new ELU(0.01).derivative(new ELU(0.01).function(-1)), 12);
+            Assert.Equal(new Sigmoid().function(1.5), new SoftPlus().derivative(new SoftPlus().function(1.5)), 12);
+            Assert.Equal(new ELU(0.1), new ELU(0.1));
+            Assert.NotEqual(new ELU(0.1), new ELU(0.2));
+        }
+
+        [Fact]
+        public void WeightedModeAndReplicate()
+        {
+            Assert.Equal('b', EnsembleLearner.weightedMode("abbaa".ToList(), new List<double> { 1, 2, 3, 1, 2 }));
+            Assert.Equal(new List<char> { 'A', 'B', 'B', 'C' },
+                ReplicatedWeightedLearner.weightedReplicate("ABC".ToList(), new List<double> { 1, 2, 1 }, 4, new Random(0)));
+            List<char> sample = ReplicatedWeightedLearner.weightedReplicate("ABC".ToList(),
+                new List<double> { 1, 1, 1 }, 4, new Random(0));
+            Assert.Equal(4, sample.Count);
+            Assert.Equal(3, sample.Distinct().Count());
+        }
+
+        [Fact]
+        public void EnsembleAndAdaBoostOfReplicatedTrees()
+        {
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            EnsembleLearner ensemble = new EnsembleLearner(new Learner[]
+            {
+                new DecisionTreeLearner(), new DecisionTreeLearner(), new MajorityLearner()
+            });
+            ensemble.train(ds);
+            Assert.Equal(new[] { 12, 0 }, ensemble.test(ds));
+
+            int k = 0;
+            AdaBoostLearner ada = new AdaBoostLearner(
+                () => new ReplicatedWeightedLearner(new DecisionTreeLearner(), new Random(k++)), 5);
+            ada.train(ds);
+            Assert.Equal(new[] { 12, 0 }, ada.test(ds));
+        }
+
+        [Fact]
+        public void RandomForest()
+        {
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            RandomForestLearner forest = new RandomForestLearner(5, 0.7, new Random(3));
+            forest.train(ds);
+            Assert.Equal(5, forest.getTrees().Count);
+            foreach (Example e in ds.examples)
+            {
+                Assert.Contains(forest.predict(e), new[] { "Yes", "No" });
+            }
+            int[] results = forest.test(ds);
+            Assert.Equal(12, results[0] + results[1]);
+            Assert.True(results[0] >= 4);
+        }
+
+        [Fact]
+        public void SupportVectorMachines()
+        {
+            NumericDataSet iris = NumericDataSet.getIrisDataSet();
+            MultiClassLearner ovr = new MultiClassLearner(new SVC());
+            ovr.train(iris);
+            Assert.Equal(1.0, Grade(ovr));
+            Assert.True(iris.errorRatio(ovr) < 0.1);
+            MultiClassLearner ovo = new MultiClassLearner(new SVC(), false);
+            ovo.train(iris);
+            Assert.Equal(1.0, Grade(ovo));
+
+            // xor with the Gaussian kernel
+            List<double[]> X = new List<double[]> { new[] { 0.0, 0 }, new[] { 1.0, 1 }, new[] { 0.0, 1 }, new[] { 1.0, 0 } };
+            List<double> y = new List<double> { -1, -1, 1, 1 };
+            SVC xor = new SVC(Kernels.rbf(1), 10).fit(X, y);
+            for (int j = 0; j < 4; j++)
+            {
+                Assert.Equal(y[j], xor.predict(X[j]));
+            }
+            Assert.Equal(4, xor.getSupportVectors().Count);
+        }
+
+        [Fact]
+        public void SupportVectorRegression()
+        {
+            // the flattest line within 0.1 of y = 2x + 1 on [0, 1]
+            List<double[]> X = Enumerable.Range(0, 11).Select(i => new[] { i / 10.0 }).ToList();
+            List<double> y = X.Select(x => 2 * x[0] + 1).ToList();
+            SVR svr = new SVR(Kernels.linear, 10, 0.1).fit(X, y);
+            Assert.Equal(1.1, svr.predict(new[] { 0.0 }), 6);
+            Assert.Equal(2.9, svr.predict(new[] { 1.0 }), 6);
+            Assert.Equal(9, Kernels.polynomial(2, 1)(new[] { 1.0, 1 }, new[] { 1.0, 1 }), 12);
+            Assert.Equal(Math.Exp(-2), Kernels.rbf(1)(new[] { 0.0, 0 }, new[] { 1.0, 1 }), 12);
+        }
+    }
+}
