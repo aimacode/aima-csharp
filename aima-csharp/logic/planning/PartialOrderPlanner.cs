@@ -442,6 +442,13 @@ namespace aima.core.logic.planning
                     .ThenBy(key, StringComparer.Ordinal).ToList();
             foreach (ActionSchema act0 in candidates)
             {
+                // an action cannot achieve its own precondition (e.g.
+                // Remove(Spare, Ground) of the spare tire problem, whose
+                // effect At(Spare, Ground) is also its precondition)
+                if (act0.Equals(act1))
+                {
+                    continue;
+                }
                 bool isNew = !actions.Contains(act0);
                 if (isNew && introduced >= limit)
                 {
@@ -452,7 +459,7 @@ namespace aima.core.logic.planning
                 constraints = addConstraint((start, act0), constraints);
                 constraints = addConstraint((act0, act1), constraints);
                 // the causal link requires act0 after Start and before act1
-                if ((act0.Equals(act1) || reachable(act0, act1)) && (act0.Equals(start) || reachable(start, act0)))
+                if (reachable(act0, act1) && (act0.Equals(start) || reachable(start, act0)))
                 {
                     CausalLink link = new CausalLink(act0, g, act1);
                     if (!causalLinks.Contains(link))
