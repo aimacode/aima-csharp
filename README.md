@@ -111,9 +111,8 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |15.9 (4e)||Radar|[RadarWorld](/aima-csharp/probability/programming/RadarWorld.cs)|
 |15.11 (4e)||Generate-Image|[GenerateImage](/aima-csharp/probability/programming/GenerateImage.cs)|
 |15.15 (4e)||Generate-Markov-Letters|[GenerateMarkovLetters](/aima-csharp/probability/programming/GenerateMarkovLetters.cs)|
-|16.9|632|Information-Gathering-Agent|---|
-|17|647|Markov-Decision-Process|
 |16.9|632|Information-Gathering-Agent|[InformationGatheringAgent](/aima-csharp/probability/InformationGatheringAgent.cs)|
+|17|647|Markov-Decision-Process|
 |17|647|Markov Decision Process|[MDP](/aima-csharp/probability/mdp/impl/MDP.cs)|
 |17.4|653|Value-Iteration|[ValueIteration](/aima-csharp/probability/mdp/search/ValueIteration.cs)|
 |17.7|657|Policy-Iteration|[PolicyIteration](/aima-csharp/probability/mdp/search/PolicyIteration.cs)|
