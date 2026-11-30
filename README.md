@@ -118,11 +118,11 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |17.4|653|Value-Iteration|[ValueIteration](/aima-csharp/probability/mdp/search/ValueIteration.cs)|
 |17.7|657|Policy-Iteration|[PolicyIteration](/aima-csharp/probability/mdp/search/PolicyIteration.cs)|
 |17.9|663|POMDP-Value-Iteration|[POMDPValueIteration](/aima-csharp/probability/mdp/search/POMDPValueIteration.cs)|
-|18.5|702|Decision-Tree-Learning|
-|18.8|710|Cross-Validation-Wrapper|---|
-|18.11|717|Decision-List-Learning|
+|18.5|702|Decision-Tree-Learning|[DecisionTreeLearner](/aima-csharp/learning/learners/DecisionTreeLearner.cs)|
+|18.8|710|Cross-Validation-Wrapper|[CrossValidation](/aima-csharp/learning/inductive/CrossValidation.cs)|
+|18.11|717|Decision-List-Learning|[DecisionListLearner](/aima-csharp/learning/learners/DecisionListLearner.cs)|
 |18.24|734|Back-Prop-Learning|
-|18.34|751|AdaBoost|
+|18.34|751|AdaBoost|[AdaBoostLearner](/aima-csharp/learning/learners/AdaBoostLearner.cs)|
 |19.2|771|Current-Best-Learning|---|
 |19.3|773|Version-Space-Learning|---|
 |19.8|786|Minimal-Consistent-Det|---|
