@@ -131,7 +131,8 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |21.4|837|Passive-TD-Agent|[PassiveTDAgent](/aima-csharp/learning/reinforcement/agent/PassiveTDAgent.cs)|
 |21.8|844|Q-Learning-Agent|[QLearningAgent](/aima-csharp/learning/reinforcement/agent/QLearningAgent.cs)|
 |22.1|871|HITS|
-|23.5|894|CYK-Parse|
+|23.5|894|CYK-Parse|[CYK](/aima-csharp/nlp/parsing/CYK.cs)|
+|23.6|895|Sentence-Tree|[Treebank](/aima-csharp/nlp/parsing/Treebank.cs)|
 |25.9|982|Monte-Carlo-Localization|
 
 # Index of data structures
