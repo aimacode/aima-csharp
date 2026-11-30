@@ -202,7 +202,16 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |21.8|844|Q-Learning-Agent|[QLearningAgent](/aima-csharp/learning/reinforcement/agent/QLearningAgent.cs)|
 |21||Passive-DUE-Agent|[PassiveDUEAgent](/aima-csharp/learning/reinforcement/agent/PassiveDUEAgent.cs)|
 |21||SARSA-Agent|[SARSAAgent](/aima-csharp/learning/reinforcement/agent/SARSAAgent.cs)|
-|22.1|871|HITS|
+|22||N-Gram-Word-Model|[NgramWordModel](/aima-csharp/nlp/text/TextModels.cs)|
+|22||N-Gram-Char-Model|[NgramCharModel](/aima-csharp/nlp/text/TextModels.cs)|
+|22||Viterbi-Segmentation|[ViterbiSegmentation](/aima-csharp/nlp/text/TextModels.cs)|
+|22||IR-System|[IRSystem](/aima-csharp/nlp/text/IRSystem.cs)|
+|22||Shift-Decoder|[ShiftDecoder](/aima-csharp/nlp/text/Ciphers.cs)|
+|22.1|871|HITS|[HITS](/aima-csharp/nlp/hits/HITS.cs)|
+|22||Grammar|[Grammar](/aima-csharp/nlp/parsing/Grammar.cs)|
+|23||Probabilistic-Grammar|[ProbGrammar](/aima-csharp/nlp/parsing/Grammar.cs)|
+|22||Chart-Parse|[Chart](/aima-csharp/nlp/parsing/Chart.cs)|
+|23||Parsing-As-Search (A*, beam)|[TextParsing](/aima-csharp/nlp/parsing/TextParsing.cs)|
 |23.5|894|CYK-Parse|[CYK](/aima-csharp/nlp/parsing/CYK.cs)|
 |23.6|895|Sentence-Tree|[Treebank](/aima-csharp/nlp/parsing/Treebank.cs)|
 |25.9|982|Monte-Carlo-Localization|[MonteCarloLocalization](/aima-csharp/robotics/MonteCarloLocalization.cs)|
