@@ -62,8 +62,13 @@ namespace aima.core.logic.fol
 
         public Object visitVariable(Variable var, Object arg)
         {
+            // the variables are collected as a set (insertion ordered), as in
+            // aima-java, so that each one is renamed only once
             List<Variable> variables = (List<Variable>)arg;
-            variables.Add(var);
+            if (!variables.Contains(var))
+            {
+                variables.Add(var);
+            }
             return var;
         }
 
@@ -72,7 +77,13 @@ namespace aima.core.logic.fol
         {
             // Ensure I collect quantified variables too
             List<Variable> variables = (List<Variable>)arg;
-            variables.AddRange(sentence.getVariables());
+            foreach (Variable v in sentence.getVariables())
+            {
+                if (!variables.Contains(v))
+                {
+                    variables.Add(v);
+                }
+            }
 
             sentence.getQuantified().accept(this, arg);
 

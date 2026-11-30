@@ -42,7 +42,7 @@ namespace aima.core.logic.fol
                 }
                 else
                 {
-                    currentPrefixCnt += 1;
+                    currentPrefixCnt = _assignedIndexicals[preferredPrefix] + 1;
                     _assignedIndexicals[preferredPrefix] = currentPrefixCnt;
                 }
 

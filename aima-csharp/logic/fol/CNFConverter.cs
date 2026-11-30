@@ -58,14 +58,14 @@ namespace aima.core.logic.fol
             // variables.
             Sentence saQuantifiers = (Sentence)negationsIn.accept(
                     new StandardizeQuantiferVariables(substVisitor),
-                    new LinkedHashSet<Variable>());
+                    new List<Variable>());
 
             // Remove explicit quantifiers, by skolemizing existentials
             // and dropping universals:
             // E)xistentials Out
             // A)lls Out:
             Sentence andsAndOrs = (Sentence)saQuantifiers.accept(
-                    new RemoveQuantifiers(parser), new LinkedHashSet<Variable>());
+                    new RemoveQuantifiers(parser), new List<Variable>());
 
             // D)istribution
             // V over ^:

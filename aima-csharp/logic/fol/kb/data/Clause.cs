@@ -42,7 +42,8 @@ namespace aima.core.logic.fol.kb.data
 
         public Clause(List<Literal> lits)
         {
-            this.literals.AddRange(lits);
+            // the literals are a set, as in aima-java (LinkedHashSet)
+            addAllLiterals(lits);
             foreach (Literal l in literals)
             {
                 if (l.isPositiveLiteral())
@@ -59,8 +60,8 @@ namespace aima.core.logic.fol.kb.data
 
         public Clause(List<Literal> lits1, List<Literal> lits2)
         {
-            literals.AddRange(lits1);
-            literals.AddRange(lits2);
+            addAllLiterals(lits1);
+            addAllLiterals(lits2);
             foreach (Literal l in literals)
             {
                 if (l.isPositiveLiteral())
@@ -172,7 +173,10 @@ namespace aima.core.logic.fol.kb.data
                     "Clause is immutable, cannot be updated.");
             }
             int origSize = literals.Count;
-            literals.Add(literal);
+            if (!literals.Contains(literal))
+            {
+                literals.Add(literal);
+            }
             if (literals.Count > origSize)
             {
                 if (literal.isPositiveLiteral())
@@ -384,7 +388,7 @@ namespace aima.core.logic.fol.kb.data
                                     _saIndexical);
                             Clause c = new Clause(copyRPosLits, copyRNegLits);
                             c.setProofStep(new ProofStepClauseBinaryResolvent(c,
-                                this, othC, copyRBindings, renameSubstitituon));
+                                pl, nl, this, othC, copyRBindings, renameSubstitituon));
                             if (isImmutable())
                             {
                                 c.setImmutable();
@@ -393,7 +397,10 @@ namespace aima.core.logic.fol.kb.data
                             {
                                 c.setStandardizedApartCheckNotRequired();
                             }
-                            resolvents.Add(c);
+                            if (!resolvents.Contains(c))
+                            {
+                                resolvents.Add(c);
+                            }
                         }
                     }
                 }
@@ -405,8 +412,8 @@ namespace aima.core.logic.fol.kb.data
         {
             if (null == stringRep)
             {
-                List<Literal> sortedLiterals = new List<Literal>(literals);
-                sortedLiterals.Sort(_literalSorter);
+                // a stable sort, as Collections.sort of aima-java
+                List<Literal> sortedLiterals = literals.OrderBy(l => l, _literalSorter).ToList();
 
                 stringRep = "[" + String.Join(", ", sortedLiterals) + "]";
             }
@@ -452,8 +459,8 @@ namespace aima.core.logic.fol.kb.data
 
                 // Sort the literals first based on negation, atomic sentence,
                 // constant, function and variable.
-                List<Literal> sortedLiterals = new List<Literal>(literals);
-                sortedLiterals.Sort(_literalSorter);
+                // a stable sort, as Collections.sort of aima-java
+                List<Literal> sortedLiterals = literals.OrderBy(l => l, _literalSorter).ToList();
 
                 // All variables are considered the same as regards
                 // sorting. Therefore, to determine if two clauses
@@ -539,10 +546,11 @@ namespace aima.core.logic.fol.kb.data
                                 negLits.Add(_substVisitor.subst(substitution, nl));
                             }
                             // Ensure the non trivial factor is standardized apart
-                            _standardizeApart.standardizeApart(posLits, negLits,
-                                _saIndexical);
+                            Dictionary<Variable, Term> renameSubst = _standardizeApart
+                                .standardizeApart(posLits, negLits, _saIndexical);
                             Clause c = new Clause(posLits, negLits);
-                            c.setProofStep(new ProofStepClauseFactor(c, this, null, null, null, null));
+                            c.setProofStep(new ProofStepClauseFactor(c, this, litX, litY,
+                                substitution, renameSubst));
                             if (isImmutable())
                             {
                                 c.setImmutable();
@@ -554,14 +562,14 @@ namespace aima.core.logic.fol.kb.data
                             if (null == parentFactors)
                             {
                                 c.calculateFactors(nonTrivialFactors);
-                                nonTrivialFactors.AddRange(c.getFactors());
+                                addAllClauses(nonTrivialFactors, c.getFactors());
                             }
                             else
                             {
                                 if (!parentFactors.Contains(c))
                                 {
                                     c.calculateFactors(nonTrivialFactors);
-                                    nonTrivialFactors.AddRange(c.getFactors());
+                                    addAllClauses(nonTrivialFactors, c.getFactors());
                                 }
                             }
                         }
@@ -576,7 +584,30 @@ namespace aima.core.logic.fol.kb.data
             // for example of incompleteness when
             // trivial factor not included.
             factors.Add(this);
-            factors.AddRange(nonTrivialFactors);
+            addAllClauses(factors, nonTrivialFactors);
+        }
+
+        private void addAllLiterals(List<Literal> lits)
+        {
+            foreach (Literal l in lits)
+            {
+                if (!literals.Contains(l))
+                {
+                    literals.Add(l);
+                }
+            }
+        }
+
+        // the factors are sets of clauses, as in aima-java (LinkedHashSet)
+        private static void addAllClauses(List<Clause> target, List<Clause> source)
+        {
+            foreach (Clause c in source)
+            {
+                if (!target.Contains(c))
+                {
+                    target.Add(c);
+                }
+            }
         }
 
         private Clause saIfRequired(Clause othClause)
@@ -592,9 +623,9 @@ namespace aima.core.logic.fol.kb.data
                 List<Variable> oVariables = _variableCollector
                     .collectAllVariables(othClause);
 
-                List<Variable> cVariables = new List<Variable>();
-                cVariables.AddRange(mVariables);
-                cVariables.AddRange(oVariables);
+                HashSet<Variable> cVariables = new HashSet<Variable>();
+                cVariables.UnionWith(mVariables);
+                cVariables.UnionWith(oVariables);
 
                 if (cVariables.Count < (mVariables.Count + oVariables.Count))
                 {
@@ -812,7 +843,7 @@ namespace aima.core.logic.fol.kb.data
             }
 
             // Check their symbolic names for order first
-            rVal = o1.getAtomicSentence().getSymbolicName().CompareTo(
+            rVal = String.CompareOrdinal(o1.getAtomicSentence().getSymbolicName(),
                 o2.getAtomicSentence().getSymbolicName());
 
             // If have same symbolic names
@@ -847,11 +878,11 @@ namespace aima.core.logic.fol.kb.data
                     // the same order
                     if (t1 is Constant)
                     {
-                        rVal = t1.getSymbolicName().CompareTo(t2.getSymbolicName());
+                        rVal = String.CompareOrdinal(t1.getSymbolicName(), t2.getSymbolicName());
                     }
                     else if (t1 is Function)
                     {
-                        rVal = t1.getSymbolicName().CompareTo(t2.getSymbolicName());
+                        rVal = String.CompareOrdinal(t1.getSymbolicName(), t2.getSymbolicName());
                         if (0 == rVal)
                         {
                             // Same function names, therefore

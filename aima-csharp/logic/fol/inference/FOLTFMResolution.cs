@@ -4,6 +4,7 @@ using aima.core.logic.fol.inference.trace;
 using aima.core.logic.fol.kb;
 using aima.core.logic.fol.kb.data;
 using aima.core.logic.fol.parsing.ast;
+using aima.core.util;
 
 namespace aima.core.logic.fol.inference
 {
@@ -72,12 +73,13 @@ namespace aima.core.logic.fol.inference
         {
 
             // clauses <- the set of clauses in CNF representation of KB ^ ~alpha
-            List<Clause> clauses = new List<Clause>();
+            // the clauses are sets, as in aima-java (LinkedHashSet)
+            LinkedHashSet<Clause> clauses = new LinkedHashSet<Clause>();
             foreach (Clause c in KB.getAllClauses())
             {
                 Clause c2 = KB.standardizeApart(c);
                 c2.setStandardizedApartCheckNotRequired();
-                clauses.AddRange(c2.getFactors());
+                clauses.UnionWith(c2.getFactors());
             }
             Sentence notAlpha = new NotSentence(alpha);
             // Want to use an answer literal to pull
@@ -96,7 +98,7 @@ namespace aima.core.logic.fol.inference
                     Clause c2 = KB.standardizeApart(c);
                     c2.setProofStep(new ProofStepGoal(c2));
                     c2.setStandardizedApartCheckNotRequired();
-                    clauses.AddRange(c2.getFactors());
+                    clauses.UnionWith(c2.getFactors());
                 }
 
                 answerClause.addLiteral(answerLiteral);
@@ -108,7 +110,7 @@ namespace aima.core.logic.fol.inference
                     Clause c2 = KB.standardizeApart(c);
                     c2.setProofStep(new ProofStepGoal(c2));
                     c2.setStandardizedApartCheckNotRequired();
-                    clauses.AddRange(c2.getFactors());
+                    clauses.UnionWith(c2.getFactors());
                 }
             }
 
@@ -116,8 +118,8 @@ namespace aima.core.logic.fol.inference
                 answerLiteralVariables, answerClause, maxQueryTime);
 
             // new <- {}
-            List<Clause> newClauses = new List<Clause>();
-            List<Clause> toAdd = new List<Clause>();
+            LinkedHashSet<Clause> newClauses = new LinkedHashSet<Clause>();
+            LinkedHashSet<Clause> toAdd = new LinkedHashSet<Clause>();
             // loop do
             int noOfPrevClauses = clauses.Count;
             do
@@ -159,7 +161,7 @@ namespace aima.core.logic.fol.inference
                             // new <- new <UNION> resolvent
                             foreach (Clause rc in resolvents)
                             {
-                                toAdd.AddRange(rc.getFactors());
+                                toAdd.UnionWith(rc.getFactors());
                             }
 
                             if (null != tracer)
@@ -174,7 +176,7 @@ namespace aima.core.logic.fol.inference
                                 break;
                             }
 
-                            newClauses.AddRange(toAdd);
+                            newClauses.UnionWith(toAdd);
                         }
 
                         if (ansHandler.isComplete())
@@ -191,7 +193,7 @@ namespace aima.core.logic.fol.inference
                 noOfPrevClauses = clauses.Count;
 
                 // clauses <- clauses <UNION> new
-                clauses.AddRange(newClauses);
+                clauses.UnionWith(newClauses);
 
                 if (ansHandler.isComplete())
                 {
@@ -236,7 +238,8 @@ namespace aima.core.logic.fol.inference
                 this.answerLiteralVariables = answerLiteralVariables;
                 this.answerClause = answerClause;
                 //
-                this.finishTime = DateTime.UtcNow.Ticks + maxQueryTime;
+                // maxQueryTime is in milliseconds, as in aima-java
+                this.finishTime = DateTime.UtcNow.Ticks + maxQueryTime * TimeSpan.TicksPerMillisecond;
             }
 
             //
@@ -273,7 +276,7 @@ namespace aima.core.logic.fol.inference
                 return complete;
             }
 
-            public void checkForPossibleAnswers(List<Clause> resolvents)
+            public void checkForPossibleAnswers(IEnumerable<Clause> resolvents)
             {
                 // If no bindings being looked for, then
                 // is just a true false query.
@@ -320,7 +323,7 @@ namespace aima.core.logic.fol.inference
                             bool addNewAnswer = true;
                             foreach (Proof p in proofs)
                             {
-                                if (p.getAnswerBindings().Equals(answerBindings))
+                                if (sameBindings(p.getAnswerBindings(), answerBindings))
                                 {
                                     addNewAnswer = false;
                                     break;
@@ -341,6 +344,23 @@ namespace aima.core.logic.fol.inference
                         timedOut = true;
                     }
                 }
+            }
+
+            // the content equality of two maps, as Map.equals of aima-java
+            private static bool sameBindings(Dictionary<Variable, Term> b1, Dictionary<Variable, Term> b2)
+            {
+                if (b1.Count != b2.Count)
+                {
+                    return false;
+                }
+                foreach (KeyValuePair<Variable, Term> binding in b1)
+                {
+                    if (!b2.TryGetValue(binding.Key, out Term t) || !binding.Value.Equals(t))
+                    {
+                        return false;
+                    }
+                }
+                return true;
             }
 
             public override String ToString()

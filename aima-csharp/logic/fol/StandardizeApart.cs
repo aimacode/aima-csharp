@@ -36,6 +36,10 @@ namespace aima.core.logic.fol
 
             foreach (Variable var in toRename)
             {
+                if (renameSubstitution.ContainsKey(var))
+                {
+                    continue;
+                }
                 Variable v = null;
                 do
                 {
@@ -64,6 +68,10 @@ namespace aima.core.logic.fol
 
             foreach (Variable var in toRename)
             {
+                if (renameSubstitution.ContainsKey(var))
+                {
+                    continue;
+                }
                 Variable v = null;
                 do
                 {
@@ -101,6 +109,10 @@ namespace aima.core.logic.fol
 
             foreach (Variable var in toRename)
             {
+                if (renameSubstitution.ContainsKey(var))
+                {
+                    continue;
+                }
                 Variable v = null;
                 do
                 {
@@ -155,6 +167,10 @@ namespace aima.core.logic.fol
 
             foreach (Variable var in toRename)
             {
+                if (renameSubstitution.ContainsKey(var))
+                {
+                    continue;
+                }
                 Variable v = null;
                 do
                 {
