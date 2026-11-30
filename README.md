@@ -38,8 +38,11 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |4|147|Online search problem|[OnlineSearchProblem](/aima-csharp/search/online/OnlineSearchProblem.cs)|
 |4.21|150|Online-DFS-Agent|[OnlineDFSAgent](/aima-csharp/search/online/OnlineDFSAgent.cs)|
 |4.24|152|LRTA\*-Agent|[LRTAStarAgent](/aima-csharp/search/online/LRTAStarAgent.cs)|
-|5.3|166|Minimax-Decision|
-|5.7|170|Alpha-Beta-Search|
+|5|165|Game|[Game](/aima-csharp/search/adversarial/Game.cs)|
+|5.1|164|Tic-Tac-Toe|[TicTacToeGame](/aima-csharp/environment/tictactoe/TicTacToeGame.cs)|
+|5.3|166|Minimax-Decision|[MinimaxSearch](/aima-csharp/search/adversarial/MinimaxSearch.cs)|
+|5.7|170|Alpha-Beta-Search|[AlphaBetaSearch](/aima-csharp/search/adversarial/AlphaBetaSearch.cs)|
+|5|171|Iterative deepening H-Minimax|[IterativeDeepeningMinimaxSearch](/aima-csharp/search/adversarial/IterativeDeepeningMinimaxSearch.cs), [IterativeDeepeningAlphaBetaSearch](/aima-csharp/search/adversarial/IterativeDeepeningAlphaBetaSearch.cs)|
 |6|202|CSP|
 |6.1|204|Map CSP|
 |6.3|209|AC-3|
