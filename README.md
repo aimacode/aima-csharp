@@ -193,6 +193,10 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |20||EM (Mixture of Gaussians)|[GaussianMixtureEM](/aima-csharp/learning/unsupervised/GaussianMixtureEM.cs)|
 |20||EM (Bayes net hidden variable)|[NaiveBayesEM](/aima-csharp/learning/unsupervised/GaussianMixtureEM.cs)|
 |20||Baum-Welch|[BaumWelch](/aima-csharp/probability/hmm/learning/BaumWelch.cs)|
+|21.1 (4e)||Dense-Network (back-propagation)|[DenseNetwork](/aima-csharp/learning/deep/DenseNetwork.cs)|
+|21 (4e)||Stochastic-Gradient-Descent|[StochasticGradientDescent](/aima-csharp/learning/deep/DenseNetwork.cs)|
+|21 (4e)||Adam|[Adam](/aima-csharp/learning/deep/DenseNetwork.cs)|
+|21.3 (4e)||Convolution, Pooling, Batch-Normalization|[ConvLayer1D](/aima-csharp/learning/deep/Layers.cs)|
 |21.2|834|Passive-ADP-Agent|[PassiveADPAgent](/aima-csharp/learning/reinforcement/agent/PassiveADPAgent.cs)|
 |21.4|837|Passive-TD-Agent|[PassiveTDAgent](/aima-csharp/learning/reinforcement/agent/PassiveTDAgent.cs)|
 |21.8|844|Q-Learning-Agent|[QLearningAgent](/aima-csharp/learning/reinforcement/agent/QLearningAgent.cs)|
