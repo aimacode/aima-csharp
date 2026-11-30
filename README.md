@@ -113,10 +113,10 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |16.9|632|Information-Gathering-Agent|---|
 |17|647|Markov-Decision-Process|
 |16.9|632|Information-Gathering-Agent|[InformationGatheringAgent](/aima-csharp/probability/InformationGatheringAgent.cs)|
-|17|647|Markov Decision Process|
-|17.4|653|Value-Iteration|
-|17.7|657|Policy-Iteration|
-|17.9|663|POMDP-Value-Iteration|---|
+|17|647|Markov Decision Process|[MDP](/aima-csharp/probability/mdp/impl/MDP.cs)|
+|17.4|653|Value-Iteration|[ValueIteration](/aima-csharp/probability/mdp/search/ValueIteration.cs)|
+|17.7|657|Policy-Iteration|[PolicyIteration](/aima-csharp/probability/mdp/search/PolicyIteration.cs)|
+|17.9|663|POMDP-Value-Iteration|[POMDPValueIteration](/aima-csharp/probability/mdp/search/POMDPValueIteration.cs)|
 |18.5|702|Decision-Tree-Learning|
 |18.8|710|Cross-Validation-Wrapper|---|
 |18.11|717|Decision-List-Learning|
@@ -145,7 +145,7 @@ Here is a table of the implemented data structures, the figure, name of the impl
 | 6.1    | australia_map            | |
 | 7.13   | wumpus_world_inference   | |
 | 7.16   | horn_clauses_KB          | |
-| 17.1   | sequential_decision_environment | |
+| 17.1   | sequential_decision_environment | [CellWorldFactory](/aima-csharp/environment/cellworld/CellWorldFactory.cs) |
 | 18.2   | waiting_decision_tree    | |
 
 ## Other aimacode projects
