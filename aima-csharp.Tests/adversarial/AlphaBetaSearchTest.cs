@@ -15,7 +15,7 @@ namespace aima.test.adversarial
         [Fact]
         public void ValueMatchesFigure52()
         {
-            Assert.Equal(3.0, figure52.maxValue("A", Figure52Game.MAX, double.NegativeInfinity, double.PositiveInfinity).value);
+            Assert.Equal(3.0, figure52.maxValue("A", Figure52Game.MAX, double.NegativeInfinity, double.PositiveInfinity));
         }
 
         [Fact]
@@ -32,7 +32,7 @@ namespace aima.test.adversarial
         {
             AlphaBetaSearch<TicTacToeState, XYLocation, string> search = new AlphaBetaSearch<TicTacToeState, XYLocation, string>(game);
             Assert.Equal(TicTacToeGame.UTILITY_DRAW,
-                search.maxValue(game.getInitialState(), TicTacToeState.X, double.NegativeInfinity, double.PositiveInfinity).value);
+                search.maxValue(game.getInitialState(), TicTacToeState.X, double.NegativeInfinity, double.PositiveInfinity));
         }
 
         [Fact]
