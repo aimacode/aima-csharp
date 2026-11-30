@@ -61,10 +61,24 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |5.11 (4e)||Monte-Carlo-Tree-Search|[MonteCarloTreeSearch](/aima-csharp/search/adversarial/MonteCarloTreeSearch.cs)|
 |6|202|CSP|[CSP](/aima-csharp/search/csp/CSP.cs)|
 |6.1|204|Map-CSP|[MapCSP](/aima-csharp/search/csp/examples/MapCSP.cs)|
+|6.2||Cryptarithmetic|[NaryCSPExamples](/aima-csharp/search/csp/examples/NaryCSPExamples.cs)|
+|6||Map-Coloring-CSP|[MapColoringCSP](/aima-csharp/search/csp/examples/MapColoringCSP.cs)|
 |6.3|209|AC-3|[AC3Strategy](/aima-csharp/search/csp/solver/inference/AC3Strategy.cs)|
+|6.3||AC-3b|[AC3bStrategy](/aima-csharp/search/csp/solver/inference/AC3bStrategy.cs)|
+|6||AC-4|[AC4Strategy](/aima-csharp/search/csp/solver/inference/AC4Strategy.cs)|
+|6||Arc-Heuristics (dom_j_up)|[ArcHeuristic](/aima-csharp/search/csp/solver/inference/ArcHeuristic.cs)|
 |6.5|215|Backtracking-Search|[AbstractBacktrackingSolver](/aima-csharp/search/csp/solver/AbstractBacktrackingSolver.cs)|
 |6.8|221|Min-Conflicts|[MinConflictsSolver](/aima-csharp/search/csp/solver/MinConflictsSolver.cs)|
 |6.11|224|Tree-CSP-Solver|[TreeCspSolver](/aima-csharp/search/csp/solver/TreeCspSolver.cs)|
+|6||N-ary-CSP|[NaryCSP](/aima-csharp/search/csp/NaryCSP.cs)|
+|6||N-ary-Constraint|[NaryConstraint](/aima-csharp/search/csp/NaryConstraint.cs)|
+|6||AC-Solver (GAC, domain splitting)|[ACSolver](/aima-csharp/search/csp/solver/ACSolver.cs)|
+|6||AC-Search-Solver|[ACSearchSolver](/aima-csharp/search/csp/solver/ACSearchSolver.cs)|
+|6||GAC-Heuristics (sat_up)|[GacHeuristic](/aima-csharp/search/csp/solver/GacHeuristic.cs)|
+|6||Sudoku|[SudokuCSP](/aima-csharp/search/csp/examples/SudokuCSP.cs)|
+|6||Zebra|[ZebraCSP](/aima-csharp/search/csp/examples/ZebraCSP.cs)|
+|6||Crossword|[CrosswordCSP](/aima-csharp/search/csp/examples/CrosswordCSP.cs)|
+|6||Kakuro|[KakuroCSP](/aima-csharp/search/csp/examples/KakuroCSP.cs)|
 |7|235|Knowledge-Base|[KnowledgeBase](/aima-csharp/logic/propositional/kb/KnowledgeBase.cs)|
 |7.1|236|KB-Agent|[KBAgent](/aima-csharp/logic/propositional/agent/KBAgent.cs)|
 |7.7|244|Propositional-Logic-Sentence|[Sentence](/aima-csharp/logic/propositional/parsing/ast/Sentence.cs)|

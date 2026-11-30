@@ -34,11 +34,34 @@ namespace aima.core.search.csp.solver.inference
      * tells whether an inconsistency was found, and allows to restore the
      * domains. This implementation is also used as inference strategy of the
      * backtracking search, maintaining arc consistency after each assignment.
+     * Since the popped variable is the second variable Xj of the revised arcs, an
+     * {@link ArcHeuristic} chooses it among the queued ones (by default in FIFO
+     * order); {@link #getChecks()} counts the consistency checks, as aima-python
+     * does to compare AC-3 with AC-3b and AC-4.
      * 
      * @author Ruediger Lunde
      */
     public class AC3Strategy<VAR, VAL> : InferenceStrategy<VAR, VAL> where VAR : Variable
     {
+        private readonly ArcHeuristic<VAR, VAL> heuristic;
+        private int checks;
+
+        public AC3Strategy() : this(ArcHeuristics.noArcHeuristic<VAR, VAL>())
+        {
+
+        }
+
+        public AC3Strategy(ArcHeuristic<VAR, VAL> heuristic)
+        {
+            this.heuristic = heuristic;
+        }
+
+        /** Returns the number of consistency checks performed since the creation of this strategy. */
+        public int getChecks()
+        {
+            return checks;
+        }
+
         /**
          * Makes a CSP consisting of binary constraints arc-consistent.
          * 
@@ -88,7 +111,7 @@ namespace aima.core.search.csp.solver.inference
             while (!queue.isEmpty())
             {
                 // (Xi, Xj) <- POP(queue), for all the arcs (Xi, Xj) into var
-                VAR var = queue.remove();
+                VAR var = queue.remove(csp, heuristic);
                 foreach (Constraint<VAR, VAL> constraint in csp.getConstraints(var))
                 {
                     VAR neighbor = csp.getNeighbor(var, constraint);
@@ -124,6 +147,7 @@ namespace aima.core.search.csp.solver.inference
                 foreach (VAL vj in csp.getDomain(xj))
                 {
                     assignment.add(xj, vj);
+                    checks++;
                     if (constraint.isSatisfiedWith(assignment))
                     {
                         newValues.Add(vi);
@@ -140,23 +164,25 @@ namespace aima.core.search.csp.solver.inference
             return false;
         }
 
-        // a FIFO queue of variables without duplicates
+        // a queue of variables without duplicates, popped as the heuristic says
         private class VariableQueue
         {
-            private readonly Queue<VAR> queue = new Queue<VAR>();
+            private readonly List<VAR> queue = new List<VAR>();
             private readonly HashSet<VAR> elements = new HashSet<VAR>();
 
             public void add(VAR var)
             {
                 if (elements.Add(var))
                 {
-                    queue.Enqueue(var);
+                    queue.Add(var);
                 }
             }
 
-            public VAR remove()
+            public VAR remove(CSP<VAR, VAL> csp, ArcHeuristic<VAR, VAL> heuristic)
             {
-                VAR result = queue.Dequeue();
+                int index = heuristic.select(csp, queue);
+                VAR result = queue[index];
+                queue.RemoveAt(index);
                 elements.Remove(result);
                 return result;
             }
