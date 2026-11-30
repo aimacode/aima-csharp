@@ -112,6 +112,8 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |15.15 (4e)||Generate-Markov-Letters|[GenerateMarkovLetters](/aima-csharp/probability/programming/GenerateMarkovLetters.cs)|
 |16.9|632|Information-Gathering-Agent|---|
 |17|647|Markov-Decision-Process|
+|16.9|632|Information-Gathering-Agent|[InformationGatheringAgent](/aima-csharp/probability/InformationGatheringAgent.cs)|
+|17|647|Markov Decision Process|
 |17.4|653|Value-Iteration|
 |17.7|657|Policy-Iteration|
 |17.9|663|POMDP-Value-Iteration|---|
