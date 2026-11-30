@@ -35,6 +35,15 @@ namespace aima.core.logic.fol.kb.data
             return new Literal(atom, negativeLiteral);
         }
 
+        /**
+         * @return the literal with the same atomic sentence and the opposite
+         *         sign, i.e. ~P for P and P for ~P.
+         */
+        public Literal getComplementaryLiteral()
+        {
+            return new Literal(atom, !negativeLiteral);
+        }
+
         public bool isPositiveLiteral()
         {
             return !negativeLiteral;
@@ -73,7 +82,7 @@ namespace aima.core.logic.fol.kb.data
             {
                 return true;
             }
-            if (o.GetType() != this.GetType())
+            if (o == null || o.GetType() != this.GetType())
             {
                 // This prevents ReducedLiterals
                 // being treated as equivalent to
@@ -88,7 +97,7 @@ namespace aima.core.logic.fol.kb.data
             return l.isPositiveLiteral() == isPositiveLiteral()
                 && l.getAtomicSentence().getSymbolicName().Equals(
                     atom.getSymbolicName())
-                && l.getAtomicSentence().getArgs().Equals(atom.getArgs());
+                && l.getAtomicSentence().getArgs().SequenceEqual(atom.getArgs());
         }
 
         public override int GetHashCode()

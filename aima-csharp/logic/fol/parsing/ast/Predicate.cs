@@ -91,7 +91,7 @@ namespace aima.core.logic.fol.parsing.ast
             }
             Predicate p = (Predicate)o;
             return p.getPredicateName().Equals(getPredicateName())
-                && p.getTerms().Equals(getTerms());
+                && p.getTerms().SequenceEqual(getTerms());
         }
 
         public override int GetHashCode()
