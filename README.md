@@ -79,7 +79,7 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |11.8|414|Angelic-Search|[AngelicSearchAlgorithm](/aima-csharp/logic/planning/hierarchicalsearch/AngelicSearchAlgorithm.cs)|
 |13.1|484|DT-Agent|[DTAgent](/aima-csharp/agent/DTAgent.cs)|
 |13|484|Probability-Model|
-|13|487|Probability-Distribution|
+|13|487|Probability-Distribution|[ProbabilityTable](/aima-csharp/probability/util/ProbabilityTable.cs)|
 |13|490|Full-Joint-Distribution|
 |14|510|Bayesian-Network|
 |14.9|525|Enumeration-Ask|
@@ -88,6 +88,13 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |14.14|533|Rejection-Sampling|
 |14.15|534|Likelihood-Weighting|
 |14.16|537|Gibbs-Ask|
+|14|510|Bayesian Network|[BayesNet](/aima-csharp/probability/bayes/impl/BayesNet.cs)|
+|14.9|525|Enumeration-Ask|[EnumerationAsk](/aima-csharp/probability/bayes/exact/EnumerationAsk.cs)|
+|14.11|528|Elimination-Ask|[EliminationAsk](/aima-csharp/probability/bayes/exact/EliminationAsk.cs)|
+|14.13|531|Prior-Sample|[PriorSample](/aima-csharp/probability/bayes/approx/PriorSample.cs)|
+|14.14|533|Rejection-Sampling|[RejectionSampling](/aima-csharp/probability/bayes/approx/RejectionSampling.cs)|
+|14.15|534|Likelihood-Weighting|[LikelihoodWeighting](/aima-csharp/probability/bayes/approx/LikelihoodWeighting.cs)|
+|14.16|537|GIBBS-Ask|[GibbsAsk](/aima-csharp/probability/bayes/approx/GibbsAsk.cs)|
 |15.4|576|Forward-Backward|
 |15|578|Hidden-Markov-Model|
 |15.6|580|Fixed-Lag-Smoothing|

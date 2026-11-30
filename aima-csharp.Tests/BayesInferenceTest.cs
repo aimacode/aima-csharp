@@ -1,0 +1,321 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using aima.core.probability;
+using aima.core.probability.bayes;
+using aima.core.probability.bayes.approx;
+using aima.core.probability.bayes.exact;
+using aima.core.probability.bayes.impl;
+using aima.core.probability.domain;
+using aima.core.probability.example;
+using aima.core.probability.proposition;
+using aima.core.probability.util;
+using aima.core.util;
+using Xunit;
+
+namespace aima.test
+{
+    public class BayesInferenceTest
+    {
+        private const double EXACT = ProbUtil.DEFAULT_ROUNDING_THRESHOLD;
+
+        private static void AssertClose(double expected, double actual, double delta)
+        {
+            Assert.InRange(actual, expected - delta, expected + delta);
+        }
+
+        private static void AssertClose(double[] expected, double[] actual, double delta)
+        {
+            Assert.Equal(expected.Length, actual.Length);
+            for (int i = 0; i < expected.Length; i++)
+            {
+                AssertClose(expected[i], actual[i], delta);
+            }
+        }
+
+        private static AssignmentProposition[] Evidence(params object[] varsAndValues)
+        {
+            AssignmentProposition[] e = new AssignmentProposition[varsAndValues.Length / 2];
+            for (int i = 0; i < e.Length; i++)
+            {
+                e[i] = new AssignmentProposition((RandomVariable)varsAndValues[2 * i], varsAndValues[2 * i + 1]);
+            }
+            return e;
+        }
+
+        private static void InferenceOnToothacheCavityCatchNetwork(BayesInference bayesInference)
+        {
+            BayesianNetwork bn = BayesNetExampleFactory.constructToothacheCavityCatchNetwork();
+            RandomVariable[] cavity = new RandomVariable[] { ExampleRV.CAVITY_RV };
+
+            CategoricalDistribution d = bayesInference.ask(cavity, Evidence(), bn);
+            AssertClose(new double[] { 0.2, 0.8 }, d.getValues(), EXACT);
+
+            // P(Cavity | toothache) = <0.6, 0.4>
+            d = bayesInference.ask(cavity, Evidence(ExampleRV.TOOTHACHE_RV, true), bn);
+            AssertClose(new double[] { 0.6, 0.4 }, d.getValues(), EXACT);
+
+            // P(Cavity | toothache, catch) = <0.871, 0.129>
+            d = bayesInference.ask(cavity, Evidence(ExampleRV.TOOTHACHE_RV, true, ExampleRV.CATCH_RV, true), bn);
+            AssertClose(new double[] { 0.8709677419354839, 0.12903225806451615 }, d.getValues(), EXACT);
+        }
+
+        private static void InferenceOnBurglaryAlarmNetwork(BayesInference bayesInference)
+        {
+            BayesianNetwork bn = BayesNetExampleFactory.constructBurglaryAlarmNetwork();
+
+            // P(Alarm | ~b, ~e, j, m)
+            CategoricalDistribution d = bayesInference.ask(new RandomVariable[] { ExampleRV.ALARM_RV },
+                Evidence(ExampleRV.BURGLARY_RV, false, ExampleRV.EARTHQUAKE_RV, false,
+                    ExampleRV.JOHN_CALLS_RV, true, ExampleRV.MARY_CALLS_RV, true), bn);
+            AssertClose(new double[] { 0.5577689243027888, 0.44223107569721115 }, d.getValues(), EXACT);
+
+            // P(Burglary | JohnCalls = true, MaryCalls = true) = <0.284, 0.716>
+            d = bayesInference.ask(new RandomVariable[] { ExampleRV.BURGLARY_RV },
+                Evidence(ExampleRV.JOHN_CALLS_RV, true, ExampleRV.MARY_CALLS_RV, true), bn);
+            AssertClose(new double[] { 0.2841718353643929, 0.7158281646356071 }, d.getValues(), EXACT);
+
+            // P(JohnCalls | Burglary = true)
+            d = bayesInference.ask(new RandomVariable[] { ExampleRV.JOHN_CALLS_RV },
+                Evidence(ExampleRV.BURGLARY_RV, true), bn);
+            AssertClose(new double[] { 0.8490169999999999, 0.15098299999999998 }, d.getValues(), EXACT);
+        }
+
+        [Fact]
+        public void EnumerationAskOnToothacheCavityCatchNetwork()
+        {
+            InferenceOnToothacheCavityCatchNetwork(new EnumerationAsk());
+        }
+
+        [Fact]
+        public void EnumerationAskOnBurglaryAlarmNetwork()
+        {
+            InferenceOnBurglaryAlarmNetwork(new EnumerationAsk());
+        }
+
+        [Fact]
+        public void EliminationAskOnToothacheCavityCatchNetwork()
+        {
+            InferenceOnToothacheCavityCatchNetwork(new EliminationAsk());
+        }
+
+        [Fact]
+        public void EliminationAskOnBurglaryAlarmNetwork()
+        {
+            InferenceOnBurglaryAlarmNetwork(new EliminationAsk());
+        }
+
+        [Fact]
+        public void EnumerationAndEliminationAgreeOnAJointQuery()
+        {
+            // P(JohnCalls, MaryCalls | burglary), with the variables in the
+            // order of the query
+            BayesianNetwork bn = BayesNetExampleFactory.constructBurglaryAlarmNetwork();
+            RandomVariable[] X = new RandomVariable[] { ExampleRV.MARY_CALLS_RV, ExampleRV.JOHN_CALLS_RV };
+            AssignmentProposition[] e = Evidence(ExampleRV.BURGLARY_RV, true);
+            CategoricalDistribution enumeration = new EnumerationAsk().ask(X, e, bn);
+            CategoricalDistribution elimination = new EliminationAsk().ask(X, e, bn);
+            Assert.True(enumeration.getFor().SequenceEqual(X));
+            Assert.True(elimination.getFor().SequenceEqual(X));
+            AssertClose(enumeration.getValues(), elimination.getValues(), EXACT);
+            AssertClose(1.0, elimination.getSum(), EXACT);
+            // P(m, j | b) = sum_a P(a | b) P(j | a) P(m | a), with
+            // P(a | b) = 0.002 * 0.95 + 0.998 * 0.94
+            double pa = 0.002 * 0.95 + 0.998 * 0.94;
+            AssertClose(pa * 0.9 * 0.7 + (1 - pa) * 0.05 * 0.01,
+                elimination.getValue(new AssignmentProposition(ExampleRV.JOHN_CALLS_RV, true),
+                    new AssignmentProposition(ExampleRV.MARY_CALLS_RV, true)), EXACT);
+        }
+
+        [Fact]
+        public void EliminationAskWithANonBooleanVariable()
+        {
+            RandVar weather = new RandVar("Weather", new ArbitraryTokenDomain("sunny", "rain", "cloudy", "snow"));
+            RandVar umbrella = new RandVar("Umbrella", new BooleanDomain());
+            FullCPTNode weatherNode = new FullCPTNode(weather, new double[] { 0.6, 0.1, 0.29, 0.01 });
+            new FullCPTNode(umbrella, new double[] { 0.1, 0.9, 0.8, 0.2, 0.3, 0.7, 0.5, 0.5 }, weatherNode);
+            BayesianNetwork bn = new BayesNet(weatherNode);
+            AssignmentProposition[] e = Evidence(umbrella, true);
+            CategoricalDistribution d = new EliminationAsk().ask(new RandomVariable[] { weather }, e, bn);
+            double[] unnormalized = { 0.6 * 0.1, 0.1 * 0.8, 0.29 * 0.3, 0.01 * 0.5 };
+            AssertClose(Util.normalize(unnormalized), d.getValues(), EXACT);
+            AssertClose(d.getValues(), new EnumerationAsk().ask(new RandomVariable[] { weather }, e, bn).getValues(), EXACT);
+            AssertClose(d.getValues()[2], d.getValue("cloudy"), EXACT);
+        }
+
+        [Fact]
+        public void PriorSampleWithAMockRandomizer()
+        {
+            BayesianNetwork bn = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
+            PriorSample ps = new PriorSample(new MockRandomizer(new double[] { 0.5, 0.5, 0.5, 0.5 }));
+            Dictionary<RandomVariable, object> evnt = ps.priorSample(bn);
+            Assert.Equal(4, evnt.Count);
+            Assert.Equal(true, evnt.GetValueOrDefault(ExampleRV.CLOUDY_RV));
+            Assert.Equal(false, evnt.GetValueOrDefault(ExampleRV.SPRINKLER_RV));
+            Assert.Equal(true, evnt.GetValueOrDefault(ExampleRV.RAIN_RV));
+            Assert.Equal(true, evnt.GetValueOrDefault(ExampleRV.WET_GRASS_RV));
+        }
+
+        [Fact]
+        public void PriorSampleFrequenciesMatchTheJointDistribution()
+        {
+            // P(c, ~s, r, w) = 0.5 * 0.9 * 0.8 * 0.9 = 0.324
+            BayesianNetwork bn = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
+            PriorSample ps = new PriorSample(new CSharpRandomizer(new Random(13)));
+            int n = 20000, hits = 0;
+            for (int i = 0; i < n; i++)
+            {
+                Dictionary<RandomVariable, object> x = ps.priorSample(bn);
+                if ((bool)x.GetValueOrDefault(ExampleRV.CLOUDY_RV) && !(bool)x.GetValueOrDefault(ExampleRV.SPRINKLER_RV) && (bool)x.GetValueOrDefault(ExampleRV.RAIN_RV) && (bool)x.GetValueOrDefault(ExampleRV.WET_GRASS_RV))
+                {
+                    hits++;
+                }
+            }
+            AssertClose(0.324, (double)hits / n, 0.015);
+        }
+
+        [Fact]
+        public void RejectionSamplingWithAMockRandomizer()
+        {
+            BayesianNetwork bn = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
+            RejectionSampling rs = new RejectionSampling(new PriorSample(new MockRandomizer(new double[] { 0.1 })));
+            double[] estimate = rs.rejectionSampling(new RandomVariable[] { ExampleRV.RAIN_RV },
+                Evidence(ExampleRV.SPRINKLER_RV, true), bn, 100).getValues();
+            AssertClose(new double[] { 1.0, 0.0 }, estimate, EXACT);
+        }
+
+        [Fact]
+        public void RejectionSamplingAsInTheBook()
+        {
+            // 4 variables and 100 samples: of the 100, 73 have Sprinkler =
+            // false and are rejected, while 27 have Sprinkler = true; of the
+            // 27, 8 have Rain = true and 19 have Rain = false.
+            BayesianNetwork bn = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
+            double[] ma = new double[400];
+            for (int i = 0; i < ma.Length; i += 4)
+            {
+                ma[i] = 0.5; // Cloudy=true
+                if (i < 73 * 4)
+                {
+                    ma[i + 1] = 0.2; // Sprinkler=false
+                    ma[i + 2] = 0.5; // Rain=true
+                }
+                else
+                {
+                    ma[i + 1] = 0.09; // Sprinkler=true
+                    ma[i + 2] = i < (73 + 8) * 4 ? 0.5 : 0.9; // Rain=true or false
+                }
+                ma[i + 3] = 0.1; // WetGrass=true
+            }
+            RejectionSampling rs = new RejectionSampling(new PriorSample(new MockRandomizer(ma)));
+            double[] estimate = rs.rejectionSampling(new RandomVariable[] { ExampleRV.RAIN_RV },
+                Evidence(ExampleRV.SPRINKLER_RV, true), bn, 100).getValues();
+            AssertClose(new double[] { 8.0 / 27.0, 19.0 / 27.0 }, estimate, EXACT);
+        }
+
+        [Fact]
+        public void RejectionSamplingConvergesToTheExactPosterior()
+        {
+            BayesianNetwork bn = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
+            RandomVariable[] X = new RandomVariable[] { ExampleRV.RAIN_RV };
+            AssignmentProposition[] e = Evidence(ExampleRV.SPRINKLER_RV, true);
+            double[] exact = new EnumerationAsk().ask(X, e, bn).getValues();
+            AssertClose(new double[] { 0.3, 0.7 }, exact, EXACT);
+            RejectionSampling rs = new RejectionSampling(new PriorSample(new CSharpRandomizer(new Random(1))));
+            AssertClose(exact, rs.ask(X, e, bn, 20000).getValues(), 0.03);
+        }
+
+        [Fact]
+        public void LikelihoodWeightingWithAMockRandomizer()
+        {
+            BayesianNetwork bn = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
+            LikelihoodWeighting lw = new LikelihoodWeighting(new MockRandomizer(new double[] { 0.5, 0.5, 0.5, 0.5 }));
+            double[] estimate = lw.likelihoodWeighting(new RandomVariable[] { ExampleRV.RAIN_RV },
+                Evidence(ExampleRV.SPRINKLER_RV, true), bn, 1000).getValues();
+            AssertClose(new double[] { 1.0, 0.0 }, estimate, EXACT);
+        }
+
+        [Fact]
+        public void WeightedSampleAsInTheBook()
+        {
+            // P(Rain | Cloudy = true, WetGrass = true): Sprinkler = false is
+            // sampled from <0.1, 0.9> and Rain = true from <0.8, 0.2>, so the
+            // event [true, false, true, true] has weight 0.5 * 0.9 = 0.45
+            BayesianNetwork bn = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
+            AssignmentProposition[] e = Evidence(ExampleRV.CLOUDY_RV, true, ExampleRV.WET_GRASS_RV, true);
+            LikelihoodWeighting lw = new LikelihoodWeighting(new MockRandomizer(new double[] { 0.5, 0.5 }));
+            Pair<Dictionary<RandomVariable, object>, double> x_w = lw.weightedSample(bn, e);
+            Assert.Equal(false, x_w.getFirst().GetValueOrDefault(ExampleRV.SPRINKLER_RV));
+            Assert.Equal(true, x_w.getFirst().GetValueOrDefault(ExampleRV.RAIN_RV));
+            AssertClose(0.45, x_w.getSecond(), EXACT);
+
+            lw = new LikelihoodWeighting(new MockRandomizer(new double[] { 0.5, 0.5 }));
+            double[] estimate = lw.likelihoodWeighting(new RandomVariable[] { ExampleRV.RAIN_RV }, e, bn, 1).getValues();
+            AssertClose(new double[] { 1.0, 0.0 }, estimate, EXACT);
+        }
+
+        [Fact]
+        public void LikelihoodWeightingConvergesToTheExactPosterior()
+        {
+            BayesianNetwork bn = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
+            RandomVariable[] X = new RandomVariable[] { ExampleRV.RAIN_RV };
+            AssignmentProposition[] e = Evidence(ExampleRV.CLOUDY_RV, true, ExampleRV.WET_GRASS_RV, true);
+            double[] exact = new EliminationAsk().ask(X, e, bn).getValues();
+            LikelihoodWeighting lw = new LikelihoodWeighting(new CSharpRandomizer(new Random(2)));
+            AssertClose(exact, lw.ask(X, e, bn, 20000).getValues(), 0.03);
+        }
+
+        [Fact]
+        public void GibbsAskWithAMockRandomizer()
+        {
+            // the mock randomizer always favours one kind of sample
+            BayesianNetwork bn = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
+            MockRandomizer r = new MockRandomizer(new double[] { 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6, 0.5, 0.5, 0.6, 0.5, 0.5 });
+            double[] estimate = new GibbsAsk(r).gibbsAsk(new RandomVariable[] { ExampleRV.RAIN_RV },
+                Evidence(ExampleRV.SPRINKLER_RV, true), bn, 1000).getValues();
+            AssertClose(new double[] { 0, 1 }, estimate, 0.1);
+        }
+
+        [Fact]
+        public void GibbsAskConvergesToTheExactPosterior()
+        {
+            BayesianNetwork bn = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
+            RandomVariable[] X = new RandomVariable[] { ExampleRV.RAIN_RV };
+            AssignmentProposition[] e = Evidence(ExampleRV.SPRINKLER_RV, true);
+            double[] estimate = new GibbsAsk(new CSharpRandomizer(new Random(3))).ask(X, e, bn, 10000).getValues();
+            AssertClose(new double[] { 0.3, 0.7 }, estimate, 0.05);
+
+            bn = BayesNetExampleFactory.constructBurglaryAlarmNetwork();
+            X = new RandomVariable[] { ExampleRV.ALARM_RV };
+            e = Evidence(ExampleRV.JOHN_CALLS_RV, true, ExampleRV.MARY_CALLS_RV, true);
+            double[] exact = new EnumerationAsk().ask(X, e, bn).getValues();
+            estimate = new GibbsAsk(new CSharpRandomizer(new Random(4))).ask(X, e, bn, 20000).getValues();
+            AssertClose(exact, estimate, 0.05);
+        }
+
+        [Fact]
+        public void SamplingAlgorithmsAgreeOnAParentChildNetwork()
+        {
+            // P(Parent = true | Child = true) = 0.7 * 0.8 / (0.7 * 0.8 + 0.3 * 0.2) = 0.903
+            RandomVariable rvParent = new RandVar("Parent", new BooleanDomain());
+            RandomVariable rvChild = new RandVar("Child", new BooleanDomain());
+            FullCPTNode nodeParent = new FullCPTNode(rvParent, new double[] { 0.7, 0.3 });
+            new FullCPTNode(rvChild, new double[] { 0.8, 0.2, 0.2, 0.8 }, nodeParent);
+            BayesNet net = new BayesNet(nodeParent);
+            RandomVariable[] rvX = new RandomVariable[] { rvParent };
+            AssignmentProposition[] propE = Evidence(rvChild, true);
+            double exact = 0.7 * 0.8 / (0.7 * 0.8 + 0.3 * 0.2);
+
+            BayesSampleInference[] samplers =
+            {
+                new LikelihoodWeighting(new CSharpRandomizer(new Random(5))),
+                new RejectionSampling(new PriorSample(new CSharpRandomizer(new Random(6)))),
+                new GibbsAsk(new CSharpRandomizer(new Random(7)))
+            };
+            foreach (BayesSampleInference sampler in samplers)
+            {
+                AssertClose(exact, sampler.ask(rvX, propE, net, 5000).getValue(true), 0.03);
+            }
+        }
+    }
+}
