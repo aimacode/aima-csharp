@@ -292,5 +292,41 @@ namespace aima.test
             AssertClose(0.5, POMDPValueIteration<string, string>.utility(U, new double[] { 1, 0, 0 }), 0.01);
             Assert.Equal(231, POMDPValueIteration<string, string>.beliefGrid(3, 20).Count);
         }
+
+        // An MDP built from its functions: from A, Go reaches the terminal state
+        // B (reward 1) with probability 0.9 and stays in A otherwise, Stay stays
+
+        [Fact]
+        public void MDPOfTwoStates()
+        {
+            var states = new HashSet<String> { "A", "B" };
+            var mdp = new MDP<String, String>(states, "A",
+                s => s == "A" ? new HashSet<String> { "Go", "Stay" } : new HashSet<String>(),
+                (sDelta, s, a) =>
+                {
+                    if (s != "A")
+                    {
+                        return 0.0;
+                    }
+                    if (a == "Go")
+                    {
+                        return sDelta == "B" ? 0.9 : 0.1;
+                    }
+                    return sDelta == "A" ? 1.0 : 0.0;
+                },
+                s => s == "B" ? 1.0 : 0.0);
+            Assert.Same(states, mdp.states());
+            Assert.Equal("A", mdp.getInitialState());
+            Assert.Equal(new HashSet<String> { "Go", "Stay" }, mdp.actions("A"));
+            Assert.Empty(mdp.actions("B"));
+            Assert.Equal(0.9, mdp.transitionProbability("B", "A", "Go"), 9);
+            Assert.Equal(0.1, mdp.transitionProbability("A", "A", "Go"), 9);
+            Assert.Equal(0.0, mdp.transitionProbability("B", "A", "Stay"), 9);
+            Assert.Equal(1.0, mdp.reward("B"), 9);
+            // U(B) = 1 and U(A) = 0.9 (0.9 U(B) + 0.1 U(A)), so U(A) = 0.81 / 0.91
+            Dictionary<String, double> U = new ValueIteration<String, String>(0.9).valueIteration(mdp, 1e-6);
+            AssertClose(1.0, U["B"], 1e-4);
+            AssertClose(0.81 / 0.91, U["A"], 1e-4);
+        }
     }
 }

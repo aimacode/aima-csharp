@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using aima.core.probability;
+using aima.core.probability.bayes;
 using aima.core.probability.bayes.approx;
+using aima.core.probability.bayes.impl;
 using aima.core.probability.example;
 using aima.core.probability.hmm.exact;
+using aima.core.probability.hmm.impl;
 using aima.core.probability.proposition;
 using aima.core.probability.util;
 using aima.core.util;
@@ -213,6 +216,63 @@ namespace aima.test
                 }
                 Assert.InRange((double)rain / N, f.getValues()[0] - 0.03, f.getValues()[0] + 0.03);
             }
+        }
+
+        // The hidden Markov model of the umbrella world (section 14.3)
+
+        [Fact]
+        public void HMMOfTheUmbrellaWorld()
+        {
+            HMM umbrella = (HMM)HMMExampleFactory.getUmbrellaWorldModel();
+            Assert.Same(ExampleRV.RAIN_t_RV, umbrella.getStateVariable());
+            Matrix T = umbrella.getTransitionModel();
+            Assert.Equal(0.7, T.get(0, 0), 9);
+            Assert.Equal(0.3, T.get(0, 1), 9);
+            Assert.Equal(new[] { 0.5, 0.5 }, umbrella.getPrior().getRowPackedCopy());
+            // the diagonal sensor matrix O_t of the umbrella appearing
+            Matrix O = umbrella.getEvidence(Umbrella(true));
+            Assert.Equal(new[] { 0.9, 0.0, 0.0, 0.2 }, O.getRowPackedCopy());
+            Assert.Equal(new[] { 0.1, 0.0, 0.0, 0.8 }, umbrella.getEvidence(Umbrella(false)).getRowPackedCopy());
+            // the forward message of day 1 in matrix form, f = alpha O T^T f_0
+            Matrix f1 = umbrella.normalize(O.times(T.transpose()).times(umbrella.getPrior()));
+            AssertClose(new double[] { 0.818, 0.182 }, f1.getRowPackedCopy(), DELTA_THRESHOLD);
+            AssertClose(new double[] { 0.818, 0.182 }, umbrella.convert(f1).getValues(), DELTA_THRESHOLD);
+            Assert.Equal(new[] { 1.0, 1.0 }, umbrella.createUnitMessage().getRowPackedCopy());
+            // the matrices must fit the state variable
+            Assert.Throws<ArgumentException>(() => new HMM(ExampleRV.RAIN_t_RV,
+                new Matrix(new[] { new[] { 1.0 } }), umbrella.getSensorModel(), umbrella.getPrior()));
+            Assert.Throws<ArgumentException>(() => umbrella.getEvidence(new List<AssignmentProposition>()));
+        }
+
+        // The dynamic Bayesian network of the umbrella world (section 14.5)
+
+        [Fact]
+        public void DynamicBayesNetOfTheUmbrellaWorld()
+        {
+            DynamicBayesNet dbn = (DynamicBayesNet)DynamicBayesNetExampleFactory.getUmbrellaWorldNetwork();
+            Assert.Equal(new List<RandomVariable> { ExampleRV.RAIN_tm1_RV }, dbn.getX_0());
+            Assert.Equal(new List<RandomVariable> { ExampleRV.RAIN_t_RV }, dbn.getX_1());
+            Assert.Equal(new List<RandomVariable> { ExampleRV.UMBRELLA_t_RV }, dbn.getE_1());
+            Assert.Same(ExampleRV.RAIN_t_RV, dbn.getX_0_to_X_1()[ExampleRV.RAIN_tm1_RV]);
+            Assert.Same(ExampleRV.RAIN_tm1_RV, dbn.getX_1_to_X_0()[ExampleRV.RAIN_t_RV]);
+            Assert.Equal(new List<RandomVariable> { ExampleRV.RAIN_t_RV }, dbn.getX_1_VariablesInTopologicalOrder());
+            Assert.Equal(new List<RandomVariable> { ExampleRV.RAIN_tm1_RV, ExampleRV.RAIN_t_RV, ExampleRV.UMBRELLA_t_RV },
+                dbn.getVariablesInTopologicalOrder());
+            Assert.Equal(new List<RandomVariable> { ExampleRV.RAIN_tm1_RV },
+                dbn.getPriorNetwork().getVariablesInTopologicalOrder());
+            // the transition model P(R_t | R_t-1) and the sensor model P(U_t | R_t)
+            Assert.Equal(0.7, dbn.getNode(ExampleRV.RAIN_t_RV).getCPD().getValue(true, true), 9);
+            Assert.Equal(0.3, dbn.getNode(ExampleRV.RAIN_t_RV).getCPD().getValue(false, true), 9);
+            Assert.Equal(0.2, dbn.getNode(ExampleRV.UMBRELLA_t_RV).getCPD().getValue(false, true), 9);
+
+            // the nodes must be those of X_0, X_1 and E_1
+            FiniteNode rain_tm1 = new FullCPTNode(ExampleRV.RAIN_tm1_RV, new double[] { 0.5, 0.5 });
+            FiniteNode rain_t = new FullCPTNode(ExampleRV.RAIN_t_RV, new double[] { 0.7, 0.3, 0.3, 0.7 }, rain_tm1);
+            new FullCPTNode(ExampleRV.UMBRELLA_t_RV, new double[] { 0.9, 0.1, 0.2, 0.8 }, rain_t);
+            var X_0_to_X_1 = new Dictionary<RandomVariable, RandomVariable> { [ExampleRV.RAIN_tm1_RV] = ExampleRV.RAIN_t_RV };
+            Assert.Throws<ArgumentException>(() => new DynamicBayesNet(
+                new BayesNet(new FullCPTNode(ExampleRV.RAIN_tm1_RV, new double[] { 0.5, 0.5 })),
+                X_0_to_X_1, new List<RandomVariable>(), rain_tm1));
         }
     }
 }
