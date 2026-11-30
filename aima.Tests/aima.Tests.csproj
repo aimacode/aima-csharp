@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>aima.Tests</AssemblyName>
+    <RootNamespace>aima.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
@@ -12,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\aima-csharp\aima-csharp.csproj" />
+    <ProjectReference Include="..\aima\aima.csproj" />
   </ItemGroup>
 
 </Project>

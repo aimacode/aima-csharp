@@ -1,4 +1,4 @@
-name: test
+name: tests
 
 on:
   push:
@@ -6,11 +6,11 @@ on:
   pull_request:
 
 jobs:
-  build:
+  tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
-      - run: dotnet test aima-csharp.Tests/aima-csharp.Tests.csproj
+      - run: dotnet test aima.Tests/aima.Tests.csproj
