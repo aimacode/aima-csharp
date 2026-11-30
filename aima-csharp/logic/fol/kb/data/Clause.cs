@@ -408,7 +408,7 @@ namespace aima.core.logic.fol.kb.data
                 List<Literal> sortedLiterals = new List<Literal>(literals);
                 sortedLiterals.Sort(_literalSorter);
 
-                stringRep = sortedLiterals.ToString();
+                stringRep = "[" + String.Join(", ", sortedLiterals) + "]";
             }
             return stringRep;
         }
@@ -1014,7 +1014,6 @@ namespace aima.core.logic.fol.kb.data
                 noVarPositions = noVarPositions / 10;
                 maxWidth++;
             }
-            String format = "%0" + maxWidth + "d";
 
             // Sort the individual position lists
             // And then add their string representations
@@ -1027,7 +1026,7 @@ namespace aima.core.logic.fol.kb.data
                 StringBuilder sb = new StringBuilder();
                 foreach (int pos in positions)
                 {
-                    sb.Append(String.Format(format, pos));
+                    sb.Append(pos.ToString().PadLeft(maxWidth, '0'));
                 }
                 varOffsets.Add(sb.ToString());
             }

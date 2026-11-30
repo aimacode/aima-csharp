@@ -53,6 +53,26 @@ namespace aima.core.logic.propositional.inference
      */
     public class DPLL : SatisfiabilityChecker, EntailmentChecker, SATSolver
     {
+        // The rule choosing the symbol P to branch on and the value tried first.
+        protected readonly BranchingHeuristic branchingHeuristic;
+
+        /** DPLL as in the book: it branches on the first symbol, tried true. */
+        public DPLL() : this(BranchingHeuristics.NO_BRANCHING)
+        {
+
+        }
+
+        /**
+         * DPLL branching with the given heuristic (see
+         * {@link BranchingHeuristics}), which picks the symbol P and the value
+         * tried first among the unassigned symbols, given the clauses whose
+         * value is still unknown.
+         */
+        public DPLL(BranchingHeuristic branchingHeuristic)
+        {
+            this.branchingHeuristic = branchingHeuristic;
+        }
+
         /**
          * DPLL-SATISFIABLE?(s)<br>
          * Checks the satisfiability of a sentence in propositional logic.
@@ -164,15 +184,28 @@ namespace aima.core.logic.propositional.inference
             }
 
             // P <- FIRST(symbols); rest <- REST(symbols)
-            PropositionSymbol p = Util.first(symbols);
-            List<PropositionSymbol> rest = Util.rest(symbols);
+            // (here P, and the value tried first, come from the branching
+            // heuristic, whose default is FIRST and true)
+            pAndValue = branch(symbols, clauses, model);
+            PropositionSymbol p = pAndValue.getFirst();
+            bool value = pAndValue.getSecond();
+            List<PropositionSymbol> rest = minus(symbols, p);
             // return DPLL(clauses, rest, model U {P = true}) or
             // ...... DPLL(clauses, rest, model U {P = false})
-            return dpll(clauses, rest, model.union(p, true))
-                    || dpll(clauses, rest, model.union(p, false));
+            return dpll(clauses, rest, model.union(p, value))
+                    || dpll(clauses, rest, model.union(p, !value));
         }
 
         // PROTECTED
+
+        // The symbol to branch on, and the value to try first, chosen by the
+        // branching heuristic among the clauses whose value is still unknown.
+        protected Pair<PropositionSymbol, bool> branch(List<PropositionSymbol> symbols,
+                IReadOnlySet<Clause> clauses, Model model)
+        {
+            List<Clause> unknownClauses = clauses.Where(c => model.determineValue(c) == null).ToList();
+            return branchingHeuristic.choose(symbols, unknownClauses);
+        }
 
         // The model under which the last successful call of dpll found every
         // clause true (used by solve).

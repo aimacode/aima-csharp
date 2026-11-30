@@ -35,6 +35,27 @@ namespace aima.core.logic.fol.inference
 
         }
 
+        /**
+         * Demodulation as demodulate of aima-python: rewrites the clause with
+         * the unit equality until no subterm is an instance of its left side
+         * (apply rewrites one subterm only). As in aima-python there is no
+         * guard against an equation that rewrites forever.
+         *
+         * @return the rewritten clause, or the clause itself if no subterm
+         *         matches.
+         */
+        public Clause demodulate(TermEquality assertion, Clause clExpression)
+        {
+            Clause current = clExpression;
+            Clause next = apply(assertion, current);
+            while (next != null)
+            {
+                current = next;
+                next = apply(assertion, current);
+            }
+            return current;
+        }
+
         public Clause apply(TermEquality assertion, Clause clExpression)
         {
             Clause altClExpression = null;

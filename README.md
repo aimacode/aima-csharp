@@ -56,17 +56,23 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |7.12|255|PL-Resolution|[PLResolution](/aima-csharp/logic/propositional/inference/PLResolution.cs)|
 |7.15|258|PL-FC-Entails?|[PLFCEntails](/aima-csharp/logic/propositional/inference/PLFCEntails.cs)|
 |7.17|261|DPLL-Satisfiable?|[DPLL](/aima-csharp/logic/propositional/inference/DPLL.cs)|
+|7.17|261|DPLL branching heuristics (MOMS, MOMSF, POSIT, ZM, DLIS, DLCS, JW, JW2)|[BranchingHeuristics](/aima-csharp/logic/propositional/inference/BranchingHeuristic.cs)|
+|7|263|CDCL|[CDCL](/aima-csharp/logic/propositional/inference/CDCL.cs)|
+|7|263|Two-Watched-Literals|[TwoWLClauseDatabase](/aima-csharp/logic/propositional/inference/TwoWLClauseDatabase.cs)|
+|7|263|Restart strategies (Luby, Glucose)|[RestartStrategies](/aima-csharp/logic/propositional/inference/RestartStrategy.cs)|
 |7.18|263|WalkSAT|[WalkSAT](/aima-csharp/logic/propositional/inference/WalkSAT.cs)|
+|7|264|Map-Coloring-SAT|[MapColoringSAT](/aima-csharp/logic/propositional/inference/MapColoringSAT.cs)|
 |7.20|270|Hybrid-Wumpus-Agent|[HybridWumpusAgent](/aima-csharp/environment/wumpusworld/HybridWumpusAgent.cs)|
 |7.22|272|SATPlan|[SATPlan](/aima-csharp/logic/propositional/inference/SATPlan.cs)|
 |9|323|Subst|
 |9.1|328|Unify|[Unifier](/aima-csharp/logic/fol/Unifier.cs)|
+|9.1|328|Unify (Martelli-Montanari)|[MartelliMontanariUnifier](/aima-csharp/logic/fol/MartelliMontanariUnifier.cs)|
 |9.3|332|FOL-FC-Ask|[FOLFCAsk](/aima-csharp/logic/fol/inference/FOLFCAsk.cs)|
 |9.3|332|FOL-BC-Ask|[FOLBCAsk](/aima-csharp/logic/fol/inference/FOLBCAsk.cs)|
 |9.8|341|Append|[Append](/aima-csharp/logic/fol/inference/compiled/Append.cs)|
 |9|345|CNF|[CNFConverter](/aima-csharp/logic/fol/CNFConverter.cs)|
 |9|347|Resolution|[FOLTFMResolution](/aima-csharp/logic/fol/inference/FOLTFMResolution.cs)|
-|9|354|Demodulation||
+|9|354|Demodulation|[Demodulation](/aima-csharp/logic/fol/inference/Demodulation.cs)|
 |9|354|Paramodulation|[Paramodulation](/aima-csharp/logic/fol/inference/Paramodulation.cs)|
 |9|345|Subsumption|[SubsumptionElimination](/aima-csharp/logic/fol/SubsumptionElimination.cs)|
 |10.1|369|Air-Cargo-Transport-Problem|[PlanningProblemFactory](/aima-csharp/logic/planning/PlanningProblemFactory.cs)|
