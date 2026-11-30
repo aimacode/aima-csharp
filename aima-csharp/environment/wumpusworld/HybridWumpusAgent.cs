@@ -4,6 +4,7 @@ using aima.core.logic.propositional.inference;
 using aima.core.search.framework;
 using aima.core.search.framework.problem;
 using aima.core.search.framework.qsearch;
+using aima.core.search.informed;
 using aima.core.util;
 
 namespace aima.core.environment.wumpusworld
@@ -258,7 +259,7 @@ namespace aima.core.environment.wumpusworld
             WumpusCave cave = new WumpusCave(kb.getCaveXDimension(), kb.getCaveYDimension()).setAllowed(allowed);
             Problem problem = new Problem(currentPosition, WumpusFunctions.createActionsFunction(cave),
                     WumpusFunctions.createResultFunction(cave), WumpusFunctions.createGoalTest(goals));
-            List<aima.core.agent.Action> actions = new GraphSearch().search(problem, new Queue<Node>());
+            List<aima.core.agent.Action> actions = new AStarSearch(new GraphSearch(), new ManhattanDistanceToGoals(goals)).search(problem);
 
             // Note: a route to the current position is the single NoOp action,
             // and a failure is the empty list
@@ -337,6 +338,30 @@ namespace aima.core.environment.wumpusworld
             {
                 plan.Enqueue(a);
             }
+        }
+    }
+
+    /// <summary>
+    ///     The heuristic of PLAN-ROUTE: the Manhattan distance from a position to the
+    ///     nearest goal square, which never overestimates the number of moves.
+    /// </summary>
+    public class ManhattanDistanceToGoals : HeuristicFunction
+    {
+        private readonly ISet<AgentPosition> goals;
+
+        public ManhattanDistanceToGoals(ISet<AgentPosition> goals)
+        {
+            this.goals = goals;
+        }
+
+        public double h(object state)
+        {
+            AgentPosition position = (AgentPosition)state;
+            if (goals.Count == 0)
+            {
+                return 0;
+            }
+            return goals.Min(g => Math.Abs(g.getX() - position.getX()) + Math.Abs(g.getY() - position.getY()));
         }
     }
 }
