@@ -33,10 +33,19 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |3|92|Best-First-Search|[BestFirstSearch](/aima-csharp/search/informed/BestFirstSearch.cs)|
 |3|92|Greedy-Best-First-Search|[GreedyBestFirstSearch](/aima-csharp/search/informed/GreedyBestFirstSearch.cs)|
 |3|93|A\* Search|[AStarSearch](/aima-csharp/search/informed/AStarSearch.cs)|
+|3||Iterative-Deepening-A\*-Search|[IterativeDeepeningAStarSearch](/aima-csharp/search/informed/IterativeDeepeningAStarSearch.cs)|
 |3.26|99|Recursive-Best-First-Search|[RecursiveBestFirstSearch](/aima-csharp/search/informed/RecursiveBestFirstSearch.cs)|
 |3|101|SMA\*|[SMAStarSearch](/aima-csharp/search/informed/SMAStarSearch.cs)|
+|3||Grid-Problem|[GridProblem](/aima-csharp/environment/grid/GridProblem.cs)|
+|3||Pour-Problem|[PourProblem](/aima-csharp/environment/pour/PourProblem.cs)|
+|3||Traveling-Salesman-Problem|[TravelingSalesmanProblem](/aima-csharp/environment/tsp/TravelingSalesmanProblem.cs)|
 |4.2|122|Hill-Climbing|[HillClimbingSearch](/aima-csharp/search/Local/HillClimbingSearch.cs)|
+|4||Stochastic-Hill-Climbing|[StochasticHillClimbingSearch](/aima-csharp/search/Local/StochasticHillClimbingSearch.cs)|
+|4||First-Choice-Hill-Climbing|[FirstChoiceHillClimbingSearch](/aima-csharp/search/Local/FirstChoiceHillClimbingSearch.cs)|
+|4||Random-Restart-Hill-Climbing|[RandomRestartHillClimbingSearch](/aima-csharp/search/Local/RandomRestartHillClimbingSearch.cs)|
+|4||Peak-Finding-Problem|[PeakFindingProblem](/aima-csharp/environment/grid/PeakFindingProblem.cs)|
 |4.5|126|Simulated-Annealing|[SimulatedAnnealingSearch](/aima-csharp/search/Local/SimulatedAnnealingSearch.cs)|
+|4||Local-Beam-Search|[LocalBeamSearch](/aima-csharp/search/Local/LocalBeamSearch.cs)|
 |4.8|129|Genetic-Algorithm|[GeneticAlgorithm](/aima-csharp/search/Local/GeneticAlgorithm.cs)|
 |4.11|136|And-Or-Graph-Search|[AndOrSearch](/aima-csharp/search/nondeterministic/AndOrSearch.cs)|
 |4|147|Online-Search-Problem|[OnlineSearchProblem](/aima-csharp/search/online/OnlineSearchProblem.cs)|
@@ -134,6 +143,7 @@ Here is a table of algorithms, the figure, name of the code in the book, and the
 |23.5|894|CYK-Parse|[CYK](/aima-csharp/nlp/parsing/CYK.cs)|
 |23.6|895|Sentence-Tree|[Treebank](/aima-csharp/nlp/parsing/Treebank.cs)|
 |25.9|982|Monte-Carlo-Localization|[MonteCarloLocalization](/aima-csharp/robotics/MonteCarloLocalization.cs)|
+|29.1||Powers-Of-2|[PowersOfTwo](/aima-csharp/util/PowersOfTwo.cs)|
 
 # Index of data structures
 
@@ -143,7 +153,7 @@ Here is a table of the implemented data structures, the figure, name of the impl
 |:-----------|:-------------------------|:---------|
 | 3.2    | romania_map              | |
 | 4.9    | vacumm_world             | |
-| 4.23   | one_dim_state_space      | |
+| 4.23   | one_dim_state_space      | [OneDimStateSpace](/aima-csharp/environment/onedim/OneDimStateSpace.cs) |
 | 6.1    | australia_map            | |
 | 7.13   | wumpus_world_inference   | |
 | 7.16   | horn_clauses_KB          | |

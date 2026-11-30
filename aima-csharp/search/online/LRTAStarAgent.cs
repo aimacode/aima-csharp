@@ -177,7 +177,7 @@ namespace aima.core.search.online
                             minimum = cost;
                         }
                     }
-                    H.Add(s, minimum);
+                    H[s] = minimum;
                 }
                 // a <- an action b in ACTIONS(s') that minimizes LRTA*-COST(s', b,
                 // result[s', b], H)
