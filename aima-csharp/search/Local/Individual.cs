@@ -64,7 +64,7 @@ namespace aima.core.search.local
 
         public override string ToString()
         {
-            return representation.ToString() + descendants;
+            return "[" + string.Join(", ", representation) + "]" + descendants;
         }
     }
 }
