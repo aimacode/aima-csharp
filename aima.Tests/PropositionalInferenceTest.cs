@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using aima.core.agent.impl;
+using aima.core.environment.vacuum;
+using aima.core.logic.propositional.agent;
 using aima.core.logic.propositional.inference;
 using aima.core.logic.propositional.kb;
 using aima.core.logic.propositional.kb.data;
@@ -293,6 +295,71 @@ namespace aima.test
             Assert.NotNull(plan);
             Assert.Equal(new[] { "MoveAB", "MoveBC" }, plan.Select(a => ((DynamicAction)a).getName()));
             Assert.Null(satPlan.satPlan(init, transition, goal, 1));
+        }
+
+        // KB-AGENT (Figure 7.1): a vacuum agent that tells its knowledge base what
+        // it perceives and what it does, and asks it whether its location is dirty
+        private class VacuumKBAgent : KBAgent
+        {
+            private int queryTime;
+
+            public VacuumKBAgent() : base(new KnowledgeBase())
+            {
+
+            }
+
+            public KnowledgeBase getKB()
+            {
+                return KB;
+            }
+
+            public override Sentence makePerceptSentence(aima.core.agent.Percept percept, int t)
+            {
+                var vp = (VacuumPercept)percept;
+                string at = (vp.getCurrLocation() == VacuumEnvironment.LOCATION_A ? "" : "~") + "AtA" + t;
+                string dirty = (vp.getCurrState() == VacuumEnvironment.LocationState.Dirty ? "" : "~") + "Dirty" + t;
+                return new PLParser().parse(at + " & " + dirty);
+            }
+
+            public override Sentence makeActionQuery(int t)
+            {
+                queryTime = t;
+                return new PropositionSymbol("Dirty" + t);
+            }
+
+            public override Sentence makeActionSentence(aima.core.agent.Action action, int t)
+            {
+                return new PropositionSymbol(((DynamicAction)action).getName() + t);
+            }
+
+            public override aima.core.agent.Action ask(KnowledgeBase KB, Sentence actionQuery)
+            {
+                if (new TTEntails().isEntailed(KB, actionQuery))
+                {
+                    return VacuumEnvironment.ACTION_SUCK;
+                }
+                return KB.askWithTTEntails("AtA" + queryTime) ? VacuumEnvironment.ACTION_MOVE_RIGHT
+                    : VacuumEnvironment.ACTION_MOVE_LEFT;
+            }
+        }
+
+        [Fact]
+        public void KBAgentTellsPerceptsAndActionsAndAsksForTheAction()
+        {
+            var agent = new VacuumKBAgent();
+            var env = new VacuumEnvironment(VacuumEnvironment.LocationState.Dirty, VacuumEnvironment.LocationState.Dirty);
+            env.addAgent(agent, VacuumEnvironment.LOCATION_A);
+            env.step(4);
+            // Suck, Right, Suck, Left
+            Assert.Equal(18.0, env.getPerformanceMeasure(agent));
+            Assert.Equal(VacuumEnvironment.LocationState.Clean, env.getLocationState(VacuumEnvironment.LOCATION_A));
+            Assert.Equal(VacuumEnvironment.LocationState.Clean, env.getLocationState(VacuumEnvironment.LOCATION_B));
+            // a percept sentence and an action sentence for each time step
+            KnowledgeBase kb = agent.getKB();
+            Assert.Equal(8, kb.size());
+            Assert.True(kb.askWithTTEntails("Suck0 & Right1 & Suck2 & Left3"));
+            Assert.True(kb.askWithTTEntails("~Dirty1 & AtA1 & ~AtA3"));
+            Assert.False(kb.askWithTTEntails("Dirty1"));
         }
     }
 }

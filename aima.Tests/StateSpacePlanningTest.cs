@@ -40,6 +40,36 @@ namespace aima.test
             return BackwardPlan.toPlan(new AStarSearch(new GraphSearch(), search.getHeuristicFunction()).search(search));
         }
 
+        // The max-level heuristic of the planning graph (section 11.3)
+
+        [Fact]
+        public void MaxLevelHeuristicOfTheSocksAndShoesProblem()
+        {
+            PlanningProblem problem = PlanningProblemFactory.socksAndShoesProblem();
+            var levels = MaxLevelHeuristic.literalLevels(problem.getClosedWorldLiterals(problem.getInitialState()),
+                problem.getReachableActions());
+            // the socks at level 1, the shoes, which need them, at level 2
+            Assert.Equal(1, levels[Utils.parse("RightSockOn")[0]]);
+            Assert.Equal(1, levels[Utils.parse("LeftSockOn")[0]]);
+            Assert.Equal(2, levels[Utils.parse("RightShoeOn")[0]]);
+            Assert.Equal(2, levels[Utils.parse("LeftShoeOn")[0]]);
+            Assert.Equal(2.0, MaxLevelHeuristic.maxLevel(levels, problem.getGoal()));
+            Assert.Equal(1.0, MaxLevelHeuristic.maxLevel(levels, Utils.parse("RightSockOn^LeftSockOn")));
+            Assert.Equal(0.0, MaxLevelHeuristic.maxLevel(levels, Utils.parse("")));
+            // a literal that never appears
+            Assert.Equal(double.PositiveInfinity, MaxLevelHeuristic.maxLevel(levels, Utils.parse("RightShoeOn^Barefoot")));
+            // in the goal state the heuristic is 0, and it never overestimates
+            // the 4 steps of the optimal plan
+            Assert.Equal(0.0, ForwardPlanHeuristic(problem, problem.getInitialState().result(
+                ground(problem, "RightSock()", "RightShoe()", "LeftSock()", "LeftShoe()"))));
+            Assert.True(ForwardPlanHeuristic(problem, problem.getInitialState()) <= 4);
+        }
+
+        private static double ForwardPlanHeuristic(PlanningProblem problem, State state)
+        {
+            return new ForwardPlan(problem).getHeuristicFunction().h(state);
+        }
+
         // The planning problems
 
         [Fact]
