@@ -8,6 +8,11 @@ using aima.core.search.framework.problem;
 using aima.core.search.nondeterministic;
 using aima.core.search.uninformed;
 using Xunit;
+using PLKnowledgeBase = aima.core.logic.propositional.kb.KnowledgeBase;
+using PLModel = aima.core.logic.propositional.kb.data.Model;
+using PLParser = aima.core.logic.propositional.parsing.PLParser;
+using PLSymbol = aima.core.logic.propositional.parsing.ast.PropositionSymbol;
+using PLTTEntails = aima.core.logic.propositional.inference.TTEntails;
 
 namespace aima.test
 {
@@ -57,6 +62,14 @@ namespace aima.test
             // a primitive plan reaches the same state under both descriptions
             State home = new State("At(Home)^Have(Cash)^Have(Car)");
             Assert.True(search.reachOptimistic(home, plans[7]).SetEquals(search.reachPessimistic(home, plans[7])));
+            // as in the community answer: 4 optimistic and 2 pessimistic states after the
+            // HLA, and the pessimistic set contains a goal state
+            State cash = new State("At(Home)^Have(Cash)");
+            List<ActionSchema> goPlan = new List<ActionSchema> { go };
+            Assert.Equal(4, search.reachOptimistic(cash, goPlan).Count);
+            ISet<State> pessimisticStates = search.reachPessimistic(cash, goPlan);
+            Assert.Equal(2, pessimisticStates.Count);
+            Assert.Contains(pessimisticStates, st => st.satisfies(Utils.parse("At(SFO)")));
         }
 
         // 11-Planning-And-Acting-In-The-Real-World/ex_7
@@ -76,6 +89,43 @@ namespace aima.test
             Assert.True(problem.getInitialState().result(plan).satisfies(problem.getGoal()));
             // the temporary variable is assigned first
             Assert.StartsWith("Assign(T, ", plan[0].getFullName());
+            // as in the community answer: no plan with only the two variables, and
+            // T = X; X = Y; Y = T works
+            PlanningProblem twoVariables = new PlanningProblem(new State("Value(X,A)^Value(Y,B)^Var(X)^Var(Y)"),
+                Utils.parse("Value(X,B)^Value(Y,A)"), assign);
+            Assert.True(aima.core.search.framework.SearchUtils.isFailure(new BreadthFirstSearch().search(new ForwardPlan(twoVariables))));
+            List<ActionSchema> swap = new[] { new[] { "T", "X", "C", "A" }, new[] { "X", "Y", "A", "B" }, new[] { "Y", "T", "B", "A" } }
+                .Select(args => assign.getActionBySubstitution(args.Select(c => new Constant(c)).ToList())).ToList();
+            Assert.True(Linearize.isExecutable(problem.getInitialState(), swap));
+            Assert.True(problem.getInitialState().result(swap).satisfies(problem.getGoal()));
+        }
+
+        // 11-Planning-And-Acting-In-The-Real-World/ex_9
+        [Fact]
+        public void Ch11Ex09FlipKeepsTheBeliefStateInOneCnf()
+        {
+            // as in the community answer: Flip (when L: ~L, when ~L: L) maps a 1-CNF
+            // belief state to a 1-CNF one, with L negated if it is known and the belief
+            // state unchanged if it is not
+            string flip = "(L1 <=> ~L0) & (M1 <=> M0)";
+            Func<bool, bool, string> conjunction = (l, m) => (l ? "" : "~") + "L1 & " + (m ? "" : "~") + "M1";
+            foreach (string[] pair in new[]
+            {
+                new[] { "L0 & M0", "~L1 & M1" }, new[] { "~L0 & M0", "L1 & M1" }, new[] { "M0", "M1" }, new[] { "~M0", "~M1" }
+            })
+            {
+                PLKnowledgeBase kb = new PLKnowledgeBase();
+                kb.tell(flip + " & " + pair[0]);
+                foreach (bool l in new[] { true, false })
+                {
+                    foreach (bool m in new[] { true, false })
+                    {
+                        bool possible = !new PLTTEntails().isEntailed(kb, new PLParser().parse("~(" + conjunction(l, m) + ")"));
+                        PLModel model = new PLModel(new Dictionary<PLSymbol, bool> { [new PLSymbol("L1")] = l, [new PLSymbol("M1")] = m });
+                        Assert.Equal(model.isTrue(new PLParser().parse(pair[1])), possible);
+                    }
+                }
+            }
         }
 
         // a ground STRIPS step: preconditions, add list, delete list
@@ -131,6 +181,9 @@ namespace aima.test
             Step hla = summarise(steps);
             Assert.Equal(new HashSet<string> { "AtHome", "HaveCar", "HaveCash" }, hla.Pre);
             Assert.Equal(new HashSet<string> { "AtSFO", "HaveTicket" }, hla.Add);
+            // as in the community answer: Pre collects the preconditions no earlier step
+            // supplies, Eff the net effect
+            Assert.Equal(new HashSet<string> { "AtHome", "AtParking", "HaveCash" }, hla.Del);
             List<string> fluents = steps.SelectMany(st => st.Pre.Concat(st.Add).Concat(st.Del)).Distinct().OrderBy(f => f).ToList();
             // on every state, the summary gives what the primitive steps give
             for (int mask = 0; mask < 1 << fluents.Count; mask++)
@@ -227,14 +280,17 @@ namespace aima.test
                 new[] { "On(C,A)^On(A,Table)^On(B,Table)^Clear(C)^Clear(B)", "On(A,B)^On(B,C)", "A", "B", "C" },
                 new[] { "On(A,B)^On(B,Table)^Clear(A)", "On(B,A)", "A", "B" }
             };
+            var lengths = new List<int>();
             foreach (string[] p in problems)
             {
                 string[] blocks = p.Skip(2).ToArray();
                 PlanningProblem twoSchemas = PlanningProblemFactory.blocksWorldProblem(p[0], p[1], blocks);
                 List<ActionSchema> plan = ForwardPlan.toPlan(new BreadthFirstSearch().search(new ForwardPlan(twoSchemas)));
+                lengths.Add(plan.Count);
                 Assert.True(twoSchemas.getInitialState().result(plan).satisfies(twoSchemas.getGoal()));
                 Assert.Equal(plan.Count, conditionalPlanLength(fluentsOf(p[0]), fluentsOf(p[1]), blocks));
             }
+            Assert.Equal(new List<int> { 3, 2 }, lengths); // as in the community answer
         }
 
         // the medication problem: a world is a bit set (1 dehydrated, 2
@@ -278,6 +334,11 @@ namespace aima.test
                 }
             }
             Assert.Equal(new List<string> { "Drink,Medicate" }, cures);
+            // as in the community answer: Drink gives the two worlds (~Dehydrated,
+            // ~Disease) and (~Dehydrated, Disease), and neither action alone cures
+            Assert.Equal(new HashSet<int> { 0, 2 }, new HashSet<int>(PATIENT.Select(drink)));
+            Assert.False(cured(PATIENT.Select(drink)));
+            Assert.False(cured(PATIENT.Select(medicate)));
         }
 
         private class Belief
@@ -378,6 +439,9 @@ namespace aima.test
             // the disease branch is medicated, the dehydration branch is not
             Assert.Equal(1, leaves.Count(leaf => leaf.Item2.Contains("Medicate")));
             Assert.Equal(1, leaves.Sum(leaf => leaf.Item2.Count(a => a == "Medicate")));
+            // as in the community answer: Test, then Medicate or Drink
+            Assert.Equal(new List<string> { "Test", "Medicate" }, leaves[0].Item2);
+            Assert.Equal(new List<string> { "Test", "Drink" }, leaves[1].Item2);
         }
     }
 }
