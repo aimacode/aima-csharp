@@ -261,9 +261,7 @@ namespace aima.test
                 ImageProcessing.laplacianEdgeDetector
             })
             {
-                double[,] edges = detector(pixel);
-                Assert.Equal(1, edges.Length);
-                Assert.Equal(0, edges[0, 0]);
+                Assert.Equal(0, Assert.Single(detector(pixel).Cast<double>()));
             }
         }
 
