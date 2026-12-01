@@ -70,6 +70,9 @@ namespace aima.test
             }
             // two trips, of four actions each but the last return
             Assert.Equal(7, plan.Count);
+            // as in the community answer: one object at a time, so three trips
+            Assert.Equal(new[] { "Drop", "Drop", "Go", "Go", "Go", "Pick", "Pick" },
+                plan.Select(a => a.getName()).OrderBy(n => n, StringComparer.Ordinal));
         }
 
         // 10-Classical-Planning/ex_3
@@ -93,6 +96,30 @@ namespace aima.test
             }
             Assert.Equal(expected, applicable);
             Assert.Equal(2, applicable.Count);
+            // as in the community answer: two flights, and two more with from = to, which
+            // the ground actions of the library leave out as it never repeats a constant
+            ActionSchema fly = problem.getActionSchemas().First(a => a.getName() == "Fly");
+            string[] objects = { "P1", "P2", "JFK", "SFO" };
+            var withRepetitions = new HashSet<string>();
+            foreach (string p in objects)
+            {
+                foreach (string origin in objects)
+                {
+                    foreach (string dest in objects)
+                    {
+                        ActionSchema ground = fly.getActionBySubstitution(new List<Constant>
+                        {
+                            new Constant(p), new Constant(origin), new Constant(dest)
+                        });
+                        if (state.isApplicable(ground))
+                        {
+                            withRepetitions.Add(ground.getFullName());
+                        }
+                    }
+                }
+            }
+            Assert.Equal(new HashSet<string> { "Fly(P1, JFK, SFO)", "Fly(P2, SFO, JFK)", "Fly(P1, JFK, JFK)", "Fly(P2, SFO, SFO)" },
+                withRepetitions);
         }
 
         // 10-Classical-Planning/ex_4
@@ -119,6 +146,11 @@ namespace aima.test
             List<ActionSchema> plan = bfsPlan(problem);
             Assert.True(reachesGoal(problem, plan));
             Assert.Equal(new[] { "Go", "Push", "ClimbUp", "Grasp" }, plan.Select(a => a.getName()));
+            // as in the community answer: grab the bananas and leave the box where it was
+            PlanningProblem putBack = new PlanningProblem(problem.getInitialState(), Utils.parse("Have(Bananas)^At(Box,C)"),
+                problem.getActionSchemas());
+            Assert.Equal(new[] { "Go(A, C)", "Push(Box, C, B)", "ClimbUp(Box, B)", "Grasp(Bananas, B, High)", "ClimbDown(Box)",
+                "Push(Box, B, C)" }, bfsPlan(putBack).Select(a => a.getFullName()));
         }
 
         // 10-Classical-Planning/ex_5
@@ -150,6 +182,13 @@ namespace aima.test
                 state = state.result(action);
             }
             Assert.True(state.satisfies(Utils.parse("At(Box2,Room2)")));
+            // as in the community answer, with Shakey next to the box: two pushes
+            PlanningProblem nextToTheBox = new PlanningProblem(new State("At(Shakey,Room1)^On(Shakey,Floor)"
+                    + "^At(Box1,Room1)^At(Box2,Room1)^At(Box3,Room4)^Box(Box1)^Box(Box2)^Box(Box3)"
+                    + "^Switch(S2,Room2)^" + connections),
+                Utils.parse("At(Box2,Room2)"), go, push, climbUp, climbDown, turnOn);
+            Assert.Equal(new[] { "Push(Box2, Room1, Corridor)", "Push(Box2, Corridor, Room2)" },
+                bfsPlan(nextToTheBox).Select(a => a.getFullName()));
         }
 
         // 10-Classical-Planning/ex_8
@@ -180,6 +219,26 @@ namespace aima.test
                 Assert.False(state.satisfies(Utils.parse(subgoals[first])));
                 Assert.False(state.satisfies(problem.getGoal()));
             }
+            // as in the community answer: the three-step plan, and the subplans of the
+            // noninterleaved planner
+            Assert.Equal(new[] { "MoveToTable(C, A)", "Move(B, Table, C)", "Move(A, Table, B)" },
+                bfsPlan(problem).Select(a => a.getFullName()));
+            var subplans = new List<string>();
+            foreach (int first in new[] { 0, 1 })
+            {
+                State state = problem.getInitialState();
+                foreach (int g in new[] { first, 1 - first })
+                {
+                    List<ActionSchema> plan = bfsPlan(new PlanningProblem(state, Utils.parse(subgoals[g]), problem.getActionSchemas()));
+                    subplans.Add(string.Join(" ", plan.Select(a => a.getFullName())));
+                    state = state.result(plan);
+                }
+            }
+            Assert.Equal(new List<string>
+            {
+                "MoveToTable(C, A) Move(A, Table, B)", "MoveToTable(A, B) Move(B, Table, C)",
+                "Move(B, Table, C)", "MoveToTable(B, C) MoveToTable(C, A) Move(A, Table, B)"
+            }, subplans);
         }
 
         // 10-Classical-Planning/ex_10
@@ -217,6 +276,19 @@ namespace aima.test
             }
             // level 1 has a literal that level 0 has not
             Assert.True(graph.getStateLevel(1).Count > graph.getStateLevel(0).Count);
+            // as in the community answer: the positive literals per level (the 18 and 24
+            // literals of the answer count also the 4 and 8 negated ones that the actions
+            // introduce, while the levels of the library hold the closed world), the
+            // actions per level besides the persistence actions, and the goal first in S3
+            Assert.Equal(new List<int> { 10, 14, 16 }, Enumerable.Range(0, 3)
+                .Select(i => graph.getStateLevel(i).Count(l => l.isPositiveLiteral())).ToList());
+            string[] names = { "Load", "Unload", "Fly" };
+            Assert.Equal(new List<int> { 4, 10 }, Enumerable.Range(0, 2)
+                .Select(i => graph.getActionLevel(i).Count(a => names.Contains(a.getName()))).ToList());
+            List<Literal> goal = Utils.parse("At(C1,JFK)^At(C2,SFO)");
+            Assert.DoesNotContain(graph.getStateLevel(2), l => goal.Contains(l));
+            graph.expandGraph();
+            Assert.True(goal.All(l => graph.getStateLevel(3).Contains(l)));
         }
 
         // 10-Classical-Planning/ex_11
@@ -251,6 +323,19 @@ namespace aima.test
                     }
                 }
             }
+            // as in the community answer: the positive literals of the final level, with
+            // ~Have(Cake), and Eaten(Cake) one action away
+            PlanningProblem cake = PlanningProblemFactory.haveCakeAndEatCakeTooProblem();
+            PlanningGraph cakeGraph = new PlanningGraph(cake);
+            for (int i = 0; i < 20 && !cakeGraph.hasLeveledOff(); i++)
+            {
+                cakeGraph.expandGraph();
+            }
+            IReadOnlySet<Literal> final = cakeGraph.getStateLevel(cakeGraph.numLevels() - 1);
+            Assert.Equal(new HashSet<string> { "Have(Cake)", "Eaten(Cake)" },
+                new HashSet<string>(final.Where(l => l.isPositiveLiteral()).Select(l => l.ToString())));
+            Assert.Contains(Utils.parse("~Have(Cake)")[0], final);
+            Assert.Single(bfsPlan(new PlanningProblem(cake.getInitialState(), Utils.parse("Eaten(Cake)"), cake.getActionSchemas())));
         }
 
         // 10-Classical-Planning/ex_16
@@ -263,7 +348,7 @@ namespace aima.test
             PLKnowledgeBase kb = new PLKnowledgeBase();
             kb.tell(axioms + " & ~HaveArrow0 & Shoot0 & WumpusAlive0");
             Assert.True(new PLTTEntails().isEntailed(kb, new PLParser().parse("~HaveArrow1 & WumpusAlive1")));
-            // a legal shot does kill the wumpus
+            // a legal shot does kill the wumpus, as in the community answer
             PLKnowledgeBase legal = new PLKnowledgeBase();
             legal.tell(axioms + " & HaveArrow0 & Shoot0 & WumpusAlive0");
             Assert.True(new PLTTEntails().isEntailed(legal, new PLParser().parse("~HaveArrow1 & ~WumpusAlive1")));
@@ -342,7 +427,7 @@ namespace aima.test
             Assert.Contains("C", visited);
             // no plan of at most one step reaches C, so the call fails
             Assert.Null(satPlanDisjunctive(transitions, "A", "C", 1));
-            // with tMax 2 the only plan is Right, Right
+            // with tMax 2 the only plan is Right, Right, as in the community answer
             Assert.Equal(new List<string> { "Right", "Right" }, satPlanDisjunctive(transitions, "A", "C", 2));
         }
     }
