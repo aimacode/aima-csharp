@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using aima.core.environment.tictactoe;
 using aima.core.search.adversarial;
 using aima.core.util;
@@ -286,6 +287,206 @@ namespace aima.test
             Assert.Throws<ArgumentException>(() => new TicTacToeState("X-X-"));
             Assert.Throws<ArgumentException>(() => new TicTacToeState("OO-------"));
             Assert.Throws<ArgumentException>(() => new TicTacToeState("X--------").mark(new XYLocation(0, 0)));
+        }
+
+        // A game of one move of MAX, from S to the terminal state T worth 5 to
+        // MAX; the initial state is S, or T itself.
+        private class OneMoveGame : Game<string, string, string>
+        {
+            private readonly string initial;
+
+            public OneMoveGame(string initial)
+            {
+                this.initial = initial;
+            }
+
+            public string getInitialState()
+            {
+                return initial;
+            }
+
+            public string[] getPlayers()
+            {
+                return new[] { "MAX", "MIN" };
+            }
+
+            public string getPlayer(string state)
+            {
+                return "MAX";
+            }
+
+            public List<string> getActions(string state)
+            {
+                return state == "S" ? new List<string> { "m" } : new List<string>();
+            }
+
+            public string getResult(string state, string action)
+            {
+                return "T";
+            }
+
+            public bool isTerminal(string state)
+            {
+                return state == "T";
+            }
+
+            public double getUtility(string state, string player)
+            {
+                return player == "MAX" ? 5 : -5;
+            }
+        }
+
+        // MAX chooses action i at A and reaches the chance node Xi, whose
+        // outcome j (of probability odds[i][j]) is a leaf worth leaves[i][j]
+        // to MAX.
+        private class ChanceGame : StochasticGame<string, string, string, int>
+        {
+            private readonly double[][] odds;
+            private readonly double[][] leaves;
+
+            public ChanceGame(double[][] odds, double[][] leaves)
+            {
+                this.odds = odds;
+                this.leaves = leaves;
+            }
+
+            public string getInitialState()
+            {
+                return "A";
+            }
+
+            public string[] getPlayers()
+            {
+                return new[] { "MAX", "MIN" };
+            }
+
+            public string getPlayer(string state)
+            {
+                return "MAX";
+            }
+
+            public List<string> getActions(string state)
+            {
+                var actions = new List<string>();
+                if (state == "A")
+                {
+                    for (int i = 0; i < odds.Length; i++)
+                    {
+                        actions.Add("a" + i);
+                    }
+                }
+                return actions;
+            }
+
+            public string getResult(string state, string action)
+            {
+                return "X" + action.Substring(1);
+            }
+
+            public bool isTerminal(string state)
+            {
+                return state.StartsWith("L");
+            }
+
+            public double getUtility(string state, string player)
+            {
+                string[] ij = state.Substring(1).Split('_');
+                double value = leaves[int.Parse(ij[0])][int.Parse(ij[1])];
+                return player == "MAX" ? value : -value;
+            }
+
+            public bool isChanceNode(string state)
+            {
+                return state.StartsWith("X");
+            }
+
+            public List<int> getChances(string state)
+            {
+                return Enumerable.Range(0, odds[int.Parse(state.Substring(1))].Length).ToList();
+            }
+
+            public string getOutcome(string state, int chance)
+            {
+                return "L" + state.Substring(1) + "_" + chance;
+            }
+
+            public double getProbability(string state, int chance)
+            {
+                return odds[int.Parse(state.Substring(1))][chance];
+            }
+        }
+
+        [Fact]
+        public void ExpectiminimaxWithASingleOutcome()
+        {
+            // a chance node of a single outcome is worth that outcome
+            var game = new ChanceGame(new[] { new[] { 1.0 }, new[] { 1.0 } }, new[] { new[] { 2.0 }, new[] { 6.0 } });
+            var search = new ExpectiminimaxSearch<string, string, string, int>(game);
+            Assert.Equal(2.0, search.expectiminimax("X0", "MAX"), 9);
+            Assert.Equal(6.0, search.expectiminimax("X1", "MAX"), 9);
+            Assert.Equal("a1", search.makeDecision("A"));
+        }
+
+        [Fact]
+        public void ExpectiminimaxBreaksTiesInFavourOfTheFirstAction()
+        {
+            // both chance nodes are worth 3 on average
+            var game = new ChanceGame(new[] { new[] { 0.5, 0.5 }, new[] { 1.0 } }, new[] { new[] { 1.0, 5.0 }, new[] { 3.0 } });
+            var search = new ExpectiminimaxSearch<string, string, string, int>(game);
+            Assert.Equal(3.0, search.expectiminimax("X0", "MAX"), 9);
+            Assert.Equal(3.0, search.expectiminimax("X1", "MAX"), 9);
+            Assert.Equal("a0", search.makeDecision("A"));
+        }
+
+        [Fact]
+        public void ExpectiminimaxIgnoresTheOutcomesOfProbabilityZero()
+        {
+            // the leaf worth 100 has probability 0, so a0 is worth 3 < 4
+            var game = new ChanceGame(new[] { new[] { 0.0, 1.0 }, new[] { 1.0 } }, new[] { new[] { 100.0, 3.0 }, new[] { 4.0 } });
+            var search = new ExpectiminimaxSearch<string, string, string, int>(game);
+            Assert.Equal(3.0, search.expectiminimax("X0", "MAX"), 9);
+            Assert.Equal("a1", search.makeDecision("A"));
+        }
+
+        [Fact]
+        public void PlayingAStochasticGameWithCertainOutcomes()
+        {
+            // a0 is worth 3 against 2, and its outcome of probability 1 is
+            // drawn every time, never the one of probability 0
+            var game = new ChanceGame(new[] { new[] { 0.0, 1.0 }, new[] { 1.0 } }, new[] { new[] { 100.0, 3.0 }, new[] { 2.0 } });
+            var random = new Random(5);
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.Equal(3.0, GamePlay.playStochasticGame(game, random,
+                    new ExpectiminimaxSearch<string, string, string, int>(game),
+                    new ExpectiminimaxSearch<string, string, string, int>(game)));
+            }
+        }
+
+        [Fact]
+        public void PlayingAGameOfOneMoveOrFromATerminalState()
+        {
+            var oneMove = new OneMoveGame("S");
+            Assert.Equal(5.0, GamePlay.playGame(oneMove, new AlphaBetaSearch<string, string, string>(oneMove),
+                new AlphaBetaSearch<string, string, string>(oneMove)));
+            // no decision is asked of the players when the game is already over
+            var over = new OneMoveGame("T");
+            Assert.Equal(5.0, GamePlay.playGame(over, new AlphaBetaSearch<string, string, string>(over),
+                new AlphaBetaSearch<string, string, string>(over)));
+        }
+
+        [Fact]
+        public void IterativeDeepeningAlphaBetaSearchOnATerminalState()
+        {
+            // as the other searches, it has no decision to make there, while the
+            // value of the state is its utility
+            var game = new TicTacToeGame();
+            var won = new TicTacToeState("XXXOO----");
+            var search = new IterativeDeepeningAlphaBetaSearch<TicTacToeState, XYLocation, string>(game,
+                TicTacToeGame.UTILITY_LOSS, TicTacToeGame.UTILITY_WIN, 1000);
+            Assert.Throws<ArgumentException>(() => search.makeDecision(won));
+            Assert.Equal(TicTacToeGame.UTILITY_WIN, search.maxValue(won, TicTacToeState.X, double.NegativeInfinity,
+                double.PositiveInfinity, 0));
         }
     }
 }
