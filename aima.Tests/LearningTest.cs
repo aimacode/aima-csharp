@@ -456,5 +456,46 @@ namespace aima.test
             Assert.Equal(1, learner.size);
             Assert.Equal(3 + 1, learner.sizesTried.Count);
         }
+
+        // a learner that errs on no example, whatever its size
+        private class FlatLearner : ParameterizedLearner
+        {
+            public int size;
+            public int trials;
+
+            public void train(DataSet ds)
+            {
+                train(1, ds);
+            }
+
+            public void train(int size, DataSet ds)
+            {
+                this.size = size;
+                trials++;
+            }
+
+            public string predict(Example e)
+            {
+                return e.targetValue();
+            }
+
+            public int[] test(DataSet ds)
+            {
+                return new int[] { ds.size(), 0 };
+            }
+        }
+
+        [Fact]
+        public void ModelSelectionOnTiesChoosesTheSmallestSize()
+        {
+            // the error is 0 for every size: it never increases, all the sizes
+            // up to the maximum are tried, and the first of the ties is chosen
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            FlatLearner learner = new FlatLearner();
+            Tuple<ParameterizedLearner, double> result = new CrossValidation(0.1, 5).modelSelection(learner, ds, 3);
+            Assert.Equal(1, learner.size);
+            Assert.Equal(5 * 3 + 1, learner.trials);
+            Assert.Equal(0.0, result.Item2, 9);
+        }
     }
 }
