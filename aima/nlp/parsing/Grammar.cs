@@ -114,6 +114,14 @@ namespace aima.core.nlp.parsing
         }
 
         /**
+         * @return the lexical categories, in the order in which they are given.
+         */
+        public List<String> getLexicalCategories()
+        {
+            return new List<String>(lexicalCategories);
+        }
+
+        /**
          * @return the rules X -&gt; Y Z of a grammar in Chomsky normal form.
          */
         public List<(String X, String Y, String Z)> cnfRules()
@@ -260,6 +268,27 @@ namespace aima.core.nlp.parsing
         public List<(List<String> rhs, double p)> rewritesFor(String category)
         {
             return rules.GetValueOrDefault(category) ?? new List<(List<String> rhs, double p)>();
+        }
+
+        public List<String> getNonterminals()
+        {
+            return new List<String>(nonterminals);
+        }
+
+        /**
+         * @return the lexical categories, in the order in which they are given.
+         */
+        public List<String> getLexicalCategories()
+        {
+            return new List<String>(lexicalCategories);
+        }
+
+        /**
+         * @return the words of the category with their probabilities.
+         */
+        public List<(String word, double p)> wordsOf(String category)
+        {
+            return lexicon.GetValueOrDefault(category) ?? new List<(String word, double p)>();
         }
 
         public bool isa(String word, String category)
