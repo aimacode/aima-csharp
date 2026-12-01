@@ -234,5 +234,57 @@ namespace aima.test
             Assert.Single(search.search(line(7)));
             Assert.Equal(SimulatedAnnealingSearch.SearchOutcome.SOLUTION_FOUND, search.getOutcome());
         }
+
+        private class NoActions : ActionsFunction
+        {
+            public HashSet<aima.core.agent.Action> actions(Object s)
+            {
+                return new HashSet<aima.core.agent.Action>();
+            }
+        }
+
+        [Fact]
+        public void SimulatedAnnealingWithoutSuccessorsStaysAtTheStart()
+        {
+            // no move is ever possible, so current is the start when T = 0
+            var problem = new Problem(3, new NoActions(), new LineResult(), new DefaultGoalTest(7));
+            var search = new SimulatedAnnealingSearch(new DistanceToPeak(), new Scheduler(1, 0.5, 50), new Random(1));
+            Node node = search.findNode(problem);
+            Assert.Equal(3, node.State);
+            Assert.True(node.IsRoot());
+            Assert.Equal(SimulatedAnnealingSearch.SearchOutcome.FAILURE, search.getOutcome());
+        }
+
+        [Fact]
+        public void GeneticAlgorithmWithASolutionInTheInitialPopulation()
+        {
+            // the loop of Figure 4.8 runs at least once, and the goal test
+            // holds after the first generation of a population of solutions
+            var solution = new Individual<int>(new List<int> { 0, 4, 7, 5, 2, 6, 1, 3 });
+            var population = Enumerable.Repeat(solution, 6).ToList();
+            var ga = new GeneticAlgorithm<int>(8, NQueensGenAlgoUtil.getFiniteAlphabetForBoardOfSize(8), 0.0, new Random(2));
+            Predicate<Individual<int>> goal = NQueensGenAlgoUtil.getGoalTest();
+            Individual<int> best = ga.geneticAlgorithm(population, NQueensGenAlgoUtil.getFitnessFunction(), goal, 0L);
+            Assert.True(goal(best));
+            Assert.Equal(1, ga.getIterations());
+        }
+
+        [Fact]
+        public void GeneticAlgorithmWithZeroIterationsMakesOneGeneration()
+        {
+            // repeat ... until runs its body once before the test, so a limit
+            // of 0 iterations still makes one new generation
+            var random = new Random(9);
+            var population = new List<Individual<int>>();
+            for (int i = 0; i < 8; i++)
+            {
+                population.Add(NQueensGenAlgoUtil.generateRandomIndividual(8, random));
+            }
+            var ga = new GeneticAlgorithm<int>(8, NQueensGenAlgoUtil.getFiniteAlphabetForBoardOfSize(8), 0.1, random);
+            Individual<int> best = ga.geneticAlgorithm(population, NQueensGenAlgoUtil.getFitnessFunction(), 0);
+            Assert.Equal(1, ga.getIterations());
+            Assert.Equal(8, best.length());
+            Assert.Equal(8, ga.getPopulationSize());
+        }
     }
 }

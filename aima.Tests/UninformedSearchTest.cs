@@ -318,5 +318,82 @@ namespace aima.test
                 Assert.True(actions[0].isNoOp());
             }
         }
+
+        // edge cases
+
+        // a square A-B-D, A-C-D whose two paths from A to D cost the same
+        private static Map square()
+        {
+            var map = new ExtendableMap();
+            map.addBidirectionalLink("A", "B", 1.0);
+            map.addBidirectionalLink("A", "C", 1.0);
+            map.addBidirectionalLink("B", "D", 1.0);
+            map.addBidirectionalLink("C", "D", 1.0);
+            return map;
+        }
+
+        [Fact]
+        public void UniformCostSearchBreaksTiesInTheOrderOfGeneration()
+        {
+            // both paths cost 2: the frontier keeps the order of insertion
+            // among equal costs, so D is reached through the first neighbor
+            // of A that was expanded
+            Map map = square();
+            String first = map.getPossibleNextLocations("A")[0];
+            var search = new UniformCostSearch();
+            var actions = search.search(mapProblem(map, "A", "D"));
+            Assert.Equal(first + ", D", locations(actions));
+            Assert.Equal(2.0, search.getMetrics().getDouble(QueueSearch.METRIC_PATH_COST));
+            Assert.Equal(locations(actions), locations(new UniformCostSearch().search(mapProblem(map, "A", "D"))));
+        }
+
+        [Fact]
+        public void BidirectionalBestFirstSearchFailsWhenTheGoalIsUnreachable()
+        {
+            var search = new BidirectionalBestFirstSearch();
+            var problem = new BidirectionalMapProblem(disconnected(), "A", "D");
+            Assert.Empty(search.search(problem));
+            Assert.Null(search.findNode(problem));
+        }
+
+        [Fact]
+        public void TreeSearchStartingAtTheGoal()
+        {
+            Problem problem = mapProblem(romania, R.ARAD, R.ARAD);
+            foreach (var actions in new[]
+            {
+                new BreadthFirstSearch(new TreeSearch()).search(problem),
+                new UniformCostSearch(new TreeSearch()).search(problem),
+                new DepthFirstSearch(new TreeSearch()).search(problem),
+            })
+            {
+                Assert.Single(actions);
+                Assert.True(actions[0].isNoOp());
+            }
+        }
+
+        [Fact]
+        public void OneQueenOnAOneSquareBoard()
+        {
+            Problem problem = NQueensFunctionFactory.createIncrementalFormulationProblem(1);
+            var actions = new BreadthFirstSearch(new TreeSearch()).search(problem);
+            Assert.Single(actions);
+            assertSolves(problem, actions);
+            var board = (NQueensBoard)apply(problem, actions);
+            Assert.Equal(1, board.getNumberOfQueensOnBoard());
+            Assert.Equal(0, board.getNumberOfAttackingPairs());
+        }
+
+        [Fact]
+        public void TheRootNode()
+        {
+            var root = new Node(R.ARAD);
+            Assert.True(root.IsRoot());
+            Assert.Null(root.Parent);
+            Assert.Null(root.Action);
+            Assert.Equal(0.0, root.PathCost);
+            Assert.Single(root.GetPathFromRoot());
+            Assert.Same(root, root.GetPathFromRoot()[0]);
+        }
     }
 }
