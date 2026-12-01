@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <Authors>Donato Meoli, Shobhit Lamba, Federico Stella, manu4rhyme</Authors>
     <OutputType>Library</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>aima</AssemblyName>
