@@ -272,7 +272,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). In short: every change comes with its te
 
 ## Authors
 
-In order of the lines they wrote in the current files: Donato Meoli, Shobhit Lamba, Federico Stella, manu4rhyme; see also [all the contributors](https://github.com/aimacode/aima-csharp/graphs/contributors).
+In order of the lines they wrote in the current files: [Donato Meoli](https://github.com/dmeoli), [Shobhit Lamba](https://github.com/ShobhitLamba), [Federico Stella](https://github.com/ilceltico), [manu4rhyme](https://github.com/manu4rhyme); see also [all the contributors](https://github.com/aimacode/aima-csharp/graphs/contributors).
 
 ## Other aimacode projects
 
