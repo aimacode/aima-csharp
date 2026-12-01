@@ -133,5 +133,18 @@ namespace aima.test
             FullJointDistribution certain = new FullJointDistribution(new double[] { 1, 0 }, Y);
             Assert.Equal(new[] { 1.0, 0.0 }, certain.enumerateJointAsk(Y).getValues());
         }
+
+        [Fact]
+        public void EnumerateJointAskWithTheQueryVariableInTheEvidence()
+        {
+            // the values of X other than the observed one contradict the
+            // evidence, so all the probability goes to the observed value
+            FullJointDistribution P = XY();
+            Assert.Equal(new[] { 0.0, 1.0, 0.0 }, P.enumerateJointAsk(X, A(X, 1)).getValues());
+            Assert.Equal(new[] { 0.0, 0.0, 1.0 }, P.enumerateJointAsk(X, A(X, 2), A(Y, 1)).getValues());
+            Assert.Equal(new[] { 1.0, 0.0 },
+                Toothache().enumerateJointAsk(ExampleRV.CAVITY_RV, A(ExampleRV.CAVITY_RV, true),
+                    A(ExampleRV.TOOTHACHE_RV, true)).getValues());
+        }
     }
 }
