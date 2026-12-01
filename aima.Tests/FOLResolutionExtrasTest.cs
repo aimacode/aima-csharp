@@ -175,5 +175,60 @@ namespace aima.test
             Assert.False(answer.isUnknownDueToTimeout());
             Assert.Empty(answer.getProofs());
         }
+
+        [Theory]
+        [MemberData(nameof(Provers))]
+        public void ResolutionOnAnEmptyKnowledgeBase(string name)
+        {
+            // nothing is entailed by no sentences, and the search ends
+            FOLKnowledgeBase kb = new FOLKnowledgeBase(DomainFactory.kingsDomain(), prover(name));
+            InferenceResult answer = kb.ask(new Predicate("King", new List<Term> { new Constant("John") }));
+            Assert.False(answer.isTrue());
+            Assert.False(answer.isUnknownDueToTimeout());
+            Assert.Empty(answer.getProofs());
+        }
+
+        [Fact]
+        public void ResolutionOnAContradictoryKnowledgeBase()
+        {
+            // King(John) and NOT King(John) resolve to the empty clause, so
+            // the KB entails any sentence, even one about Richard (the set of
+            // support of the OTTER-like prover, complete only when the KB is
+            // satisfiable, is not tried here)
+            FOLParser parser = new FOLParser(DomainFactory.kingsDomain());
+            FOLKnowledgeBase kb = new FOLKnowledgeBase(DomainFactory.kingsDomain(), prover("TFM"));
+            kb.tell(parser.parse("King(John)"));
+            kb.tell(parser.parse("NOT(King(John))"));
+            InferenceResult answer = kb.ask(new Predicate("Evil", new List<Term> { new Constant("Richard") }));
+            Assert.True(answer.isTrue());
+            Assert.False(answer.isUnknownDueToTimeout());
+        }
+
+        [Theory]
+        [MemberData(nameof(Provers))]
+        public void ResolutionOnAQueryContradictingTheKnowledgeBase(string name)
+        {
+            // NOT King(John) contradicts the fact King(John): it is not entailed
+            FOLKnowledgeBase kb = FOLKnowledgeBaseFactory.createKingsKnowledgeBase(prover(name));
+            FOLParser parser = new FOLParser(DomainFactory.kingsDomain());
+            InferenceResult answer = kb.ask(parser.parse("NOT(King(John))"));
+            Assert.False(answer.isTrue());
+            Assert.False(answer.isUnknownDueToTimeout());
+        }
+
+        [Fact]
+        public void ParamodulationFromANegatedEquality()
+        {
+            // only a positive equality can be used to rewrite: NOT(F(A,y) = y)
+            // gives no paramodulant
+            FOLParser parser = parserOf(new[] { "A", "B" }, new[] { "P", "Q", "R" }, new[] { "F" });
+            Clause c1 = clauseOf(parser, "P(F(x,B),x)", "Q(x)");
+            Clause c2 = new Clause(new List<Literal>
+            {
+                new Literal((AtomicSentence)parser.parse("F(A,y) = y"), true),
+                new Literal((AtomicSentence)parser.parse("R(y)"))
+            });
+            Assert.Empty(new Paramodulation().apply(c1, c2));
+        }
     }
 }

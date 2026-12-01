@@ -268,5 +268,40 @@ namespace aima.test
             Assert.Single(subsumed);
             Assert.Equal(two[1], subsumed[0]);
         }
+
+        [Fact]
+        public void CNFConverterKeepsASentenceAlreadyInCNF()
+        {
+            // a disjunction of literals, and a conjunction of them, are
+            // already clauses: the conversion leaves them as they are
+            FOLParser parser = new FOLParser(DomainFactory.lovesAnimalDomain());
+            CNFConverter converter = new CNFConverter(parser);
+            Assert.Equal("[~Cat(Tuna), Animal(Tuna)]",
+                converter.convertToCNF(parser.parse("(NOT(Cat(Tuna)) OR Animal(Tuna))")).ToString());
+            CNF cnf = converter.convertToCNF(parser.parse("(Cat(Tuna) AND (Animal(Tuna) OR Loves(Jack, Tuna)))"));
+            Assert.Equal(2, cnf.getNumberOfClauses());
+            Assert.Equal("[Cat(Tuna)],[Animal(Tuna), Loves(Jack,Tuna)]", cnf.ToString());
+        }
+
+        [Fact]
+        public void SubsumptionWithSeveralSubsumers()
+        {
+            // Cat(x) and Animal(x) both subsume Cat(Tuna) OR Animal(Tuna), which
+            // is eliminated once; Cat(x) alone subsumes Cat(Jack) OR Kills(Jack, Tuna)
+            FOLParser parser = new FOLParser(DomainFactory.lovesAnimalDomain());
+            CNFConverter converter = new CNFConverter(parser);
+            Func<String, Clause> clause = s => converter.convertToCNF(parser.parse(s)).getConjunctionOfClauses()[0];
+            Clause cat = clause("Cat(x)");
+            Clause animal = clause("Animal(y)");
+            Clause both = clause("(Cat(Tuna) OR Animal(Tuna))");
+            Clause catOrKills = clause("(Cat(Jack) OR Kills(Jack, Tuna))");
+            List<Clause> subsumed = SubsumptionElimination.findSubsumedClauses(
+                new List<Clause> { cat, animal, both, catOrKills });
+            Assert.Equal(2, subsumed.Count);
+            Assert.Contains(both, subsumed);
+            Assert.Contains(catOrKills, subsumed);
+            Assert.DoesNotContain(cat, subsumed);
+            Assert.DoesNotContain(animal, subsumed);
+        }
     }
 }
