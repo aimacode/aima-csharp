@@ -623,8 +623,8 @@ namespace aima.test
                 foreach (var (s, e) in solutions)
                 {
                     var (fx, fz) = forward(s, e);
-                    Assert.Equal(x, fx, 9);
-                    Assert.Equal(z, fz, 9);
+                    Assert.InRange(fx - x, -1e-9, 1e-9);
+                    Assert.InRange(fz - z, -1e-9, 1e-9);
                 }
             }
             Assert.Single(inverse(80 * Math.Cos(0.3), 60 + 80 * Math.Sin(0.3))); // as in the community answer: rho = 80
