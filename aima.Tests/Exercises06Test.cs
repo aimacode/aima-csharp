@@ -87,7 +87,8 @@ namespace aima.test
         [Fact]
         public void Ch06Ex02KnightsWhichDoNotAttack()
         {
-            foreach (int n in new[] { 3, 4 })
+            var bounds = new List<int>();
+            foreach (int n in new[] { 2, 3, 4 })
             {
                 Func<int, int, bool> attack = (p, q) =>
                 {
@@ -104,6 +105,7 @@ namespace aima.test
                         bound = squares.Count;
                     }
                 }
+                bounds.Add(bound);
                 foreach (int k in new[] { bound, bound + 1 })
                 {
                     List<Variable> knights = Enumerable.Range(0, k).Select(i => new Variable("K" + i)).ToList();
@@ -132,6 +134,8 @@ namespace aima.test
                     Assert.True(placed.All(p => placed.All(q => !attack(p, q))));
                 }
             }
+            // ceil(n^2 / 2) for n >= 3, and all 4 squares for n = 2, as in the community answer
+            Assert.Equal(new List<int> { 4, 5, 8 }, bounds);
         }
 
         // 6-Constraint-Satisfaction-Problems/ex_3
@@ -177,6 +181,33 @@ namespace aima.test
             Assert.Equal(four, two + two);
             Assert.NotEqual(0, d("T"));
             Assert.NotEqual(0, d("F"));
+            // the puzzle has 7 solutions, among them 734 + 734 = 1468, as in the community answer
+            var solutions = new List<int>();
+            for (int t = 1; t < 10; t++)
+            {
+                for (int w = 0; w < 10; w++)
+                {
+                    for (int o = 0; o < 10; o++)
+                    {
+                        for (int f = 1; f < 10; f++)
+                        {
+                            for (int u = 0; u < 10; u++)
+                            {
+                                for (int r = 0; r < 10; r++)
+                                {
+                                    if (new[] { t, w, o, f, u, r }.Distinct().Count() == 6
+                                        && 2 * (100 * t + 10 * w + o) == 1000 * f + 100 * o + 10 * u + r)
+                                    {
+                                        solutions.Add(100 * t + 10 * w + o);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Assert.Equal(new List<int> { 734, 765, 836, 846, 867, 928, 938 }, solutions);
+            Assert.Contains(two, solutions);
         }
 
         // 6-Constraint-Satisfaction-Problems/ex_6
@@ -225,6 +256,13 @@ namespace aima.test
             Assignment<Variable, int> result = forwardChecking<int>().solve(zebra);
             Assert.NotNull(result);
             Assert.True(result.isSolution(zebra));
+            // the Japanese owns the zebra and the Norwegian drinks water, as in the community answer
+            Func<String, int> house = name => result.getValue(new Variable(name));
+            Assert.Equal(5, house("Zebra"));
+            Assert.Equal(5, house("Japanese"));
+            Assert.Equal(1, house("Water"));
+            Assert.Equal(1, house("Norwegian"));
+            Assert.Equal(2, house("Blue"));
 
             // a second search, which excludes the first solution, fails
             var again = new ZebraCSP();
@@ -243,6 +281,31 @@ namespace aima.test
             csp.setDomain(MapCSP.V, new Domain<String>(MapCSP.RED));
             Assert.Empty(allSolutions(csp));
             Assert.True(new AC3Strategy<Variable, String>().apply(csp.copyDomains()).inconsistencyFound());
+            // as in the community answer: the revisions in the order of the answer empty Q
+            Assert.Equal("SA=B WA=G NT=R Q= NSW=G V=R T=RGB", reviseInOrder("G", "R"));
+        }
+
+        /**
+         * The domains of the coloring of Australia with WA and V given, as strings
+         * of initials, after revising the arcs in the order of the community
+         * answers of exercises 6.11 and 6.12.
+         */
+        private static String reviseInOrder(String wa, String v)
+        {
+            var domains = new Dictionary<String, String>
+            {
+                ["SA"] = "RGB", ["WA"] = wa, ["NT"] = "RGB", ["Q"] = "RGB", ["NSW"] = "RGB", ["V"] = v, ["T"] = "RGB"
+            };
+            var arcs = new[]
+            {
+                ("SA", "WA"), ("SA", "V"), ("NT", "WA"), ("NT", "SA"), ("NSW", "V"), ("NSW", "SA"), ("Q", "SA"),
+                ("Q", "NT"), ("Q", "NSW")
+            };
+            foreach (var (xi, xj) in arcs)
+            {
+                domains[xi] = String.Concat(domains[xi].Where(x => domains[xj].Any(y => y != x)));
+            }
+            return string.Join(" ", domains.Select(e => e.Key + "=" + e.Value));
         }
 
         // 6-Constraint-Satisfaction-Problems/ex_12
@@ -254,6 +317,8 @@ namespace aima.test
             csp.setDomain(MapCSP.V, new Domain<String>(MapCSP.BLUE));
             Assert.Empty(allSolutions(csp));
             Assert.True(new AC3Strategy<Variable, String>().apply(csp.copyDomains()).inconsistencyFound());
+            // as in the community answer: the revisions in the order of the answer empty Q
+            Assert.Equal("SA=G WA=R NT=B Q= NSW=R V=B T=RGB", reviseInOrder("R", "B"));
         }
 
         // a random binary CSP whose constraints allow each pair of values with probability 0.7
@@ -370,6 +435,18 @@ namespace aima.test
             Assert.True(result.isSolution(csp));
             // going from the root, X = 1 is kept and leaves Z without a value
             Assert.Null(rootToLeafChain(csp, new List<Variable> { x, y, z }));
+            // the chain of the community answer: A in {2, 1}, B in {1, 2}, C in {1}
+            Variable a = new Variable("A"), b = new Variable("B"), c = new Variable("C");
+            var chain = new CSP<Variable, String>(new List<Variable> { a, b, c });
+            chain.setDomain(a, new Domain<String>("2", "1"));
+            chain.setDomain(b, new Domain<String>("1", "2"));
+            chain.setDomain(c, new Domain<String>("1"));
+            chain.addConstraint(new NotEqualConstraint<Variable, String>(a, b));
+            chain.addConstraint(new NotEqualConstraint<Variable, String>(b, c));
+            Assert.Null(rootToLeafChain(chain, new List<Variable> { a, b, c }));
+            Assignment<Variable, String> solved = new TreeCspSolver<Variable, String>().solve(chain);
+            // as in the community answer
+            Assert.Equal("1 2 1", solved.getValue(a) + " " + solved.getValue(b) + " " + solved.getValue(c));
         }
 
         // 6-Constraint-Satisfaction-Problems/ex_16
@@ -377,6 +454,8 @@ namespace aima.test
         public void Ch06Ex16MinConflictsOnAnEasySudoku()
         {
             var sudoku = new SudokuCSP(SudokuCSP.EASY1);
+            // as in the community answer
+            Assert.Equal(32, SudokuCSP.EASY1.Count(ch => ch != '.'));
             Assignment<Variable, int> result = new MinConflictsSolver<Variable, int>(2000, new Random(16))
                 .solve(sudoku);
             if (result != null)
@@ -456,6 +535,20 @@ namespace aima.test
             Assert.NotNull(tiling);
             Assert.True(tiling.isSolution(row));
             Assert.Throws<ArgumentException>(() => new TreeCspSolver<Variable, int>().solve(dominoes(board(2, 3))));
+            Assert.Equal(8, allSolutions(csp).Count); // as in the community answer
+            // as in the community answer: the only tiling of the row of 6 squares, each
+            // square paired with its east (3) or west (2) neighbour
+            List<Assignment<Variable, int>> rowTilings = allSolutions(row);
+            Assert.Single(rowTilings);
+            for (int c = 0; c < 6; c++)
+            {
+                Assert.Equal(c % 2 == 0 ? 3 : 2, tiling.getValue(square(0, c)));
+                Assert.Equal(c % 2 == 0 ? 3 : 2, rowTilings[0].getValue(square(0, c)));
+            }
+            // and the T of 4 squares has none
+            Assert.Empty(allSolutions(dominoes(new List<(int, int)> { (0, 0), (0, 1), (0, 2), (1, 1) })));
+            // a 2x4 board without two opposite corners has 2 squares of one colour and 4 of the other
+            Assert.Null(forwardChecking<int>().solve(dominoes(board(2, 4).Where(cell => cell != (0, 0) && cell != (1, 3)).ToList())));
         }
 
         private static NaryConstraint<Variable, VAL> binaryOf<VAL>(Variable x, Variable y,
@@ -844,6 +937,11 @@ namespace aima.test
             // mainland is a tree colored by the tree solver with G and B
             Dictionary<String, List<String>> australia = MapColoringCSP.parseNeighbors(MapColoringCSP.AUSTRALIA);
             Assert.Equal(new List<String> { "SA" }, cycleCutset(australia));
+            // as in the community answer: Australia, the complete graph on 5 nodes and two triangles
+            Assert.Equal(new List<int> { 1, 3, 2 }, new[]
+            {
+                MapColoringCSP.AUSTRALIA, "0: 1 2 3 4; 1: 2 3 4; 2: 3 4; 3: 4", "0: 1 2; 1: 2; 3: 4 5; 4: 5"
+            }.Select(g => cycleCutset(MapColoringCSP.parseNeighbors(g)).Count).ToList());
             var mainland = new List<String> { "WA", "NT", "Q", "NSW", "V" };
             CSP<Variable, String> tree = coloringInOrder(
                 mainland.ToDictionary(v => v, v => australia[v].Where(w => mainland.Contains(w)).ToList()), mainland,
