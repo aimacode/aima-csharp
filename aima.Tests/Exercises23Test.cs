@@ -941,6 +941,12 @@ namespace aima.test
                 Assert.NotEmpty(converted.parses(s));
                 Assert.True(cykAccepts(s));
             }
+            // as in the community answer: 15 binary rules, 17 words for NP and 12 for VP, and
+            // no lexical category left for Pronoun, Name and Verb
+            Assert.Equal("15 17 12", cnf.cnfRules().Count + " " + cnf.wordsOf("NP").Count + " " + cnf.wordsOf("VP").Count);
+            Assert.Empty(cnf.getLexicalCategories().Intersect(new[] { "Pronoun", "Name", "Verb" }));
+            Assert.Equal("Article Noun | Digit Digit | NP PP | NP RelClause",
+                string.Join(" | ", cnf.rewritesFor("NP").Select(rhs => string.Join(" ", rhs)).OrderBy(r => r, StringComparer.Ordinal)));
         }
 
         // 23-Natural-Language-For-Communication/ex_21
