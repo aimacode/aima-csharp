@@ -63,6 +63,18 @@ namespace aima.test
             }
         }
 
+        // the most general unifier of two sentences, each variable followed by its
+        // term with the substitution applied until nothing changes, in order
+        private static string mgu(FOLParser parser, string s1, string s2)
+        {
+            Dictionary<Variable, Term> theta = new Unifier().unify(parser.parse(s1), parser.parse(s2));
+            return theta == null ? null : string.Join(" ", theta.Keys.OrderBy(v => v.getValue(), StringComparer.Ordinal)
+                .Select(v => v.getValue() + "=" + resolve(theta, v)));
+        }
+
+        private static readonly FOLParser UNIFY_PARSER = new FOLParser(domainOf(new[] { "A", "B", "John", "Jerry", "IBM", "X", "Y" },
+            new[] { "P", "Q", "Older", "Knows", "Employs", "Geq" }, new[] { "G", "F", "Father", "Mother" }));
+
         // 9-Inference-In-First-Order-Logic/ex_4
         [Fact]
         public void Ch09Ex04UnifiersMakeThePairsIdentical()
@@ -74,6 +86,9 @@ namespace aima.test
                 new[] { "Older(Father(y),y)", "Older(Father(x),John)" },
                 new[] { "Knows(Father(y),y)", "Knows(x,x)" }
             }, new[] { true, false, true, false });
+            // as in the community answer
+            Assert.Equal("x=A y=B z=B", mgu(UNIFY_PARSER, "P(A,B,B)", "P(x,y,z)"));
+            Assert.Equal("x=John y=John", mgu(UNIFY_PARSER, "Older(Father(y),y)", "Older(Father(x),John)"));
         }
 
         // 9-Inference-In-First-Order-Logic/ex_5
@@ -87,6 +102,9 @@ namespace aima.test
                 new[] { "Older(Father(y),y)", "Older(Father(x),Jerry)" },
                 new[] { "Knows(Father(y),y)", "Knows(x,x)" }
             }, new[] { true, false, true, false });
+            // as in the community answer: the most general unifiers
+            Assert.Equal("x=A y=A z=B", mgu(UNIFY_PARSER, "P(A,A,B)", "P(x,y,z)"));
+            Assert.Equal("x=Jerry y=Jerry", mgu(UNIFY_PARSER, "Older(Father(y),y)", "Older(Father(x),Jerry)"));
         }
 
         // 9-Inference-In-First-Order-Logic/ex_7
@@ -142,6 +160,52 @@ namespace aima.test
             Assert.True(kb.ask("P(B)").isTrue());
             Assert.True(kb.ask("P(F(B))").isTrue());
             Assert.False(kb.ask("Q(A)").isTrue());
+            // as in the community answer: FC stops with these facts, which the failed
+            // query of Q(A) has added to the KB
+            Assert.Equal(new HashSet<string> { "A", "F(B)", "B" }, answers(kb.ask("P(x)"), "x"));
+            Assert.Equal(new HashSet<string> { "B" }, answers(kb.ask("Q(x)"), "x"));
+        }
+
+        // 9-Inference-In-First-Order-Logic/ex_10
+        [Fact]
+        public void Ch09Ex10ADefiniteClauseForEveryThreeSatProblem()
+        {
+            // as in the community answer: one definite clause and 9 ground facts encode
+            // any 3-SAT problem; the conclusion is Satisfiable(Problem)
+            Func<IEnumerable<string>, string> conjunction = atoms => atoms.Aggregate((a, b) => "(" + a + " AND " + b + ")");
+            Func<int[][], FOLKnowledgeBase> satKB = clauses =>
+            {
+                FOLKnowledgeBase kb = new FOLKnowledgeBase(domainOf(new[] { "T", "F", "Problem" },
+                    new[] { "Not", "Or", "Satisfiable" }, new string[0]), new FOLBCAsk());
+                kb.tell("Not(T,F)");
+                kb.tell("Not(F,T)");
+                int facts = 2;
+                foreach (string a in new[] { "T", "F" })
+                {
+                    foreach (string b in new[] { "T", "F" })
+                    {
+                        foreach (string c in new[] { "T", "F" })
+                        {
+                            if (a == "T" || b == "T" || c == "T")
+                            {
+                                kb.tell("Or(" + a + "," + b + "," + c + ")");
+                                facts++;
+                            }
+                        }
+                    }
+                }
+                Assert.Equal(9, facts);
+                Func<int, string> lit = l => (l > 0 ? "x" : "n") + Math.Abs(l);
+                IEnumerable<string> body = Enumerable.Range(1, 3).Select(i => "Not(x" + i + ",n" + i + ")")
+                    .Concat(clauses.Select(cl => "Or(" + string.Join(",", cl.Select(lit)) + ")"));
+                kb.tell("(" + conjunction(body) + " => Satisfiable(Problem))");
+                return kb;
+            };
+            int[][] satisfiable = { new[] { 1, 2, -3 }, new[] { -1, 2, 3 }, new[] { -2, -3, 1 }, new[] { -1, -2, -3 } };
+            Assert.True(satKB(satisfiable).ask("Satisfiable(Problem)").isTrue());
+            int[][] allSigns = Enumerable.Range(0, 8)
+                .Select(signs => new[] { 1, 2, 3 }.Select((v, i) => ((signs >> i) & 1) == 0 ? v : -v).ToArray()).ToArray();
+            Assert.False(satKB(allSigns).ask("Satisfiable(Problem)").isTrue());
         }
 
         // 9-Inference-In-First-Order-Logic/ex_17
@@ -188,6 +252,14 @@ namespace aima.test
             InferenceResult result = kb.ask("P(2," + list("1", "a", "3") + ")");
             Assert.Single(result.getProofs());
             Assert.Equal(new HashSet<string> { "2" }, answers(result, "a"));
+            // as in the community answer: the solutions in order, and none for the empty list
+            Assert.Equal(new List<string> { "2", "1", "3" }, orderedAnswers(kb.ask("P(a," + list("2", "1", "3") + ")"), "a"));
+            Assert.False(kb.ask("P(a,Nil)").isTrue());
+        }
+
+        private static List<string> orderedAnswers(InferenceResult result, string variable)
+        {
+            return result.getProofs().Select(p => p.getAnswerBindings()[new Variable(variable)].ToString()).ToList();
         }
 
         // 9-Inference-In-First-Order-Logic/ex_19
@@ -199,6 +271,9 @@ namespace aima.test
             Assert.Equal(new HashSet<string> { "2" }, answers(kb.ask("P(2," + list("1", "a", "3") + ")"), "a"));
             Assert.False(kb.ask("P(2," + list("1", "3") + ")").isTrue());
             Assert.False(kb.ask("P(a,Nil)").isTrue());
+            // as in the community answer: the solutions in order
+            Assert.Equal(new List<string> { "1", "2", "3" }, orderedAnswers(kb.ask("P(a," + list("1", "2", "3") + ")"), "a"));
+            Assert.Equal(new List<string> { "2" }, orderedAnswers(kb.ask("P(2," + list("1", "a", "3") + ")"), "a"));
         }
 
         // 9-Inference-In-First-Order-Logic/ex_21
@@ -238,6 +313,11 @@ namespace aima.test
         {
             string barber = "EXISTS p FORALL q (S(p,q) <=> NOT(S(q,q)))";
             Assert.True(refutes(domainOf(new string[0], new[] { "S" }, new string[0]), barber));
+            // as in the community answer: S(P, q) | S(q, q) and ~S(P, q) | ~S(q, q), with P
+            // the Skolem constant
+            FOLParser sParser = new FOLParser(domainOf(new string[0], new[] { "S" }, new string[0]));
+            Assert.Equal("[S(SC0,q), S(q,q)],[~S(SC0,q), ~S(q,q)]",
+                new CNFConverter(sParser).convertToCNF(sParser.parse(barber)).ToString());
             // while a barber who shaves everybody is consistent
             Assert.False(refutes(domainOf(new string[0], new[] { "S" }, new string[0]), "EXISTS p FORALL q S(p,q)"));
         }
@@ -253,6 +333,11 @@ namespace aima.test
             Assert.Contains(clauseOf(parser, "Q(A)", "~Q(B)"), resolvents);
             Assert.Contains(clauseOf(parser, "P(B)", "~P(A)"), resolvents);
             Assert.NotEqual(clauseOf(parser, "Q(A)", "~Q(B)"), clauseOf(parser, "P(B)", "~P(A)"));
+            // as in the community answer
+            List<Clause> twoWays = c1.binaryResolvents(clauseOf(parser, "~P(A)", "~P(B)"));
+            Assert.Equal(2, twoWays.Distinct().Count());
+            Assert.Contains(clauseOf(parser, "Q(A)", "~P(B)"), twoWays);
+            Assert.Contains(clauseOf(parser, "Q(B)", "~P(A)"), twoWays);
         }
 
         private static Clause clauseOf(FOLParser parser, params string[] literals)
@@ -273,6 +358,12 @@ namespace aima.test
             // the premise alone, and the negated conclusion alone, are consistent
             Assert.False(refutes(domainOf(new string[0], HEAD_PREDICATES, new string[0]), premise));
             Assert.False(refutes(domainOf(new string[0], HEAD_PREDICATES, new string[0]), "NOT(" + conclusion + ")"));
+            // as in the community answer: one clause for the premise, three for the
+            // negated conclusion
+            FOLParser parser = new FOLParser(domainOf(new string[0], HEAD_PREDICATES, new string[0]));
+            Assert.Equal("[Animal(x), ~" + kind + "(x)] | [HeadOf(SC0,SC1)],[" + kind + "(SC1)],[~Animal(y), ~HeadOf(SC0,y)]",
+                new CNFConverter(parser).convertToCNF(parser.parse(premise)) + " | "
+                + new CNFConverter(parser).convertToCNF(parser.parse("NOT(" + conclusion + ")")));
         }
 
         // 9-Inference-In-First-Order-Logic/ex_27
@@ -298,6 +389,10 @@ namespace aima.test
             Assert.True(refutes(domainOf(new string[0], new[] { "Geq" }, new string[0]), b, "NOT(" + a + ")"));
             // the Skolem functions make the unifications fail the occurs check
             Assert.False(refutes(domainOf(new string[0], new[] { "Geq" }, new string[0]), a, "NOT(" + b + ")"));
+            // as in the community answer: one step with {x/X, y/Y} in (f), the occurs
+            // check in (g)
+            Assert.Equal("x=X y=Y", mgu(UNIFY_PARSER, "Geq(x,Y)", "Geq(X,y)"));
+            Assert.Null(mgu(UNIFY_PARSER, "Geq(x,F(x))", "Geq(G(y),y)"));
         }
 
         // the terms obtained from t by replacing some of its subterms with
@@ -417,6 +512,14 @@ namespace aima.test
             List<Predicate> top = lattice.Where(n => lattice.All(m => subsumes(n, m))).ToList();
             Assert.Single(top);
             Assert.All(top[0].getTerms(), t => Assert.IsType<Variable>(t));
+            // as in the community answer: the lattice of Employs(IBM, y) has four nodes,
+            // and the query Employs(x, Father(x)) unifies only with the second sentence
+            foreach (string node in new[] { "Employs(x,y)", "Employs(IBM,y)", "Employs(x,x)", "Employs(IBM,IBM)" })
+            {
+                Assert.NotNull(mgu(UNIFY_PARSER, node, "Employs(IBM,y)"));
+            }
+            Assert.Null(new Unifier().unify(UNIFY_PARSER.parse("Employs(x,Father(x))"), b));
+            Assert.Equal("x=IBM y=Father(IBM)", mgu(UNIFY_PARSER, "Employs(x,Father(x))", "Employs(IBM,y)"));
         }
 
         // the substitution theta applied until nothing changes
@@ -610,6 +713,10 @@ namespace aima.test
             {
                 Assert.True(fc.ask("Horse(" + horse + ")").isTrue());
             }
+            // as in the community answer: forward chaining finds exactly these two, the
+            // failed query of Cow(Charlie) adding all it infers to the KB
+            Assert.False(fc.ask("Cow(Charlie)").isTrue());
+            Assert.Equal(new HashSet<string> { "Bluebeard", "Charlie" }, answers(fc.ask("Horse(h)"), "h"));
         }
 
         // 9-Inference-In-First-Order-Logic/ex_20
@@ -668,6 +775,23 @@ namespace aima.test
             // the only path from A to the goal E
             Assert.Equal(new HashSet<string> { list("A", "C", "E") }, answers(result, "p"));
             Assert.False(kb.ask("Solve(B,p)").isTrue());
+            // the graph of the community answer, whose first path is S, A, C, G
+            FOLKnowledgeBase answer = new FOLKnowledgeBase(domainOf(new[] { "S", "A", "B", "C", "D", "G", "Nil" },
+                new[] { "Successor", "Goal", "Solve" }, new[] { "Cons" }), new FOLBCAsk());
+            foreach (string[] s in new[]
+            {
+                new[] { "S", "A" }, new[] { "S", "B" }, new[] { "A", "C" }, new[] { "B", "C" }, new[] { "C", "G" }, new[] { "A", "D" }
+            })
+            {
+                answer.tell("Successor(" + s[0] + "," + s[1] + ")");
+            }
+            answer.tell("Goal(G)");
+            answer.tell("(Goal(x) => Solve(x,Cons(x,Nil)))");
+            answer.tell("((Successor(x,y) AND Solve(y,p)) => Solve(x,Cons(x,p)))");
+            InferenceResult paths = answer.ask("Solve(S,p)");
+            Assert.Equal(new HashSet<string> { list("S", "A", "C", "G"), list("S", "B", "C", "G") }, answers(paths, "p"));
+            // as in the community answer
+            Assert.Equal(list("S", "A", "C", "G"), paths.getProofs()[0].getAnswerBindings()[new Variable("p")].ToString());
         }
 
         private static Predicate renameApart(Predicate p, int[] counter)
@@ -758,6 +882,16 @@ namespace aima.test
             Assert.Equal("John", resolve(theta, y).ToString());
             // the query that cannot be derived reaches the bound
             Assert.Null(boundedFC(facts, premises, conclusion, P("Ancestor(Mother(John),Mother(Mother(John)))"), 5));
+            // as in the community answer: (1) at once, (2) and (3) after one iteration of
+            // inference, (3) with y unbound; a bound of k + 1 allows k iterations
+            Assert.NotNull(boundedFC(facts, premises, conclusion, P("Ancestor(Mother(y),John)"), 1));
+            Assert.Null(boundedFC(facts, premises, conclusion, P("Ancestor(Mother(Mother(y)),John)"), 1));
+            theta = boundedFC(facts, premises, conclusion, P("Ancestor(Mother(Mother(y)),John)"), 2);
+            Assert.Equal("John", resolve(theta, y).ToString());
+            Assert.Null(boundedFC(facts, premises, conclusion, P("Ancestor(Mother(Mother(Mother(y))),Mother(y))"), 1));
+            theta = boundedFC(facts, premises, conclusion, P("Ancestor(Mother(Mother(Mother(y))),Mother(y))"), 2);
+            Assert.NotNull(theta);
+            Assert.IsType<Variable>(resolve(theta, y));
         }
     }
 }
