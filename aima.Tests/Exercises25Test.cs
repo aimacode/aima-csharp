@@ -422,8 +422,9 @@ namespace aima.test
                 OnlineDFSAgent agent = new OnlineDFSAgent(
                     new OnlineSearchProblem(new MazeActions(grid), new DefaultGoalTest((7, 7))), new CellOfPercept());
                 (int, int) state = (0, 0);
-                // each passage is walked at most twice, once in each direction
-                for (int steps = 0; steps < 4 * free.Count; steps++)
+                // the walk stays within twice the number of moves between free cells
+                int moves = free.Sum(f => new MazeActions(grid).actions(f).Count);
+                for (int steps = 0; steps < 2 * moves; steps++)
                 {
                     aima.core.agent.Action a = agent.execute(new CellPercept(state));
                     if (a.isNoOp())
