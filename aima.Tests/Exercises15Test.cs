@@ -62,6 +62,30 @@ namespace aima.test
                 previous = p;
             }
             AssertClose(fixedPoint, previous, 1e-9);
+            // as in the community answer: the filtered values, the fixed point and the forecasts
+            CategoricalDistribution g = new ProbabilityTable(new double[] { 0.5, 0.5 }, ExampleRV.RAIN_t_RV);
+            var filtered = new List<double>();
+            for (int t = 1; t <= 3; t++)
+            {
+                g = hmm.forward(g, Umbrella(true));
+                filtered.Add(Math.Round(g.getValues()[0], 3));
+            }
+            Assert.Equal(new List<double> { 0.818, 0.883, 0.895 }, filtered);
+            Assert.Equal(0.8967, Math.Round(fixedPoint, 4));
+            AssertClose((-0.05 + Math.Sqrt(0.3049)) / 0.56, fixedPoint);
+            double[] two = hmm.forward(hmm.forward(new ProbabilityTable(new double[] { 0.5, 0.5 }, ExampleRV.RAIN_t_RV),
+                Umbrella(true)), Umbrella(true)).getValues();
+            Assert.Equal(0.8834, Math.Round(two[0], 4));
+            double rain = two[0];
+            var forecast = new List<double>();
+            for (int k = 1; k <= 20; k++)
+            {
+                rain = 0.7 * rain + 0.3 * (1 - rain);
+                forecast.Add(rain);
+                AssertClose(0.5 + 0.38336 * Math.Pow(0.4, k), rain, 1e-5);
+            }
+            Assert.Equal(new[] { 0.6533, 0.5613, 0.5245, 0.5098, 0.5039, 0.5016, 0.5006, 0.5003 },
+                forecast.Take(8).Select(v => Math.Round(v, 4)));
 
             // prediction from u1, u2 converges to 0.5
             DBNUnrolling unrolling = new DBNUnrolling(DynamicBayesNetExampleFactory.getUmbrellaWorldNetwork());
@@ -115,6 +139,28 @@ namespace aima.test
             double[] x1 = T.transpose().times(model.getPrior()).getRowPackedCopy();
             Assert.True(x1[i0] * T.get(i0, i1) > 0);
             Assert.Equal(new List<object> { "A", "A" }, path);
+
+            // the chain of the community answer: from S to A (0.4), staying there, or to B
+            // (0.6), which then splits evenly between C and D; the sensor tells nothing
+            RandVar Y = new RandVar("Y", new ArbitraryTokenDomain("S", "A", "B", "C", "D"));
+            Matrix chain = new Matrix(new double[][]
+            {
+                new double[] { 0, 0.4, 0.6, 0, 0 }, new double[] { 0, 1, 0, 0, 0 }, new double[] { 0, 0, 0, 0.5, 0.5 },
+                new double[] { 0, 0, 0, 1, 0 }, new double[] { 0, 0, 0, 0, 1 }
+            });
+            HMM answer = new HMM(Y, chain, new Dictionary<object, Matrix> { ["o"] = Matrix.identity(5, 5) },
+                HMM.columnVector(new double[] { 1, 0, 0, 0, 0 }));
+            List<CategoricalDistribution> answerSmoothed = new HMMForwardBackward(answer).forwardBackward(ev,
+                new ProbabilityTable(new double[] { 1, 0, 0, 0, 0 }, Y));
+            // as in the community answer
+            Assert.Equal(new[] { 0, 0.4, 0.6, 0, 0 }, answerSmoothed[0].getValues().Select(v => Math.Round(v, 9)));
+            Assert.Equal(new[] { 0, 0.4, 0, 0.3, 0.3 }, answerSmoothed[1].getValues().Select(v => Math.Round(v, 9)));
+            // the most likely states, B then A, make an impossible sequence, while the
+            // most likely sequence is A, A
+            Assert.Equal(new[] { 2, 1 }, answerSmoothed.Select(d => Array.IndexOf(d.getValues(), d.getValues().Max())));
+            Assert.Equal(0.0, chain.get(2, 1));
+            Assert.Equal(new List<object> { "A", "A" }, new Viterbi(answer).mostLikelySequence(ev, out double[] _));
+            AssertClose(0.4, chain.get(0, 1) * chain.get(1, 1));
         }
 
         // 15-Probabilistic-Reasoning-Over-Time/ex_5
@@ -148,6 +194,16 @@ namespace aima.test
                 product *= umbrellas[k - 1] ? pk[0] : pk[1];
             }
             AssertClose(product, likelihood, 1e-12);
+            // as in the community answer: L(u1) = 0.55, L(u1, u2) = 0.3515
+            var likelihoods = new List<double>();
+            Matrix m = model.getPrior();
+            for (int k = 0; k < 2; k++)
+            {
+                m = model.getEvidence(Umbrella(true)).times(model.getTransitionModel().transpose()).times(m);
+                likelihoods.Add(m.getRowPackedCopy().Sum());
+            }
+            AssertClose(0.55, likelihoods[0], 1e-12);
+            AssertClose(0.3515, likelihoods[1], 1e-12);
         }
 
         // 15-Probabilistic-Reasoning-Over-Time/ex_14
@@ -166,6 +222,25 @@ namespace aima.test
                 double fixedPoint = (-sx + Math.Sqrt(sx * sx + 4 * sx * sz)) / 2;
                 Assert.True(fixedPoint > 0);
                 AssertClose(fixedPoint, estimates[199].getCovariance().get(0, 0), 1e-9);
+            }
+            // as in the community answer: sigma_t^2 from sigma_0^2 = 1 at t = 1, 2, 3, 5,
+            // 10, and the limit
+            var table = new (double, double, double[])[]
+            {
+                (1, 1, new[] { 0.667, 0.625, 0.619, 0.618, 0.618, 0.618 }), (4, 1, new[] { 0.833, 0.829, 0.828, 0.828, 0.828, 0.828 }),
+                (1, 4, new[] { 1.333, 1.474, 1.528, 1.557, 1.562, 1.562 }), (0.01, 1, new[] { 0.502, 0.339, 0.259, 0.181, 0.120, 0.095 }),
+                (1, 0.01, new[] { 0.00995, 0.00990, 0.00990, 0.00990, 0.00990, 0.00990 })
+            };
+            foreach (var (sx, sz, row) in table)
+            {
+                KalmanFilter kf = new KalmanFilter(new Matrix(new[] { new[] { 1.0 } }), new Matrix(new[] { new[] { 1.0 } }),
+                    new Matrix(new[] { new[] { sx } }), new Matrix(new[] { new[] { sz } }));
+                List<KalmanFilter.Estimate> estimates = kf.filter(new KalmanFilter.Estimate(KalmanFilter.columnVector(0),
+                    new Matrix(new[] { new[] { 1.0 } })), Enumerable.Range(0, 10).Select(i => new[] { 0.0 }).ToList());
+                double fixedPoint = (-sx + Math.Sqrt(sx * sx + 4 * sx * sz)) / 2;
+                int digits = sz < 0.1 ? 5 : 3;
+                Assert.Equal(row, new[] { 0, 1, 2, 4, 9 }.Select(t => estimates[t].getCovariance().get(0, 0)).Concat(new[] { fixedPoint })
+                    .Select(v => Math.Round(v, digits)));
             }
         }
 
@@ -194,7 +269,7 @@ namespace aima.test
         // the single observation of the HMM version, with four values
         private static readonly RandVar OBS = new RandVar("Observation", new ArbitraryTokenDomain("re_sc", "re_nsc", "nre_sc", "nre_nsc"));
 
-        private static HMM SleepHMM()
+        private static HMM SleepHMM(double esGivenNotEs = 0.3)
         {
             Dictionary<object, Matrix> sensor = new Dictionary<object, Matrix>();
             foreach (bool r in new[] { true, false })
@@ -206,7 +281,7 @@ namespace aima.test
                     sensor[Symbol(r, s)] = new Matrix(new double[][] { new[] { pTrue, 0.0 }, new[] { 0.0, pFalse } });
                 }
             }
-            Matrix T = new Matrix(new double[][] { new[] { 0.8, 0.2 }, new[] { 0.3, 0.7 } });
+            Matrix T = new Matrix(new double[][] { new[] { 0.8, 0.2 }, new[] { esGivenNotEs, 1 - esGivenNotEs } });
             return new HMM(ES_t, T, sensor, HMM.columnVector(new double[] { 0.7, 0.3 }));
         }
 
@@ -222,6 +297,22 @@ namespace aima.test
         public void Ch15Ex15SleepDBNAndHMMAgree()
         {
             SleepDBNAndHMMAgree();
+            // as in the community answer: symbols (red, class) = TT, TF, FT, FF
+            SleepMatrices(SleepHMM(), new[] { 0.8, 0.2, 0.3, 0.7 });
+        }
+
+        private static void SleepMatrices(HMM hmm, double[] transition)
+        {
+            Assert.Equal(transition, hmm.getTransitionModel().getRowPackedCopy().Select(v => Math.Round(v, 9)));
+            double[][] sensor = { new[] { 0.02, 0.18, 0.08, 0.72 }, new[] { 0.21, 0.49, 0.09, 0.21 } };
+            string[] symbols = { Symbol(true, true), Symbol(true, false), Symbol(false, true), Symbol(false, false) };
+            for (int s = 0; s < 2; s++)
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    AssertClose(sensor[s][k], hmm.getSensorModel()[symbols[k]].get(s, s));
+                }
+            }
         }
 
         // 15-Probabilistic-Reasoning-Over-Time/ex_16
@@ -229,6 +320,8 @@ namespace aima.test
         public void Ch15Ex16SleepDBNAndHMMAgree()
         {
             SleepDBNAndHMMAgree();
+            // as in the community answer, with P(es_t | ~es_t-1) = 0.2
+            SleepMatrices(SleepHMM(0.2), new[] { 0.8, 0.2, 0.2, 0.8 });
         }
 
         private static void SleepDBNAndHMMAgree()
@@ -284,6 +377,9 @@ namespace aima.test
             {
                 AssertClose(fb[t].getValues()[0], smoothed[t]);
             }
+            // as in the community answer
+            Assert.Equal(new[] { 0.8643, 0.5010, 0.1045 }, filtered.Select(v => Math.Round(v, 4)));
+            Assert.Equal(new[] { 0.7277, 0.2757, 0.1045 }, smoothed.Select(v => Math.Round(v, 4)));
         }
 
         // 15-Probabilistic-Reasoning-Over-Time/ex_18
@@ -317,6 +413,18 @@ namespace aima.test
             }
             Assert.True(previousDistance < 1e-6);
             Assert.True(fixedPoint > 0);
+            // as in the community answer: the filtered values from P(es_0) = 0.7, and the
+            // fixed point
+            var values = new List<double>();
+            List<List<AssignmentProposition>> every = new List<List<AssignmentProposition>>();
+            for (int t = 1; t <= 4; t++)
+            {
+                every.Add(Observe(true, true));
+                values.Add(Math.Round(unrolling.filter(every, ES_t, new EliminationAsk()).getValues()[0], 4));
+            }
+            Assert.Equal(new List<double> { 0.1503, 0.0541, 0.0442, 0.0433 }, values);
+            Assert.Equal(0.0432, Math.Round(fixedPoint, 4));
+            AssertClose((0.143 - Math.Sqrt(0.018169)) / 0.19, fixedPoint);
         }
 
         private static HMM TwoStateHMM(double[][] transition, double sensorTrue0, double sensorTrue1, double[] prior)
@@ -546,6 +654,13 @@ namespace aima.test
                 double[] noisy = Filter(MazeHMM(epsilon, out _, out _), observations);
                 Assert.Equal(ArgMax(exact), ArgMax(noisy));
             }
+            // as in the community answer: P((2, 3) | e) for epsilon = 0.2, 0.1, 0.01, 0.001
+            double[] expected = { 0.7207, 0.8569, 0.9851, 0.9985 };
+            double[] epsilons = { 0.2, 0.1, 0.01, 0.001 };
+            for (int k = 0; k < 4; k++)
+            {
+                AssertClose(expected[k], Filter(MazeHMM(epsilons[k], out _, out _), observations)[Cell(2, 3)], 1e-4);
+            }
         }
 
         private static readonly int[][] HEADINGS = { new[] { 0, 1 }, new[] { 1, 0 }, new[] { 0, -1 }, new[] { -1, 0 } };
@@ -693,6 +808,14 @@ namespace aima.test
                 Assert.Equal(sizes[0][1], s[1]);
                 Assert.True(s[0] <= 3 && s[1] <= 3);
             });
+            // as in the community answer: P(r3 | u1, u2, u3) = 0.8945, factors of at most 2 variables
+            DBNUnrolling three = new DBNUnrolling(DynamicBayesNetExampleFactory.getUmbrellaWorldNetwork());
+            BayesianNetwork net = three.unroll(3);
+            AssignmentProposition[] u = Enumerable.Range(1, 3).Select(i => Is(three.variableAt(ExampleRV.UMBRELLA_t_RV, i), true)).ToArray();
+            double r3 = Eliminate(net, three.variableAt(ExampleRV.RAIN_t_RV, 3), u,
+                Enumerable.Range(0, 3).Select(i => three.variableAt(ExampleRV.RAIN_t_RV, i)).ToList(), out int largest);
+            AssertClose(0.8945, r3, 1e-4);
+            Assert.Equal(2, largest);
         }
 
         // variable elimination in the given order: P(query = true | e), and
