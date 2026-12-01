@@ -191,5 +191,76 @@ namespace aima.test
                 }
             }
         }
+
+        [Fact]
+        public void CitationWorldWithNoCitationOrOne()
+        {
+            CitationWorld none = CitationWorld.generate(0, new Random(7));
+            Assert.Empty(none.citations);
+            Assert.NotEmpty(none.researchers);
+            for (int seed = 0; seed < 10; seed++)
+            {
+                CitationWorld one = CitationWorld.generate(1, new Random(seed));
+                // a single citation, unless there is no paper to cite
+                Assert.Equal(one.papers.Count > 0 ? 1 : 0, one.citations.Count);
+            }
+        }
+
+        [Fact]
+        public void SeismicWorldWithoutTimeOrStationsAndWithOneStation()
+        {
+            SeismicWorld empty = SeismicWorld.generate(new List<double[]>(), 0.0, new Random(8));
+            Assert.Empty(empty.events);
+            Assert.Empty(empty.detections);
+            // no stations: the events happen, but nothing detects them
+            SeismicWorld unobserved = SeismicWorld.generate(new List<double[]>(), 36000.0, new Random(9));
+            Assert.Empty(unobserved.detections);
+            SeismicWorld single = SeismicWorld.generate(new List<double[]> { new double[] { 0.0, 0.0 } }, 36000.0, new Random(10));
+            Assert.NotEmpty(single.detections);
+            Assert.All(single.detections, d => Assert.Equal(0, d.station));
+        }
+
+        [Fact]
+        public void RadarWorldWithoutStepsAndWithCertainDetections()
+        {
+            RadarWorld empty = RadarWorld.generate(0, new Random(11));
+            Assert.Empty(empty.aircraft);
+            Assert.Empty(empty.blips);
+            double[,] F = RadarWorld.DEFAULT_F, sigmaX = RadarWorld.DEFAULT_SIGMA_X;
+            double[,] H = RadarWorld.DEFAULT_H, sigmaZ = RadarWorld.DEFAULT_SIGMA_Z;
+            double[] region = { 0, 100, 0, 100 };
+            // detection probability 0 and no false alarms: no blip at all
+            RadarWorld blind = RadarWorld.generate(20, 0.5, 0.1, 0.0, F, sigmaX, H, sigmaZ, region, x => 0.0, new Random(12));
+            Assert.NotEmpty(blind.aircraft);
+            Assert.Empty(blind.blips);
+            // detection probability 1, no exits and no false alarms: a blip
+            // for each aircraft at each step since it entered
+            RadarWorld sharp = RadarWorld.generate(20, 0.5, 0.0, 0.0, F, sigmaX, H, sigmaZ, region, x => 1.0, new Random(13));
+            Assert.Equal(sharp.aircraft.Sum(a => 20 - a.entryTime), sharp.blips.Count);
+            Assert.All(sharp.blips, b => Assert.NotNull(b.source));
+        }
+
+        [Fact]
+        public void NoLettersRenderABlankImage()
+        {
+            Assert.Empty(GenerateImage.generateLetters(0, new Random(14)));
+            double[,] blank = GenerateImage.render(new List<char>(), 32, 128, 10, 10);
+            Assert.All(blank.Cast<double>(), v => Assert.Equal(0.0, v));
+        }
+
+        [Fact]
+        public void MarkovLettersWithoutWordsAndOfASingleLetter()
+        {
+            GenerateMarkovLetters none = new GenerateMarkovLetters(new string[0]);
+            Assert.Empty(none.markovInitial());
+            Assert.Empty(none.generateMarkovLetters(0, new Random(15)));
+            // a single one-letter word: every letter is that one
+            GenerateMarkovLetters a = new GenerateMarkovLetters(new[] { "a" });
+            Assert.Equal(1.0, a.markovInitial()['a']);
+            Assert.Same(a.markovInitial(), a.markovTransition('a'));
+            List<char> letters = a.generateMarkovLetters(10, new Random(16));
+            Assert.NotEmpty(letters);
+            Assert.All(letters, c => Assert.Equal('a', c));
+        }
     }
 }
