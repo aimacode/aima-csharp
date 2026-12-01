@@ -799,5 +799,145 @@ namespace aima.test
                     transformedSearch.expectiminimax(root, ChanceTree.MAX), 9);
             }
         }
+
+        // pursuit-evasion on an undirected unit-cost map: the pursuer P moves
+        // first, the game ends when P and the evader E meet (payoff to P minus
+        // the number of moves) or after maxDepth moves (payoff -(maxDepth + 1))
+        private class PursuitEvasion : Game<(String p, String e, bool pursuerToMove, int depth), String, String>
+        {
+            private readonly Dictionary<String, List<String>> neighbors = new Dictionary<String, List<String>>();
+            public readonly int maxDepth;
+            private readonly String pursuer;
+            private readonly String evader;
+
+            public PursuitEvasion(String[][] edges, String pursuer, String evader, int maxDepth)
+            {
+                foreach (String[] edge in edges)
+                {
+                    neighborsOf(edge[0]).Add(edge[1]);
+                    neighborsOf(edge[1]).Add(edge[0]);
+                }
+                this.pursuer = pursuer;
+                this.evader = evader;
+                this.maxDepth = maxDepth;
+            }
+
+            private List<String> neighborsOf(String node)
+            {
+                if (!neighbors.TryGetValue(node, out List<String> list))
+                {
+                    list = new List<String>();
+                    neighbors[node] = list;
+                }
+                return list;
+            }
+
+            public (String p, String e, bool pursuerToMove, int depth) getInitialState()
+            {
+                return (pursuer, evader, true, 0);
+            }
+
+            public String[] getPlayers()
+            {
+                return new[] { "P", "E" };
+            }
+
+            public String getPlayer((String p, String e, bool pursuerToMove, int depth) state)
+            {
+                return state.pursuerToMove ? "P" : "E";
+            }
+
+            public List<String> getActions((String p, String e, bool pursuerToMove, int depth) state)
+            {
+                return isTerminal(state)
+                    ? new List<String>()
+                    : new List<String>(neighbors[state.pursuerToMove ? state.p : state.e]);
+            }
+
+            public (String p, String e, bool pursuerToMove, int depth) getResult(
+                (String p, String e, bool pursuerToMove, int depth) state, String node)
+            {
+                return state.pursuerToMove
+                    ? (node, state.e, false, state.depth + 1)
+                    : (state.p, node, true, state.depth + 1);
+            }
+
+            public bool isTerminal((String p, String e, bool pursuerToMove, int depth) state)
+            {
+                return state.p == state.e || state.depth >= maxDepth;
+            }
+
+            public double getUtility((String p, String e, bool pursuerToMove, int depth) state, String player)
+            {
+                double u = state.p == state.e ? -state.depth : -(maxDepth + 1);
+                return player == "P" ? u : -u;
+            }
+        }
+
+        // the exact minimax value of a state to the player, searching to the leaves
+        private static double minimaxValue<S, A, P>(Game<S, A, P> game, S state, P player)
+        {
+            if (game.isTerminal(state))
+            {
+                return game.getUtility(state, player);
+            }
+            List<double> values = game.getActions(state)
+                .Select(a => minimaxValue(game, game.getResult(state, a), player)).ToList();
+            return EqualityComparer<P>.Default.Equals(game.getPlayer(state), player) ? values.Max() : values.Min();
+        }
+
+        // 5-Adversarial-Search/ex_3
+        [Fact]
+        public void Ch05Ex03PursuitEvasionWithMinimaxAndAlphaBeta()
+        {
+            var cyclic = new PursuitEvasion(new[]
+            {
+                new[] { "a", "b" }, new[] { "b", "c" }, new[] { "c", "d" }, new[] { "d", "a" }, new[] { "b", "e" },
+                new[] { "e", "d" }
+            }, "b", "d", 7);
+            var path = new PursuitEvasion(new[]
+            {
+                new[] { "a", "b" }, new[] { "b", "c" }, new[] { "c", "d" }, new[] { "c", "e" }
+            }, "a", "d", 9);
+            foreach (PursuitEvasion game in new[] { cyclic, path })
+            {
+                var initial = game.getInitialState();
+                double root = minimaxValue(game, initial, "P");
+                String byMinimax = new MinimaxSearch<(String p, String e, bool pursuerToMove, int depth), String,
+                    String>(game).makeDecision(initial);
+                String byAlphaBeta = new AlphaBetaSearch<(String p, String e, bool pursuerToMove, int depth), String,
+                    String>(game).makeDecision(initial);
+                Assert.Equal(root, minimaxValue(game, game.getResult(initial, byMinimax), "P"));
+                Assert.Equal(root, minimaxValue(game, game.getResult(initial, byAlphaBeta), "P"));
+            }
+            // on the tree map the pursuer catches the evader within the bound
+            Assert.True(minimaxValue(path, path.getInitialState(), "P") > -(path.maxDepth + 1));
+        }
+
+        // 5-Adversarial-Search/ex_19
+        [Fact]
+        public void Ch05Ex19StarAlphaBetaPrunesTheExpectiminimaxTree()
+        {
+            var random = new Random(19);
+            int evaluated = 0, total = 0;
+            for (int t = 0; t < 20; t++)
+            {
+                var tree = new ChanceTree();
+                int root = randomTree(tree, "XCNCL", 0, random);
+                var search = new ExpectiminimaxSearch<int, int, string, int>(tree);
+                double exact = search.expectiminimax(root, ChanceTree.MAX);
+                Assert.Equal(treeValue(tree, root), exact, 9);
+                // the leaves lie in [-10, 10]: *-alpha-beta returns the same value
+                // and evaluates no more leaves than the tree has
+                int leaves = 0;
+                Assert.Equal(exact, boundedExpectiminimax(tree, root, double.NegativeInfinity, double.PositiveInfinity,
+                    -10, 10, ref leaves), 9);
+                int treeLeaves = Enumerable.Range(0, root + 1).Count(node => tree.kind(node) == 'L');
+                Assert.True(leaves <= treeLeaves);
+                evaluated += leaves;
+                total += treeLeaves;
+            }
+            Assert.True(evaluated < total);
+        }
     }
 }
