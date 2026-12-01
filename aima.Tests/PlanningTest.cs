@@ -306,5 +306,84 @@ namespace aima.test
             // an HLA whose precondition fails reaches nothing
             Assert.Empty(search.reachOptimistic(new State("At(SFO)"), new List<ActionSchema> { angelicGo() }));
         }
+
+        // edge cases
+
+        [Fact]
+        public void RefinementsOfAnHlaInAStateItDoesNotKnow()
+        {
+            // no refinement starts with an action applicable At(Moon), and an
+            // HLA without refinements has none at all: the search fails
+            PlanningProblem problem = PlanningProblemFactory.goHomeToSFOProblem();
+            HighLevelAction go = PlanningProblemFactory.getHlaGoHomeToSFO(problem);
+            HierarchicalSearchAlgorithm search = new HierarchicalSearchAlgorithm();
+            Assert.Empty(search.refinements(go, new State("At(Moon)")));
+            HighLevelAction fly = new HighLevelAction("Fly", null, "At(Home)", "At(Moon)", new List<List<ActionSchema>>());
+            Assert.Empty(search.refinements(fly, problem.getInitialState()));
+            Assert.Null(search.hierarchicalSearch(problem, new List<ActionSchema> { fly }));
+        }
+
+        [Fact]
+        public void HierarchicalAndAngelicSearchWhenTheGoalHoldsInitially()
+        {
+            PlanningProblem home = PlanningProblemFactory.goHomeToSFOProblem();
+            PlanningProblem solved = new PlanningProblem(home.getInitialState(), Utils.parse("At(Home)"),
+                home.getActionSchemas());
+            List<ActionSchema> plan = new HierarchicalSearchAlgorithm().hierarchicalSearch(solved);
+            Assert.NotNull(plan);
+            Assert.Empty(plan);
+            // the empty plan is primitive and REACH+ of it is the initial state
+            PlanningProblem cash = new PlanningProblem(new State("At(Home)^Have(Cash)^Have(Car)"),
+                Utils.parse("Have(Cash)"), taxi, drive, shuttle);
+            plan = new AngelicSearchAlgorithm().angelicSearch(cash, new List<ActionSchema>());
+            Assert.NotNull(plan);
+            Assert.Empty(plan);
+        }
+
+        [Fact]
+        public void JobShopSchedulingWithoutJobs()
+        {
+            var problem = new JobShopSchedulingProblem(new State("Car(C1)"), Utils.parse(""),
+                new List<List<ResourceAction>>(), new Dictionary<string, int> { ["Inspectors"] = 1 });
+            Assert.Empty(problem.getJobs());
+            Assert.Empty(problem.getActionSchemas());
+            Assert.True(problem.goalTest());
+            Assert.Equal(1, problem.getResources()["Inspectors"]);
+        }
+
+        [Fact]
+        public void JobShopSchedulingOfASingleAction()
+        {
+            ResourceAction inspect = new ResourceAction("Inspect1", "~Inspected(C1)", "Inspected(C1)", 10,
+                new Dictionary<string, int> { ["Inspectors"] = 1 }, new Dictionary<string, int> { ["Forms"] = 1 });
+            var problem = new JobShopSchedulingProblem(new State("Car(C1)"), Utils.parse("Inspected(C1)"),
+                new List<List<ResourceAction>> { new List<ResourceAction> { inspect } },
+                new Dictionary<string, int> { ["Inspectors"] = 1, ["Forms"] = 1 });
+            Assert.False(problem.goalTest());
+            problem.act(inspect);
+            Assert.True(problem.goalTest());
+            // a resource used is given back, one consumed is not
+            Assert.Equal(1, problem.getResources()["Inspectors"]);
+            Assert.Equal(0, problem.getResources()["Forms"]);
+        }
+
+        [Fact]
+        public void JobShopSchedulingWithoutEnoughResources()
+        {
+            // the wheels need 20 lug nuts and only 10 are there
+            ResourceAction wheels = new ResourceAction("AddWheels1", "~Has(C1,W1)", "Has(C1,W1)", 30,
+                new Dictionary<string, int> { ["WheelStations"] = 1 }, new Dictionary<string, int> { ["LugNuts"] = 20 });
+            var problem = new JobShopSchedulingProblem(new State("Car(C1)"), Utils.parse("Has(C1,W1)"),
+                new List<List<ResourceAction>> { new List<ResourceAction> { wheels } },
+                new Dictionary<string, int> { ["WheelStations"] = 1, ["LugNuts"] = 10 });
+            Assert.Throws<InvalidOperationException>(() => problem.act(wheels));
+            Assert.False(problem.goalTest());
+            Assert.Equal(10, problem.getResources()["LugNuts"]);
+            // nor is there a station for the wheels
+            var noStation = new JobShopSchedulingProblem(new State("Car(C1)"), Utils.parse("Has(C1,W1)"),
+                new List<List<ResourceAction>> { new List<ResourceAction> { wheels } },
+                new Dictionary<string, int> { ["LugNuts"] = 500 });
+            Assert.Throws<InvalidOperationException>(() => noStation.act(wheels));
+        }
     }
 }

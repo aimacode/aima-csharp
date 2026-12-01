@@ -117,5 +117,16 @@ namespace aima.test
             Assert.True(pop.execute());
             Assert.Empty(pop.getPlan());
         }
+
+        [Fact]
+        public void PartialOrderPlannerFailsWhenAPreconditionHasNoAchiever()
+        {
+            // no action, nor the start, makes the cake baked
+            PlanningProblem cake = PlanningProblemFactory.haveCakeAndEatCakeTooProblem();
+            PlanningProblem problem = new PlanningProblem(cake.getInitialState(), Utils.parse("Baked(Cake)"),
+                cake.getActionSchemas());
+            PartialOrderPlanner pop = new PartialOrderPlanner(problem);
+            Assert.False(pop.execute());
+        }
     }
 }

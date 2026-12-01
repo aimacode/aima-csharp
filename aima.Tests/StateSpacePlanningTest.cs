@@ -294,5 +294,71 @@ namespace aima.test
             Assert.True(aima.core.search.framework.SearchUtils.isFailure(
                 new aima.core.search.uninformed.BreadthFirstSearch().search(new ForwardPlan(problem))));
         }
+
+        // edge cases of the problems of chapter 11
+
+        private static bool unsolvable(PlanningProblem problem)
+        {
+            return aima.core.search.framework.SearchUtils.isFailure(
+                new aima.core.search.uninformed.BreadthFirstSearch().search(new ForwardPlan(problem)));
+        }
+
+        [Fact]
+        public void AirCargoTransportProblemAlreadySolvedOrUnsolvable()
+        {
+            PlanningProblem cargo = PlanningProblemFactory.airCargoTransportProblem();
+            PlanningProblem solved = new PlanningProblem(cargo.getInitialState(), Utils.parse("At(C1,SFO)^At(C2,JFK)"),
+                cargo.getActionSchemas());
+            Assert.Empty(forwardPlan(solved));
+            Assert.Empty(backwardPlan(solved));
+            // a cargo is loaded only into a plane
+            Assert.True(unsolvable(new PlanningProblem(cargo.getInitialState(), Utils.parse("In(C1,C2)"),
+                cargo.getActionSchemas())));
+        }
+
+        [Fact]
+        public void SpareTireProblemAlreadySolved()
+        {
+            PlanningProblem tire = PlanningProblemFactory.spareTireProblem();
+            PlanningProblem solved = new PlanningProblem(tire.getInitialState(), Utils.parse("At(Flat,Axle)"),
+                tire.getActionSchemas());
+            Assert.Empty(forwardPlan(solved));
+            Assert.Empty(backwardPlan(solved));
+            Assert.Empty(new SATPlanner().plan(solved, 0));
+        }
+
+        [Fact]
+        public void BlocksWorldAlreadySolvedOrUnsolvable()
+        {
+            const string initial = "On(A,Table)^On(B,Table)^Clear(A)^Clear(B)";
+            Assert.Empty(forwardPlan(PlanningProblemFactory.blocksWorldProblem(initial, "On(A,Table)", "A", "B")));
+            // C is not a block: nothing can be put on it
+            Assert.True(unsolvable(PlanningProblemFactory.blocksWorldProblem(initial, "On(A,C)", "A", "B")));
+        }
+
+        [Fact]
+        public void BackwardPlanFailsOnAnUnsolvableProblem()
+        {
+            // eating without baking cannot give both: the search fails, which is
+            // distinct from the empty plan
+            PlanningProblem problem = new PlanningProblem(new State("Have(Cake)"), Utils.parse("Have(Cake)^Eaten(Cake)"),
+                new ActionSchema("Eat", null, "Have(Cake)", "Eaten(Cake)^~Have(Cake)"));
+            BackwardPlan search = new BackwardPlan(problem);
+            Assert.True(aima.core.search.framework.SearchUtils.isFailure(
+                new AStarSearch(new GraphSearch(), search.getHeuristicFunction()).search(search)));
+        }
+
+        [Fact]
+        public void SATPlanWithAHorizonOfZero()
+        {
+            // T_max = 0 admits only the empty plan
+            PlanningProblem cake = PlanningProblemFactory.haveCakeAndEatCakeTooProblem();
+            Assert.Null(new SATPlanner().plan(cake, 0));
+            PlanningProblem solved = new PlanningProblem(new State("Have(Cake)"), Utils.parse("Have(Cake)"),
+                cake.getActionSchemas());
+            List<ActionSchema> plan = new SATPlanner().plan(solved, 0);
+            Assert.NotNull(plan);
+            Assert.Empty(plan);
+        }
     }
 }

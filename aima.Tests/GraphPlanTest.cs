@@ -167,5 +167,33 @@ namespace aima.test
             Assert.Empty(new GraphPlan(solved).execute());
             Assert.Empty(new Linearize(solved).execute());
         }
+
+        [Fact]
+        public void ThreeBlockTowerAlreadySolvedOrUnsolvable()
+        {
+            PlanningProblem tower = PlanningProblemFactory.threeBlockTowerProblem();
+            PlanningProblem solved = new PlanningProblem(tower.getInitialState(), Utils.parse("On(C,A)^On(B,Table)"),
+                tower.getActionSchemas());
+            Assert.Empty(new GraphPlan(solved).execute());
+            // the table is not a block, so it is never put on A: the graph
+            // levels off without the goal
+            PlanningProblem impossible = new PlanningProblem(tower.getInitialState(), Utils.parse("On(Table,A)"),
+                tower.getActionSchemas());
+            Assert.Null(new GraphPlan(impossible).execute());
+            Assert.Null(new Linearize(impossible).execute());
+        }
+
+        [Fact]
+        public void LinearizeFailsWhenNoOrderOfALevelCanBeExecuted()
+        {
+            // both actions need P and delete it: whichever goes first, the
+            // other cannot follow
+            ActionSchema first = new ActionSchema("First", null, "P", "~P^Q");
+            ActionSchema second = new ActionSchema("Second", null, "P", "~P^R");
+            Assert.Null(Linearize.linearize(new State("P"),
+                new List<List<ActionSchema>> { new List<ActionSchema> { first, second } }));
+            Assert.Equal(new List<ActionSchema> { first }, Linearize.linearize(new State("P"),
+                new List<List<ActionSchema>> { new List<ActionSchema> { first } }));
+        }
     }
 }
