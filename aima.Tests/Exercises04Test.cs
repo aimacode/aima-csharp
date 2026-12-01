@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using aima.core.agent;
+using aima.core.agent.impl;
 using aima.core.environment.grid;
 using aima.core.environment.nqueens;
+using aima.core.environment.polygon;
 using aima.core.environment.vacuum;
 using aima.core.search.framework;
 using aima.core.search.framework.problem;
@@ -941,6 +944,93 @@ namespace aima.test
             Assert.Equal(goal, position);
             Assert.Equal(2, d);
             Assert.True(moves.Count <= N);
+        }
+            // the world of exercise 3.9, with the goal in the top right corner
+        private static readonly (double, double)[][] NAVIGATION_POLYGONS =
+        {
+            new[] { (2.0, 1.0), (4.0, 1.0), (4.0, 4.0), (2.0, 4.0) },
+            new[] { (5.0, 2.0), (7.0, 3.0), (6.0, 6.0) },
+            new[] { (1.0, 5.0), (3.0, 5.0), (3.0, 7.0), (1.0, 7.0) }
+        };
+
+        private static readonly (double, double) NAVIGATION_GOAL = (8.0, 7.0);
+
+        private class ProgramAgent : AbstractAgent
+        {
+            public ProgramAgent(AgentProgram program) : base(program)
+            {
+            }
+        }
+
+        /**
+         * Runs the agent until it has reached the goal the given number of times;
+         * returns, per episode, the start and the distance travelled.
+         */
+        private static List<((double, double), double)> navigate(double error,
+            PolygonNavigationAgentProgram.Recovery recovery, int seed, out PolygonWorld world, out Agent agent,
+            out PolygonNavigationAgentProgram program, int episodes = 20, int maxSteps = 1000)
+        {
+            world = new PolygonWorld(NAVIGATION_POLYGONS, NAVIGATION_GOAL, new Random(seed), error);
+            program = new PolygonNavigationAgentProgram(world.getObstacles(), NAVIGATION_GOAL, recovery);
+            agent = new ProgramAgent(program);
+            world.addAgent(agent, null);
+            List<((double, double), double)> runs = new List<((double, double), double)>();
+            (double, double) start = world.getLocation(agent);
+            double travelled = 0.0;
+            for (int step = 0; step < maxSteps && world.getGoalsReached() < episodes; step++)
+            {
+                int goals = world.getGoalsReached();
+                world.step();
+                if (world.getGoalsReached() > goals)
+                {
+                    runs.Add((start, world.getDistance() - travelled));
+                    start = world.getLocation(agent);
+                    travelled = world.getDistance();
+                }
+            }
+            return runs;
+        }
+
+        // 4-Beyond-Classical-Search/ex_12
+        [Fact]
+        public void Ch04Ex12NavigationAgentWithMotionErrors()
+        {
+            List<((double, double), double)> runs = navigate(0.0, PolygonNavigationAgentProgram.Recovery.REPLAN, 12,
+                out PolygonWorld world, out Agent agent, out PolygonNavigationAgentProgram program);
+            Assert.Equal(20, world.getGoalsReached());
+            Assert.Equal(20, runs.Count);
+            Assert.Equal(1000 * 20 - world.getDistance(), world.getPerformanceMeasure(agent), 6);
+            // each run is a shortest path from where the agent landed
+            foreach (((double, double) start, double travelled) in runs)
+            {
+                List<(double, double)> best = PolygonNavigation.shortestPath(start, NAVIGATION_GOAL,
+                    world.getObstacles());
+                Assert.Equal(PolygonNavigation.length(start, best), travelled, 6);
+                Assert.True(travelled >= PolygonObstacle.distance(start, NAVIGATION_GOAL) - 1e-9);
+            }
+            // with motion errors every recovery scheme still reaches the goal every time
+            Dictionary<PolygonNavigationAgentProgram.Recovery, double> totals =
+                new Dictionary<PolygonNavigationAgentProgram.Recovery, double>();
+            foreach (PolygonNavigationAgentProgram.Recovery recovery in new[] { PolygonNavigationAgentProgram.Recovery.BACK,
+                PolygonNavigationAgentProgram.Recovery.ROUTE, PolygonNavigationAgentProgram.Recovery.REPLAN })
+            {
+                totals[recovery] = 0.0;
+                int runsWithTwoErrors = 0;
+                for (int seed = 0; seed < 10; seed++)
+                {
+                    navigate(0.3, recovery, seed, out world, out agent, out program);
+                    Assert.Equal(20, world.getGoalsReached());
+                    Assert.Equal(1000 * 20 - world.getDistance(), world.getPerformanceMeasure(agent), 6);
+                    totals[recovery] += world.getDistance();
+                    string[] episodes = string.Join(" ", program.getLog()).Split("at the goal");
+                    runsWithTwoErrors += episodes.Count(e => e.Split("motion error").Length - 1 >= 2);
+                }
+                // the agent overcomes two motion errors in a run
+                Assert.True(runsWithTwoErrors > 0);
+            }
+            // going back to where the error happened costs more than replanning from where one is
+            Assert.True(totals[PolygonNavigationAgentProgram.Recovery.REPLAN]
+                < totals[PolygonNavigationAgentProgram.Recovery.BACK]);
         }
     }
 }
