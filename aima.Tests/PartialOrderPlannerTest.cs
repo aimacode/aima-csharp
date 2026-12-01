@@ -107,5 +107,15 @@ namespace aima.test
             Assert.True(pop.execute());
             Assert.Equal(new List<string> { "Eat(Cake)", "Bake(Cake)" }, pop.getPlan().Select(a => a.getFullName()).ToList());
         }
+
+        [Fact]
+        public void PartialOrderPlanOfAProblemSolvedInTheInitialState()
+        {
+            PlanningProblem solved = new PlanningProblem(new State("Have(Cake)"), Utils.parse("Have(Cake)"),
+                PlanningProblemFactory.haveCakeAndEatCakeTooProblem().getActionSchemas());
+            PartialOrderPlanner pop = new PartialOrderPlanner(solved);
+            Assert.True(pop.execute());
+            Assert.Empty(pop.getPlan());
+        }
     }
 }

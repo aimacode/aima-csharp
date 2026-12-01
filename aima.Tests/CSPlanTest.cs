@@ -92,5 +92,16 @@ namespace aima.test
             assertSolves(problem, plan);
             Assert.Equal(6, plan.Count);
         }
+
+        [Fact]
+        public void NoPlanWithinZeroStepsOrForAnUnreachableStaticGoal()
+        {
+            Assert.Null(CSPlan.csPlan(haveCakeAndEatCakeToo(), 0));
+            // Tire(Axle) is static and false in the initial state
+            PlanningProblem spareTire = PlanningProblemFactory.spareTireProblem();
+            PlanningProblem impossible = new PlanningProblem(spareTire.getInitialState(), Utils.parse("Tire(Axle)"),
+                spareTire.getActionSchemas());
+            Assert.Null(CSPlan.csPlan(impossible, 3));
+        }
     }
 }
