@@ -433,5 +433,122 @@ namespace aima.test
             Assert.Throws<ArgumentException>(() => ChomskyNormalForm.toCNF(new ProbGrammar("loop",
                 new[] { ("S", "A [1]"), ("A", "B [0.5] | x [0.5]"), ("B", "A [1]") }, new[] { ("A", "x [1]") })));
         }
+
+        [Fact]
+        public void HITSWithoutPagesAndOfASinglePage()
+        {
+            // no page contains the query: HITS returns no pages, and ends
+            Assert.Empty(Pages().run("philosophy"));
+            // a page without links has no hub nor authority, and the scores
+            // of 0 stay 0 instead of becoming 0 / 0
+            HITS solo = new HITS(new List<Page> { new Page("solo", new List<string>(), new List<string>()) },
+                new Dictionary<string, string> { { "solo", "a lonely page" } });
+            Page page = Assert.Single(solo.run("lonely"));
+            Assert.Equal(0.0, page.hub);
+            Assert.Equal(0.0, page.authority);
+        }
+
+        [Fact]
+        public void SegmentationOfLettersTheModelDoesNotKnow()
+        {
+            // no word of the model fits: every split has probability 0, and
+            // the last one tried, a letter at a time, is kept
+            UnigramWordModel P = new UnigramWordModel(Words("a b"));
+            Assert.Equal(new List<string> { "x", "y", "z" }, ViterbiSegmentation.segment("xyz", P, out double p));
+            Assert.Equal(0.0, p);
+            Assert.Equal(new List<string> { "a", "x" }, ViterbiSegmentation.segment("ax", P, out p));
+            Assert.Equal(0.0, p);
+        }
+
+        [Fact]
+        public void NgramModelsOfNoWordsAndOfOneLetter()
+        {
+            NgramWordModel words = new NgramWordModel(2, new List<string>());
+            Assert.Empty(words.getValues());
+            Assert.Equal(0, words.getTotal(), 12);
+            NgramCharModel none = new NgramCharModel(2, new List<string>());
+            Assert.Empty(none.getValues());
+            Assert.Equal(0, none.probability(new NGram("a", "b")), 12);
+            // a single one-letter word: the bigram of the space before it
+            NgramCharModel one = new NgramCharModel(2, new List<string> { "a" });
+            Assert.Single(one.getValues());
+            Assert.Equal(1, one.count(new NGram(" ", "a")));
+            Assert.Equal(1.0, one.probability(new NGram(" ", "a")), 12);
+            // a bigram never seen has probability 0
+            Assert.Equal(0, one.probability(new NGram("z", "z")), 12);
+        }
+
+        private static Grammar GoGrammar()
+        {
+            return new Grammar("Go", new[] { ("S", "Verb") }, new[] { ("Verb", "go | stop") });
+        }
+
+        [Fact]
+        public void ParsingASingleWordAndAWordNotInTheLexicon()
+        {
+            Assert.Single(new Chart(GoGrammar()).parses("go"));
+            Assert.Empty(new Chart(GoGrammar()).parses("zorp"));
+            Assert.Empty(new Chart(GrammarExamples.E0()).parses("the zorp is smelly"));
+            TextParsing parsing = new TextParsing(GoGrammar());
+            Assert.True(parsing.astarSearchParsing(Words("go")));
+            Assert.True(parsing.beamSearchParsing(Words("go")));
+            Assert.False(parsing.astarSearchParsing(Words("zorp")));
+            // no words cannot be reduced to a sentence
+            Assert.False(parsing.astarSearchParsing(new List<string>()));
+            Assert.False(parsing.beamSearchParsing(new List<string>()));
+        }
+
+        [Fact]
+        public void QueryForNoDocuments()
+        {
+            IRSystem ir = new IRSystem("the a of");
+            ir.indexDocument("cp - copy files\nCopy a file.", "cp.txt");
+            Assert.Single(ir.query("copy"));
+            Assert.Empty(ir.query("copy", 0));
+        }
+
+        [Fact]
+        public void PermutationDecoderOfNothingAndOfASingleLetter()
+        {
+            var pd = new aima.core.nlp.text.PermutationDecoder("aba aba cdc");
+            Assert.Equal("", pd.decode(""));
+            string one = pd.decode("x");
+            Assert.Single(one);
+            Assert.True(char.IsLetter(one[0]));
+        }
+
+        [Fact]
+        public void GrammarsOfNoRulesAndOfUnknownSymbols()
+        {
+            Grammar empty = new Grammar("Empty", new (string, string)[0], new (string, string)[0]);
+            Assert.Empty(empty.getNonterminals());
+            Assert.Empty(empty.cnfRules());
+            // with no rule, S is a word of its own
+            Assert.Equal("S", empty.generateRandom(new Random(0)));
+            Grammar g = GoGrammar();
+            Assert.Empty(g.rewritesFor("Noun"));
+            Assert.Empty(g.categoriesOf("zorp"));
+            Assert.False(g.isa("zorp", "Verb"));
+            Assert.Empty(g.wordsOf("Noun"));
+            ProbGrammar pg = new ProbGrammar("Go", new[] { ("S", "Verb [1.0]") }, new[] { ("Verb", "go [1.0]") });
+            Assert.Empty(pg.rewritesFor("Noun"));
+            Assert.Empty(pg.wordsOf("Noun"));
+            Assert.False(pg.isa("zorp", "Verb"));
+            Assert.Equal(("Noun", 1.0), pg.generateRandom(new Random(0), "Noun"));
+        }
+
+        [Fact]
+        public void ProbabilisticGrammarWithProbabilitiesZeroAndOne()
+        {
+            // a rule of probability 0 is never chosen, and the sentence made
+            // of the rules of probability 1 is certain
+            ProbGrammar g = new ProbGrammar("Certain", new[] { ("S", "Verb [1.0] | Pronoun [0.0]") },
+                new[] { ("Verb", "go [1.0]"), ("Pronoun", "i [1.0]") });
+            Random random = new Random(0);
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.Equal(("go", 1.0), g.generateRandom(random));
+            }
+        }
     }
 }

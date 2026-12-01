@@ -227,7 +227,8 @@ namespace aima.core.nlp.hits
 
         /**
          * Divides the hub and the authority scores by the square root of the
-         * sum of their squares.
+         * sum of their squares; scores that are all 0, as those of pages
+         * without links among them, are left as they are.
          */
         public static void normalize(IEnumerable<Page> pages)
         {
@@ -236,8 +237,14 @@ namespace aima.core.nlp.hits
             double authorities = Math.Sqrt(list.Sum(p => p.authority * p.authority));
             foreach (Page p in list)
             {
-                p.hub /= hubs;
-                p.authority /= authorities;
+                if (hubs > 0)
+                {
+                    p.hub /= hubs;
+                }
+                if (authorities > 0)
+                {
+                    p.authority /= authorities;
+                }
             }
         }
 
@@ -266,6 +273,11 @@ namespace aima.core.nlp.hits
             {
                 List<double> hubs = pages.Select(p => p.hub).ToList();
                 List<double> auths = pages.Select(p => p.authority).ToList();
+                // no pages, no scores to change
+                if (hubs.Count == 0)
+                {
+                    return true;
+                }
                 bool converged = false;
                 if (hubHistory != null)
                 {
