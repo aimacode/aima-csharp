@@ -199,5 +199,174 @@ namespace aima.test
                 }
             }
         }
+
+        // a walled room of unknown geography, for exercises 2.14 and 2.15
+
+        /** A deterministic xorshift generator of doubles in [0, 1). */
+        private class XorShift
+        {
+            private uint x;
+
+            public XorShift(uint seed)
+            {
+                x = seed;
+            }
+
+            public double next()
+            {
+                x ^= x << 13;
+                x ^= x >> 17;
+                x ^= x << 5;
+                return x / 4294967296.0;
+            }
+        }
+
+        /**
+         * A square room of the given size whose border squares are walls, with
+         * obstacles and dirt inside; the agent starts at (1, 1) heading along x
+         * and perceives only whether its square is dirty and whether its last
+         * move bumped into a wall or an obstacle.
+         */
+        private class Room
+        {
+            private readonly int size;
+            private readonly HashSet<(int, int)> obstacles;
+            public readonly HashSet<(int, int)> dirt;
+            public int x = 1, y = 1;
+            private int dx = 1, dy = 0;
+            private bool bump;
+
+            public Room(int size, (int, int)[] obstacles, (int, int)[] dirt)
+            {
+                this.size = size;
+                this.obstacles = new HashSet<(int, int)>(obstacles);
+                this.dirt = new HashSet<(int, int)>(dirt);
+            }
+
+            public bool blocked(int cx, int cy)
+            {
+                return cx <= 0 || cy <= 0 || cx >= size - 1 || cy >= size - 1 || obstacles.Contains((cx, cy));
+            }
+
+            public void step(Func<bool, bool, String> program)
+            {
+                String action = program(dirt.Contains((x, y)), bump);
+                bump = false;
+                if (action == "Suck")
+                {
+                    dirt.Remove((x, y));
+                }
+                else if (action == "Forward")
+                {
+                    if (blocked(x + dx, y + dy))
+                    {
+                        bump = true;
+                    }
+                    else
+                    {
+                        x += dx;
+                        y += dy;
+                    }
+                }
+                else if (action == "TurnRight")
+                {
+                    int t = dx;
+                    dx = -dy;
+                    dy = t;
+                }
+                else if (action == "TurnLeft")
+                {
+                    int t = dx;
+                    dx = dy;
+                    dy = -t;
+                }
+            }
+        }
+
+        /** A reflex agent that sucks, and otherwise moves forward or turns at random. */
+        private static Func<bool, bool, String> randomizedReflex(XorShift random)
+        {
+            return (dirty, bump) =>
+            {
+                if (dirty)
+                {
+                    return "Suck";
+                }
+                double r = random.next();
+                if (bump)
+                {
+                    return r < 0.5 ? "TurnLeft" : "TurnRight";
+                }
+                return r < 0.7 ? "Forward" : r < 0.85 ? "TurnLeft" : "TurnRight";
+            };
+        }
+
+        // 2-Intelligent-Agent/ex_14
+        [Fact]
+        public void Ch02Ex14RandomizedReflexAgentCleansAnUnknownRoom()
+        {
+            var layouts = new[]
+            {
+                (6, new (int, int)[0], new[] { (2, 2), (3, 3), (4, 1) }),
+                (7, new[] { (3, 2), (3, 3) }, new[] { (2, 3), (4, 3), (5, 5), (2, 5) })
+            };
+            Func<bool, bool, String> deterministic = (dirty, bump) => dirty ? "Suck" : bump ? "TurnRight" : "Forward";
+            foreach (var (size, obstacles, dirt) in layouts)
+            {
+                var room = new Room(size, obstacles, dirt);
+                var program = randomizedReflex(new XorShift(14));
+                for (int t = 0; t < 5000 && room.dirt.Count > 0; t++)
+                {
+                    room.step(program);
+                }
+                Assert.Empty(room.dirt);
+                // the deterministic agent goes round the walls and never reaches the inner dirt
+                var loop = new Room(size, obstacles, dirt);
+                var seen = new HashSet<(int, int)>();
+                for (int t = 0; t < 500; t++)
+                {
+                    loop.step(deterministic);
+                    seen.Add((loop.x, loop.y));
+                }
+                Assert.NotEmpty(loop.dirt);
+                Assert.False(seen.Contains(dirt[0]));
+            }
+        }
+
+        // 2-Intelligent-Agent/ex_15
+        [Fact]
+        public void Ch02Ex15BumpOnlyAgentVisitsEveryReachableSquare()
+        {
+            const int size = 7;
+            var obstacles = new[] { (3, 2), (3, 3), (2, 4) };
+            var room = new Room(size, obstacles, new (int, int)[0]);
+            // the squares reachable from the start, by breadth-first search
+            var reachable = new HashSet<(int, int)> { (1, 1) };
+            var queue = new Queue<(int, int)>(reachable);
+            while (queue.Count > 0)
+            {
+                var (x, y) = queue.Dequeue();
+                foreach (var c in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+                {
+                    if (!room.blocked(c.Item1, c.Item2) && reachable.Add(c))
+                    {
+                        queue.Enqueue(c);
+                    }
+                }
+            }
+            Assert.Equal((size - 2) * (size - 2) - obstacles.Length, reachable.Count);
+            // without a location sensor, the agent turns at random on a bump
+            var random = new XorShift(15);
+            var wander = randomizedReflex(random);
+            Func<bool, bool, String> program = (dirty, bump) =>
+                bump ? (random.next() < 0.5 ? "TurnLeft" : "TurnRight") : wander(false, false);
+            var visited = new HashSet<(int, int)> { (room.x, room.y) };
+            for (int t = 0; t < 3000 && visited.Count < reachable.Count; t++)
+            {
+                room.step(program);
+                visited.Add((room.x, room.y));
+            }
+            Assert.True(reachable.SetEquals(visited));
+        }
     }
 }
