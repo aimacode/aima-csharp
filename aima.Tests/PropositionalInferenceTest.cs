@@ -405,7 +405,9 @@ namespace aima.test
         public void DPLLEdgeCases(bool optimized)
         {
             // no clauses: satisfiable; the empty clause: unsatisfiable
-            Assert.NotNull(newDPLL(optimized).solve(new HashSet<Clause>()));
+            Model none = newDPLL(optimized).solve(new HashSet<Clause>());
+            Assert.NotNull(none);
+            Assert.Empty(none.getAssignedSymbols());
             Assert.Null(newDPLL(optimized).solve(ConvertToConjunctionOfClauses.apply(parser.parse("False")).getClauses()));
             Assert.True(newDPLL(optimized).isSatisfiable(parser.parse("True")));
             Assert.False(newDPLL(optimized).isSatisfiable(parser.parse("False")));
@@ -418,14 +420,24 @@ namespace aima.test
         public void WalkSATEdgeCases()
         {
             // no clauses are satisfied by any model at the first check
-            Assert.NotNull(new WalkSAT(new Random(1)).walkSAT(new HashSet<Clause>(), 0.5, 1));
+            Model empty = new WalkSAT(new Random(1)).walkSAT(new HashSet<Clause>(), 0.5, 1);
+            Assert.NotNull(empty);
+            Assert.Empty(empty.getAssignedSymbols());
             // with no flips allowed it fails, even on a satisfiable sentence
             Assert.Null(new WalkSAT(new Random(1)).walkSAT(
                 ConvertToConjunctionOfClauses.apply(parser.parse("A")).getClauses(), 0.5, 0));
             // probabilities 0 and 1 are legal
             IReadOnlySet<Clause> single = ConvertToConjunctionOfClauses.apply(parser.parse("A")).getClauses();
-            Assert.NotNull(new WalkSAT(new Random(1)).walkSAT(single, 0.0, 10));
-            Assert.NotNull(new WalkSAT(new Random(1)).walkSAT(single, 1.0, 10));
+            // and both reach the only model of A
+            foreach (double p in new[] { 0.0, 1.0 })
+            {
+                for (int seed = 0; seed < 5; seed++)
+                {
+                    Model model = new WalkSAT(new Random(seed)).walkSAT(single, p, 10);
+                    Assert.NotNull(model);
+                    Assert.Equal((bool?)true, model.getValue(new PropositionSymbol("A")));
+                }
+            }
         }
 
         [Fact]
