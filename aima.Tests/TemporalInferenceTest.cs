@@ -406,5 +406,86 @@ namespace aima.test
             HMM alone = MazeRobotHMM.create(new[] { "###", "#.#", "###" }, 0.1);
             Assert.Equal(1.0, alone.getTransitionModel().get(0, 0));
         }
+
+        [Fact]
+        public void ForwardBackwardOnASingleObservationIsFiltering()
+        {
+            // with t = 1 the backward message is the unit vector
+            HMMForwardBackward uw = new HMMForwardBackward(HMMExampleFactory.getUmbrellaWorldModel());
+            CategoricalDistribution prior = new ProbabilityTable(new double[] { 0.5, 0.5 }, ExampleRV.RAIN_t_RV);
+            foreach (bool u in new[] { true, false })
+            {
+                List<CategoricalDistribution> smoothed = uw.forwardBackward(
+                    new List<List<AssignmentProposition>> { Umbrella(u) }, prior);
+                Assert.Single(smoothed);
+                AssertClose(uw.forward(prior, Umbrella(u)).getValues(), smoothed[0].getValues(), 1e-12);
+            }
+        }
+
+        [Fact]
+        public void ForwardBackwardFromACertainPrior()
+        {
+            // P(R_0) = <1, 0>: P(R_1) = <0.7, 0.3>, and the umbrella gives
+            // alpha <0.9 * 0.7, 0.2 * 0.3> = <0.63, 0.06> / 0.69
+            HMMForwardBackward uw = new HMMForwardBackward(HMMExampleFactory.getUmbrellaWorldModel());
+            CategoricalDistribution prior = new ProbabilityTable(new double[] { 1.0, 0.0 }, ExampleRV.RAIN_t_RV);
+            List<CategoricalDistribution> smoothed = uw.forwardBackward(
+                new List<List<AssignmentProposition>> { Umbrella(true) }, prior);
+            AssertClose(new double[] { 0.63 / 0.69, 0.06 / 0.69 }, smoothed[0].getValues(), 1e-12);
+        }
+
+        [Fact]
+        public void ParticleFilteringWithASensorThatNeverErrs()
+        {
+            // the umbrella appears if and only if it rains: the particles
+            // without rain get weight 0 and are never resampled
+            FiniteNode prior = new FullCPTNode(ExampleRV.RAIN_tm1_RV, new double[] { 0.5, 0.5 });
+            FiniteNode rain_tm1 = new FullCPTNode(ExampleRV.RAIN_tm1_RV, new double[] { 0.5, 0.5 });
+            FiniteNode rain_t = new FullCPTNode(ExampleRV.RAIN_t_RV, new double[] { 0.7, 0.3, 0.3, 0.7 }, rain_tm1);
+            new FullCPTNode(ExampleRV.UMBRELLA_t_RV, new double[] { 1.0, 0.0, 0.0, 1.0 }, rain_t);
+            DynamicBayesNet dbn = new DynamicBayesNet(new BayesNet(prior),
+                new Dictionary<RandomVariable, RandomVariable> { [ExampleRV.RAIN_tm1_RV] = ExampleRV.RAIN_t_RV },
+                new List<RandomVariable> { ExampleRV.UMBRELLA_t_RV }, rain_tm1);
+            ParticleFiltering pf = new ParticleFiltering(50, dbn, new CSharpRandomizer(new Random(13)));
+            foreach (bool u in new[] { true, false, true })
+            {
+                AssignmentProposition[][] S = pf.particleFiltering(new AssignmentProposition[]
+                {
+                    new AssignmentProposition(ExampleRV.UMBRELLA_t_RV, u)
+                });
+                Assert.Equal(50, S.Length);
+                Assert.All(S, sample => Assert.Equal(u, sample[0].getValue()));
+            }
+        }
+
+        [Fact]
+        public void DistributionsOfASingleValueAndOfNoVariable()
+        {
+            // a variable with a single value is certain
+            RandomVariable only = new RandVar("Only", new ArbitraryTokenDomain("only"));
+            Assert.Equal(new[] { 1.0 }, new ProbabilityTable(new double[] { 0.3 }, only).normalize().getValues());
+            // a table over no variable holds a single number
+            ProbabilityTable constant = new ProbabilityTable(new double[] { 0.4 });
+            Assert.Equal(1, constant.size());
+            Assert.Equal(new[] { 1.0 }, constant.normalize().getValues());
+            // and a table needs a value for each assignment
+            Assert.Throws<ArgumentException>(() => new ProbabilityTable(new double[0], ExampleRV.RAIN_t_RV));
+        }
+
+        [Fact]
+        public void DynamicBayesNetOfASingleStateVariableWithoutEvidence()
+        {
+            FiniteNode prior = new FullCPTNode(ExampleRV.RAIN_tm1_RV, new double[] { 0.5, 0.5 });
+            FiniteNode rain_tm1 = new FullCPTNode(ExampleRV.RAIN_tm1_RV, new double[] { 0.5, 0.5 });
+            new FullCPTNode(ExampleRV.RAIN_t_RV, new double[] { 0.7, 0.3, 0.3, 0.7 }, rain_tm1);
+            DynamicBayesNet dbn = new DynamicBayesNet(new BayesNet(prior),
+                new Dictionary<RandomVariable, RandomVariable> { [ExampleRV.RAIN_tm1_RV] = ExampleRV.RAIN_t_RV },
+                new List<RandomVariable>(), rain_tm1);
+            Assert.Equal(new List<RandomVariable> { ExampleRV.RAIN_tm1_RV }, dbn.getX_0());
+            Assert.Equal(new List<RandomVariable> { ExampleRV.RAIN_t_RV }, dbn.getX_1());
+            Assert.Empty(dbn.getE_1());
+            Assert.Equal(new List<RandomVariable> { ExampleRV.RAIN_tm1_RV, ExampleRV.RAIN_t_RV },
+                dbn.getVariablesInTopologicalOrder());
+        }
     }
 }

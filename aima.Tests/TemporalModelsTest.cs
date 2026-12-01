@@ -157,5 +157,19 @@ namespace aima.test
             Assert.Equal(0.5, unrolling.filter(Umbrellas(), ExampleRV.RAIN_t_RV, new EnumerationAsk()).getValues()[0], 9);
             Assert.Throws<ArgumentException>(() => unrolling.variableAt(ExampleRV.RAIN_t_RV, 1));
         }
+
+        [Fact]
+        public void ViterbiBreaksTiesInFavourOfTheFirstState()
+        {
+            // a sensor that tells nothing and a fair transition: every path
+            // is as likely as any other, and the first state is kept
+            Matrix half = M(new[] { 0.5, 0.0 }, new[] { 0.0, 0.5 });
+            Dictionary<object, Matrix> sensor = new Dictionary<object, Matrix> { [true] = half, [false] = half };
+            var hmm = new aima.core.probability.hmm.impl.HMM(ExampleRV.RAIN_t_RV, M(new[] { 0.5, 0.5 }, new[] { 0.5, 0.5 }),
+                sensor, aima.core.probability.hmm.impl.HMM.columnVector(new double[] { 0.5, 0.5 }));
+            List<object> path = new Viterbi(hmm).mostLikelySequence(Umbrellas(true, false, true), out double[] p);
+            Assert.Equal(new List<object> { true, true, true }, path);
+            Assert.Equal(new[] { 0.5, 0.125, 0.03125 }, p);
+        }
     }
 }
