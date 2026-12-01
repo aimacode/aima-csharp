@@ -11,6 +11,8 @@ using aima.core.probability.full;
 using aima.core.probability.proposition;
 using aima.core.probability.util;
 using Xunit;
+using LF = aima.core.learning.framework;
+using NaiveBayesLearner = aima.core.learning.learners.NaiveBayesLearner;
 
 namespace aima.test
 {
@@ -418,6 +420,56 @@ namespace aima.test
             double[] book = FrontierPosteriors(Independent(0.2));
             AssertClose(0.31, book[0], 0.005);
             AssertClose(0.86, book[1], 0.005);
+        }
+
+        // 13-Quantifying-Uncertainity/ex_28
+        [Fact]
+        public void Ch13Ex28NaiveBayesTextCategorization()
+        {
+            // a toy bag-of-words corpus over the words ball, goal, team, vote,
+            // law, party, the last attribute being the category
+            string[] words = { "ball", "goal", "team", "vote", "law", "party" };
+            LF.DataSetSpecification spec = new LF.DataSetSpecification();
+            foreach (string w in words)
+            {
+                spec.defineStringAttribute(w, new[] { "0", "1" });
+            }
+            spec.defineStringAttribute("category", new[] { "sport", "politics" });
+            LF.DataSet ds = new LF.DataSet(spec);
+            foreach (string row in new[]
+            {
+                "1,1,0,0,0,0,sport", "1,0,1,0,0,0,sport", "0,1,1,0,0,1,sport", "1,1,1,0,0,0,sport",
+                "0,0,0,1,1,0,politics", "0,0,0,1,0,1,politics", "1,0,0,0,1,1,politics", "0,0,0,1,1,1,politics"
+            })
+            {
+                ds.add(LF.DataSetFactory.exampleFromString(row, spec, ","));
+            }
+            NaiveBayesLearner nb = new NaiveBayesLearner();
+            nb.train(ds);
+            string[][] documents =
+            {
+                new[] { "1,1,0,0,0,0", "sport" }, new[] { "0,0,1,0,0,0", "sport" },
+                new[] { "0,0,0,1,1,0", "politics" }, new[] { "0,0,0,0,0,1", "politics" }
+            };
+            foreach (string[] d in documents)
+            {
+                // the category of the example is not used by the prediction
+                LF.Example e = LF.DataSetFactory.exampleFromString(d[0] + ",sport", spec, ",");
+                Assert.Equal(d[1], nb.predict(e));
+                // the class probability is the prior times the word likelihoods,
+                // from the counts with add-one smoothing
+                foreach (string c in new[] { "sport", "politics" })
+                {
+                    List<LF.Example> inClass = ds.examples.Where(x => x.targetValue() == c).ToList();
+                    double expected = (inClass.Count + 1.0) / (ds.size() + 2);
+                    foreach (string w in words)
+                    {
+                        int count = inClass.Count(x => x.getAttributeValueAsString(w) == e.getAttributeValueAsString(w));
+                        expected *= (count + 1.0) / (inClass.Count + 2);
+                    }
+                    Assert.Equal(expected, nb.classProbability(c, e), 12);
+                }
+            }
         }
     }
 }

@@ -112,6 +112,46 @@ namespace aima.core.probability.mdp
         }
 
         /**
+         * The belief update of a POMDP: b'(s') = &alpha; P(e | s') &Sigma;<sub>s</sub>
+         * P(s' | s, a) b(s).
+         *
+         * @param b
+         *            the belief state, a distribution over the states.
+         * @param action
+         *            the index of the action done.
+         * @param percept
+         *            the index of the percept received.
+         * @return the new belief state, or null if the percept is
+         *         impossible after the action in b.
+         */
+        public double[] updateBelief(double[] b, int action, int percept)
+        {
+            int n = _states.Count;
+            double[,] T = transitions[action], E = evidences[action];
+            double[] updated = new double[n];
+            double total = 0;
+            for (int s1 = 0; s1 < n; s1++)
+            {
+                double predicted = 0;
+                for (int s = 0; s < n; s++)
+                {
+                    predicted += T[s, s1] * b[s];
+                }
+                updated[s1] = E[s1, percept] * predicted;
+                total += updated[s1];
+            }
+            if (total == 0)
+            {
+                return null;
+            }
+            for (int s1 = 0; s1 < n; s1++)
+            {
+                updated[s1] /= total;
+            }
+            return updated;
+        }
+
+        /**
          * @return the discount on future rewards, &gamma;.
          */
         public double getDiscount()

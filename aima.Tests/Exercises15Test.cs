@@ -318,5 +318,414 @@ namespace aima.test
             Assert.True(previousDistance < 1e-6);
             Assert.True(fixedPoint > 0);
         }
+
+        private static HMM TwoStateHMM(double[][] transition, double sensorTrue0, double sensorTrue1, double[] prior)
+        {
+            Dictionary<object, Matrix> sensor = new Dictionary<object, Matrix>
+            {
+                [true] = new Matrix(new double[][] { new[] { sensorTrue0, 0.0 }, new[] { 0.0, sensorTrue1 } }),
+                [false] = new Matrix(new double[][] { new[] { 1 - sensorTrue0, 0.0 }, new[] { 0.0, 1 - sensorTrue1 } })
+            };
+            return new HMM(ExampleRV.RAIN_t_RV, new Matrix(transition), sensor, HMM.columnVector(prior));
+        }
+
+        // the space-efficient smoother: the forward message at the start of
+        // the segment and the backward message at its end, the segment split
+        // in halves recursively; maxDepth records the depth of the recursion
+        private static void DivideSmooth(HMMForwardBackward fb, List<Matrix> O, int lo, int hi, Matrix f, Matrix b,
+            double[][] smoothed, int depth, ref int maxDepth)
+        {
+            maxDepth = Math.Max(maxDepth, depth);
+            if (hi - lo == 1)
+            {
+                smoothed[lo] = Util.normalize(fb.forward(f, O[lo]).arrayTimes(b).getRowPackedCopy());
+                return;
+            }
+            int mid = (lo + hi) / 2;
+            Matrix fm = f;
+            for (int k = lo; k < mid; k++)
+            {
+                fm = fb.forward(fm, O[k]);
+            }
+            Matrix bm = b;
+            for (int k = hi - 1; k >= mid; k--)
+            {
+                bm = fb.backward(bm, O[k]);
+            }
+            DivideSmooth(fb, O, lo, mid, f, bm, smoothed, depth + 1, ref maxDepth);
+            DivideSmooth(fb, O, mid, hi, fm, b, smoothed, depth + 1, ref maxDepth);
+        }
+
+        // P(X_k | e_1:t) for every k by summing over all the state sequences
+        private static double[][] BruteSmoothing(HMM hmm, List<Matrix> O)
+        {
+            int t = O.Count, n = hmm.getPrior().getRowDimension();
+            double[][] sums = new double[t][];
+            for (int k = 0; k < t; k++)
+            {
+                sums[k] = new double[n];
+            }
+            int[] xs = new int[t];
+            void Rec(int k, double p)
+            {
+                if (k == t)
+                {
+                    for (int i = 0; i < t; i++)
+                    {
+                        sums[i][xs[i]] += p;
+                    }
+                    return;
+                }
+                for (int x = 0; x < n; x++)
+                {
+                    double step = 0;
+                    if (k == 0)
+                    {
+                        for (int i = 0; i < n; i++)
+                        {
+                            step += hmm.getPrior().get(i, 0) * hmm.getTransitionModel().get(i, x);
+                        }
+                    }
+                    else
+                    {
+                        step = hmm.getTransitionModel().get(xs[k - 1], x);
+                    }
+                    xs[k] = x;
+                    Rec(k + 1, p * step * O[k].get(x, x));
+                }
+            }
+            Rec(0, 1);
+            return sums.Select(s => Util.normalize(s)).ToArray();
+        }
+
+        // 15-Probabilistic-Reasoning-Over-Time/ex_3
+        [Fact]
+        public void Ch15Ex3DivideAndConquerSmoother()
+        {
+            Random random = new Random(15);
+            HMM[] models =
+            {
+                (HMM)HMMExampleFactory.getUmbrellaWorldModel(),
+                TwoStateHMM(new double[][] { new[] { 0.9, 0.1 }, new[] { 0.4, 0.6 } }, 0.75, 0.3, new[] { 0.3, 0.7 })
+            };
+            foreach (HMM hmm in models)
+            {
+                HMMForwardBackward fb = new HMMForwardBackward(hmm);
+                for (int trial = 0; trial < 5; trial++)
+                {
+                    int t = 2 + 3 * trial;
+                    List<List<AssignmentProposition>> ev = new List<List<AssignmentProposition>>();
+                    for (int k = 0; k < t; k++)
+                    {
+                        ev.Add(Umbrella(random.NextDouble() < 0.5));
+                    }
+                    List<Matrix> O = ev.Select(e => hmm.getEvidence(e)).ToList();
+                    double[][] smoothed = new double[t][];
+                    int maxDepth = 0;
+                    DivideSmooth(fb, O, 0, t, hmm.getPrior(), hmm.createUnitMessage(), smoothed, 0, ref maxDepth);
+                    // the recursion keeps O(log t) messages
+                    Assert.True(maxDepth <= (int)Math.Ceiling(Math.Log(t, 2)));
+                    List<CategoricalDistribution> sv = fb.forwardBackward(ev, hmm.convert(hmm.getPrior()));
+                    double[][] brute = BruteSmoothing(hmm, O);
+                    for (int k = 0; k < t; k++)
+                    {
+                        for (int i = 0; i < 2; i++)
+                        {
+                            AssertClose(sv[k].getValues()[i], smoothed[k][i], 1e-12);
+                            AssertClose(brute[k][i], smoothed[k][i], 1e-12);
+                        }
+                    }
+                }
+            }
+        }
+
+        private static readonly string[] MAZE = { "#######", "#.....#", "#.#.#.#", "#.....#", "#######" };
+
+        private static readonly int[][] MOVES = { new[] { -1, 0 }, new[] { 1, 0 }, new[] { 0, -1 }, new[] { 0, 1 } };
+
+        // the robot of the maze: it moves to a random free neighbour, and its
+        // four wall sensors are each wrong with probability epsilon; the
+        // percept is the number of the 4-bit reading
+        private static HMM MazeHMM(double epsilon, out List<int[]> cells, out int[] trueSymbol)
+        {
+            cells = new List<int[]>();
+            for (int r = 0; r < MAZE.Length; r++)
+            {
+                for (int c = 0; c < MAZE[r].Length; c++)
+                {
+                    if (MAZE[r][c] == '.')
+                    {
+                        cells.Add(new[] { r, c });
+                    }
+                }
+            }
+            int n = cells.Count;
+            List<int[]> free = cells;
+            int IndexOf(int r, int c) => free.FindIndex(x => x[0] == r && x[1] == c);
+            double[][] T = new double[n][];
+            trueSymbol = new int[n];
+            for (int i = 0; i < n; i++)
+            {
+                T[i] = new double[n];
+                int r = cells[i][0], c = cells[i][1];
+                List<int> neighbours = MOVES.Where(d => MAZE[r + d[0]][c + d[1]] == '.')
+                    .Select(d => IndexOf(r + d[0], c + d[1])).ToList();
+                foreach (int j in neighbours)
+                {
+                    T[i][j] = 1.0 / neighbours.Count;
+                }
+                for (int d = 0; d < 4; d++)
+                {
+                    if (MAZE[r + MOVES[d][0]][c + MOVES[d][1]] == '#')
+                    {
+                        trueSymbol[i] |= 1 << d;
+                    }
+                }
+            }
+            Dictionary<object, Matrix> sensor = new Dictionary<object, Matrix>();
+            for (int symbol = 0; symbol < 16; symbol++)
+            {
+                double[][] O = new double[n][];
+                for (int i = 0; i < n; i++)
+                {
+                    O[i] = new double[n];
+                    int wrong = 0;
+                    for (int d = 0; d < 4; d++)
+                    {
+                        if (((symbol >> d) & 1) != ((trueSymbol[i] >> d) & 1))
+                        {
+                            wrong++;
+                        }
+                    }
+                    O[i][i] = Math.Pow(epsilon, wrong) * Math.Pow(1 - epsilon, 4 - wrong);
+                }
+                sensor[symbol] = new Matrix(O);
+            }
+            RandVar location = new RandVar("Location", new FiniteIntegerDomain(Enumerable.Range(0, n).ToArray()));
+            return new HMM(location, new Matrix(T), sensor, HMM.columnVector(Enumerable.Repeat(1.0 / n, n).ToArray()));
+        }
+
+        private static double[] Filter(HMM hmm, IEnumerable<int> observations)
+        {
+            HMMForwardBackward fb = new HMMForwardBackward(hmm);
+            Matrix f = hmm.getPrior();
+            foreach (int o in observations)
+            {
+                f = fb.forward(f, hmm.getSensorModel()[o]);
+            }
+            return f.getRowPackedCopy();
+        }
+
+        private static int ArgMax(double[] values)
+        {
+            int best = 0;
+            for (int i = 1; i < values.Length; i++)
+            {
+                if (values[i] > values[best])
+                {
+                    best = i;
+                }
+            }
+            return best;
+        }
+
+        // 15-Probabilistic-Reasoning-Over-Time/ex_6
+        [Fact]
+        public void Ch15Ex6MazeLocalization()
+        {
+            HMM exactModel = MazeHMM(0.0, out List<int[]> cells, out int[] trueSymbol);
+            int Cell(int r, int c) => cells.FindIndex(x => x[0] == r && x[1] == c);
+            int[] path = { Cell(1, 1), Cell(1, 2), Cell(1, 3), Cell(2, 3) };
+            int[] observations = path.Select(i => trueSymbol[i]).ToArray();
+            double[] exact = Filter(exactModel, observations);
+            // perfect sensing singles out one location, the true one
+            Assert.Equal(1, exact.Count(p => p > 0));
+            Assert.Equal(path[path.Length - 1], ArgMax(exact));
+            foreach (double epsilon in new[] { 0.01, 0.001 })
+            {
+                double[] noisy = Filter(MazeHMM(epsilon, out _, out _), observations);
+                Assert.Equal(ArgMax(exact), ArgMax(noisy));
+            }
+        }
+
+        private static readonly int[][] HEADINGS = { new[] { 0, 1 }, new[] { 1, 0 }, new[] { 0, -1 }, new[] { -1, 0 } };
+
+        // the mean distance between the true cell and the most likely cell of
+        // the filtered belief, against always guessing the cell (2, 2), on a
+        // seeded run of the n x m grid robot that keeps its heading with
+        // probability keep (otherwise, or at a wall, it picks one at random);
+        // the sensor reports the true cell w.p. 0.1, each of the 8 around it
+        // w.p. 0.05, each of the 16 around those w.p. 0.025, else nothing
+        private static double[] Track(int n, int m, double keep, int steps, int seed)
+        {
+            List<int[]> states = new List<int[]>();
+            for (int x = 0; x < n; x++)
+            {
+                for (int y = 0; y < m; y++)
+                {
+                    for (int h = 0; h < 4; h++)
+                    {
+                        states.Add(new[] { x, y, h });
+                    }
+                }
+            }
+            int S = states.Count, cells = n * m;
+            int Index(int x, int y, int h) => (x * m + y) * 4 + h;
+            double[][] T = new double[S][];
+            double[][] B = new double[S][];
+            for (int i = 0; i < S; i++)
+            {
+                int x = states[i][0], y = states[i][1], h = states[i][2];
+                bool Inside(int d) => 0 <= x + HEADINGS[d][0] && x + HEADINGS[d][0] < n && 0 <= y + HEADINGS[d][1] && y + HEADINGS[d][1] < m;
+                List<int> options = Enumerable.Range(0, 4).Where(Inside).ToList();
+                T[i] = new double[S];
+                foreach (int d in options)
+                {
+                    double w = Inside(h) ? (1 - keep) / options.Count + (d == h ? keep : 0) : 1.0 / options.Count;
+                    T[i][Index(x + HEADINGS[d][0], y + HEADINGS[d][1], d)] += w;
+                }
+                B[i] = new double[cells + 1];
+                for (int k = 0; k < cells; k++)
+                {
+                    int ring = Math.Max(Math.Abs(k / m - x), Math.Abs(k % m - y));
+                    B[i][k] = ring == 0 ? 0.1 : ring == 1 ? 0.05 : ring == 2 ? 0.025 : 0;
+                }
+                B[i][cells] = 1 - B[i].Take(cells).Sum();
+            }
+            Dictionary<object, Matrix> sensor = new Dictionary<object, Matrix>();
+            for (int o = 0; o <= cells; o++)
+            {
+                double[][] O = new double[S][];
+                for (int i = 0; i < S; i++)
+                {
+                    O[i] = new double[S];
+                    O[i][i] = B[i][o];
+                }
+                sensor[o] = new Matrix(O);
+            }
+            RandVar state = new RandVar("State", new FiniteIntegerDomain(Enumerable.Range(0, S).ToArray()));
+            HMM hmm = new HMM(state, new Matrix(T), sensor, HMM.columnVector(Enumerable.Repeat(1.0 / S, S).ToArray()));
+            HMMForwardBackward fb = new HMMForwardBackward(hmm);
+
+            Random random = new Random(seed);
+            int Draw(double[] p)
+            {
+                double u = random.NextDouble(), cumulative = 0;
+                for (int i = 0; i < p.Length; i++)
+                {
+                    cumulative += p[i];
+                    if (u < cumulative)
+                    {
+                        return i;
+                    }
+                }
+                return p.Length - 1;
+            }
+            int current = random.Next(S);
+            Matrix f = hmm.getPrior();
+            double error = 0, guess = 0;
+            int counted = 0;
+            for (int t = 0; t < steps; t++)
+            {
+                current = Draw(T[current]);
+                f = fb.forward(f, sensor[Draw(B[current])]);
+                double[] belief = f.getRowPackedCopy();
+                double[] location = new double[cells];
+                for (int i = 0; i < S; i++)
+                {
+                    location[i / 4] += belief[i];
+                }
+                int best = ArgMax(location);
+                int tx = states[current][0], ty = states[current][1];
+                if (t >= 5)
+                {
+                    error += Math.Abs(best / m - tx) + Math.Abs(best % m - ty);
+                    guess += Math.Abs(2 - tx) + Math.Abs(2 - ty);
+                    counted++;
+                }
+            }
+            return new[] { error / counted, guess / counted };
+        }
+
+        // 15-Probabilistic-Reasoning-Over-Time/ex_10
+        [Fact]
+        public void Ch15Ex10GridRobotTracking()
+        {
+            double[] errors = Track(6, 6, 0.8, 200, 10);
+            Assert.True(errors[0] <= 2.5, "mean error " + errors[0]);
+            Assert.True(errors[0] < errors[1]);
+        }
+
+        // 15-Probabilistic-Reasoning-Over-Time/ex_11
+        [Fact]
+        public void Ch15Ex11GridRobotTrackingWithLessMomentum()
+        {
+            double[] errors = Track(6, 6, 0.7, 200, 11);
+            Assert.True(errors[0] <= 2.5, "mean error " + errors[0]);
+            Assert.True(errors[0] < errors[1]);
+        }
+
+        // 15-Probabilistic-Reasoning-Over-Time/ex_20
+        [Fact]
+        public void Ch15Ex20EliminationOrdersOnTheUmbrellaDBN()
+        {
+            List<int[]> sizes = new List<int[]>();
+            foreach (int t in new[] { 3, 4, 5, 6 })
+            {
+                DBNUnrolling unrolling = new DBNUnrolling(DynamicBayesNetExampleFactory.getUmbrellaWorldNetwork());
+                BayesianNetwork bn = unrolling.unroll(t);
+                AssignmentProposition[] e = Enumerable.Range(1, t)
+                    .Select(i => Is(unrolling.variableAt(ExampleRV.UMBRELLA_t_RV, i), true)).ToArray();
+                List<RandomVariable> order = Enumerable.Range(0, t).Select(i => unrolling.variableAt(ExampleRV.RAIN_t_RV, i)).ToList();
+                RandomVariable query = unrolling.variableAt(ExampleRV.RAIN_t_RV, t);
+                double pf = Eliminate(bn, query, e, order, out int largestForward);
+                order.Reverse();
+                double pb = Eliminate(bn, query, e, order, out int largestBackward);
+                AssertClose(pf, pb, 1e-12);
+                AssertClose(new EliminationAsk().ask(new[] { query }, e, bn).getValues()[0], pf, 1e-12);
+                sizes.Add(new[] { largestForward, largestBackward });
+            }
+            // the largest factor does not grow with the number of slices, in
+            // either order
+            Assert.All(sizes, s =>
+            {
+                Assert.Equal(sizes[0][0], s[0]);
+                Assert.Equal(sizes[0][1], s[1]);
+                Assert.True(s[0] <= 3 && s[1] <= 3);
+            });
+        }
+
+        // variable elimination in the given order: P(query = true | e), and
+        // the number of variables of the largest factor made
+        private static double Eliminate(BayesianNetwork bn, RandomVariable query, AssignmentProposition[] e,
+            List<RandomVariable> order, out int largest)
+        {
+            List<Factor> factors = new List<Factor>();
+            foreach (RandomVariable v in bn.getVariablesInTopologicalOrder())
+            {
+                ConditionalProbabilityTable cpt = ((FiniteNode)bn.getNode(v)).getCPT();
+                factors.Add(cpt.getFactorFor(e.Where(ap => cpt.contains(ap.getTermVariable())).ToArray()));
+            }
+            largest = factors.Max(f => f.getArgumentVariables().Count);
+            foreach (RandomVariable v in order)
+            {
+                List<Factor> with = factors.Where(f => f.contains(v)).ToList();
+                factors = factors.Where(f => !f.contains(v)).ToList();
+                Factor product = with[0];
+                for (int i = 1; i < with.Count; i++)
+                {
+                    product = product.pointwiseProduct(with[i]);
+                }
+                largest = Math.Max(largest, product.getArgumentVariables().Count);
+                factors.Add(product.sumOut(v));
+            }
+            Factor result = new ProbabilityTable(new double[] { 1.0 });
+            foreach (Factor f in factors)
+            {
+                result = result.pointwiseProduct(f);
+            }
+            double[] values = result.pointwiseProductPOS(new ProbabilityTable(new double[] { 1.0 }), query).getValues();
+            return values[0] / values.Sum();
+        }
     }
 }
