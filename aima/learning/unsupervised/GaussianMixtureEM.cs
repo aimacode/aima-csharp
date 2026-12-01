@@ -233,18 +233,29 @@ namespace aima.core.learning.unsupervised
 
         public void fit(List<bool[]> X)
         {
-            int n = X.Count;
             int d = X[0].Length;
-            weights = Enumerable.Repeat(1.0 / k, k).ToArray();
-            theta = new double[k][];
+            double[][] start = new double[k][];
             for (int i = 0; i < k; i++)
             {
-                theta[i] = new double[d];
+                start[i] = new double[d];
                 for (int f = 0; f < d; f++)
                 {
-                    theta[i][f] = 0.25 + 0.5 * random.NextDouble();
+                    start[i][f] = 0.25 + 0.5 * random.NextDouble();
                 }
             }
+            fit(X, Enumerable.Repeat(1.0 / k, k).ToArray(), start);
+        }
+
+        /**
+         * EM from the specified priors of the classes and probabilities
+         * P(feature f = 1 | class i), one row for each class.
+         */
+        public void fit(List<bool[]> X, double[] startWeights, double[][] startProbabilities)
+        {
+            int n = X.Count;
+            int d = X[0].Length;
+            weights = (double[])startWeights.Clone();
+            theta = startProbabilities.Select(t => (double[])t.Clone()).ToArray();
             responsibilities = new double[n][];
             double previous = double.NegativeInfinity;
             for (int iteration = 0; iteration < maxIterations; iteration++)

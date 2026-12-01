@@ -179,5 +179,55 @@ namespace aima.test
             }
             Assert.Equal(1, learned.getPrior().get(0, 0) + learned.getPrior().get(1, 0), 9);
         }
+
+        // Edge cases
+
+        [Fact]
+        public void EmptyCountingProbDist()
+        {
+            CountingProbDist<string> d = new CountingProbDist<string>();
+            Assert.Equal(0, d.getTotal(), 12);
+            Assert.Equal(0, d.probability("a"), 12);
+            Assert.Empty(d.top(3));
+            // a single observation has probability 1
+            d.add("a");
+            Assert.Equal(1, d.probability("a"), 12);
+        }
+
+        [Fact]
+        public void NaiveBayesOfASingleExample()
+        {
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            DataSet one = ds.emptyDataSet();
+            one.add(ds.getExample(1));
+            NaiveBayesLearner nb = new NaiveBayesLearner();
+            nb.train(one);
+            // x2 is a negative example: with add-one smoothing P(No) = 2/3
+            Assert.Equal("No", nb.predict(ds.getExample(1)));
+            Assert.Equal(new[] { 1, 0 }, nb.test(one));
+        }
+
+        [Fact]
+        public void EMWithASingleComponent()
+        {
+            // one component: its weight is 1 and its parameters are the
+            // maximum likelihood estimates, the frequencies and the mean
+            List<bool[]> X = new List<bool[]>
+            {
+                new[] { true, false }, new[] { true, true }, new[] { false, false }, new[] { true, false }
+            };
+            NaiveBayesEM nb = new NaiveBayesEM(1, random: new Random(1));
+            nb.fit(X);
+            Assert.Equal(1, nb.getWeights()[0], 9);
+            Assert.Equal(0.75, nb.getProbabilities()[0][0], 9);
+            Assert.Equal(0.25, nb.getProbabilities()[0][1], 9);
+
+            List<double[]> points = new List<double[]> { new[] { 0.0, 1 }, new[] { 2.0, 3 }, new[] { 4.0, 2 } };
+            GaussianMixtureEM gm = new GaussianMixtureEM(1, random: new Random(1));
+            gm.fit(points);
+            Assert.Equal(1, gm.getWeights()[0], 9);
+            Assert.Equal(2, gm.getMeans()[0][0], 9);
+            Assert.Equal(2, gm.getMeans()[0][1], 9);
+        }
     }
 }

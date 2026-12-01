@@ -42,11 +42,20 @@ namespace aima.core.learning.learners
 
         private readonly DLTestFactory testFactory;
 
-        public DecisionListLearner(String positive, String negative, DLTestFactory testFactory)
+        // the largest number of attributes of a test
+        private readonly int maxTestSize;
+
+        /**
+         * @param maxTestSize
+         *            the largest number of attributes of a test: the tests
+         *            with fewer attributes are tried first.
+         */
+        public DecisionListLearner(String positive, String negative, DLTestFactory testFactory, int maxTestSize = 1)
         {
             this.positive = positive;
             this.negative = negative;
             this.testFactory = testFactory;
+            this.maxTestSize = maxTestSize;
         }
 
         // START-Learner
@@ -111,7 +120,11 @@ namespace aima.core.learning.learners
             // t <- a test that matches a nonempty subset examples_t of examples
             // such that the members of examples_t are all positive or all
             // negative
-            DLTest t = getValidTest(testFactory.createDLTestsWithAttributeCount(examples, 1), examples);
+            DLTest t = null;
+            for (int size = 1; t == null && size <= maxTestSize; size++)
+            {
+                t = getValidTest(testFactory.createDLTestsWithAttributeCount(examples, size), examples);
+            }
             // if there is no such t then return failure
             if (t == null)
             {
