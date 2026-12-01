@@ -341,5 +341,82 @@ namespace aima.test
                 AssertClose(exact, sampler.ask(rvX, propE, net, 5000).getValue(true), 0.03);
             }
         }
+
+        // Parent with P(true) = p and Child equal to Parent
+        private static BayesNet CopyNetwork(double p, out RandomVariable parent, out RandomVariable child)
+        {
+            parent = new RandVar("Parent", new BooleanDomain());
+            child = new RandVar("Child", new BooleanDomain());
+            FullCPTNode nodeParent = new FullCPTNode(parent, new double[] { p, 1 - p });
+            new FullCPTNode(child, new double[] { 1, 0, 0, 1 }, nodeParent);
+            return new BayesNet(nodeParent);
+        }
+
+        [Fact]
+        public void ASingleVariableNetworkGivesItsPrior()
+        {
+            RandomVariable rain = new RandVar("Rain", new BooleanDomain());
+            BayesNet bn = new BayesNet(new FullCPTNode(rain, new double[] { 0.3, 0.7 }));
+            RandomVariable[] X = { rain };
+            foreach (BayesInference exact in new BayesInference[] { new EnumerationAsk(), new EliminationAsk() })
+            {
+                AssertClose(new double[] { 0.3, 0.7 }, exact.ask(X, Evidence(), bn).getValues(), EXACT);
+                // the query variable observed
+                AssertClose(new double[] { 0.0, 1.0 }, exact.ask(X, Evidence(rain, false), bn).getValues(), EXACT);
+            }
+            AssertClose(new double[] { 0.3, 0.7 },
+                new LikelihoodWeighting(new CSharpRandomizer(new Random(8))).ask(X, Evidence(), bn, 20000).getValues(), 0.02);
+        }
+
+        [Fact]
+        public void ProbabilitiesZeroAndOne()
+        {
+            // a certain parent: every algorithm, sampling included, is exact
+            BayesNet bn = CopyNetwork(1.0, out RandomVariable parent, out RandomVariable child);
+            RandomVariable[] X = { child };
+            foreach (BayesInference exact in new BayesInference[] { new EnumerationAsk(), new EliminationAsk() })
+            {
+                AssertClose(new double[] { 1.0, 0.0 }, exact.ask(X, Evidence(), bn).getValues(), EXACT);
+            }
+            BayesSampleInference[] samplers =
+            {
+                new LikelihoodWeighting(new CSharpRandomizer(new Random(9))),
+                new RejectionSampling(new PriorSample(new CSharpRandomizer(new Random(10)))),
+                new GibbsAsk(new CSharpRandomizer(new Random(11)))
+            };
+            foreach (BayesSampleInference sampler in samplers)
+            {
+                AssertClose(new double[] { 1.0, 0.0 }, sampler.ask(X, Evidence(), bn, 100).getValues(), EXACT);
+                AssertClose(new double[] { 1.0, 0.0 },
+                    sampler.ask(new RandomVariable[] { parent }, Evidence(child, true), bn, 100).getValues(), EXACT);
+            }
+            Dictionary<RandomVariable, object> x = new PriorSample(new CSharpRandomizer(new Random(12))).priorSample(bn);
+            Assert.Equal(true, x[parent]);
+            Assert.Equal(true, x[child]);
+        }
+
+        [Fact]
+        public void EvidenceOfProbabilityZero()
+        {
+            // the child never differs from the parent: the evidence has
+            // probability zero and every estimate is all zeros, not NaN
+            RandomVariable parent = new RandVar("Parent", new BooleanDomain());
+            RandomVariable child = new RandVar("Child", new BooleanDomain());
+            RandomVariable other = new RandVar("Other", new BooleanDomain());
+            FullCPTNode nodeParent = new FullCPTNode(parent, new double[] { 0.5, 0.5 });
+            new FullCPTNode(child, new double[] { 1, 0, 0, 1 }, nodeParent);
+            FullCPTNode nodeOther = new FullCPTNode(other, new double[] { 0.4, 0.6 });
+            BayesNet bn = new BayesNet(nodeParent, nodeOther);
+            RandomVariable[] X = { other };
+            AssignmentProposition[] impossible = Evidence(parent, true, child, false);
+            foreach (BayesInference exact in new BayesInference[] { new EnumerationAsk(), new EliminationAsk() })
+            {
+                Assert.Equal(new double[] { 0.0, 0.0 }, exact.ask(X, impossible, bn).getValues());
+            }
+            Assert.Equal(new double[] { 0.0, 0.0 },
+                new RejectionSampling(new PriorSample(new CSharpRandomizer(new Random(13)))).ask(X, impossible, bn, 200).getValues());
+            Assert.Equal(new double[] { 0.0, 0.0 },
+                new LikelihoodWeighting(new CSharpRandomizer(new Random(14))).ask(X, impossible, bn, 200).getValues());
+        }
     }
 }

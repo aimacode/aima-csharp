@@ -129,5 +129,33 @@ namespace aima.test
                 Assert.Equal(0.8673, belief, 4);
             }
         }
+
+        [Fact]
+        public void EdgeCases()
+        {
+            // Viterbi on no observations returns the empty path
+            List<object> path = new Viterbi(HMMExampleFactory.getUmbrellaWorldModel()).mostLikelySequence(Umbrellas(), out double[] p);
+            Assert.Empty(path);
+            Assert.Empty(p);
+            // and on a single observation the most likely state of day 1
+            path = new Viterbi(HMMExampleFactory.getUmbrellaWorldModel()).mostLikelySequence(Umbrellas(false), out p);
+            Assert.Equal(new List<object> { false }, path);
+            // the Kalman filter on no observations returns no estimate
+            KalmanFilter kf = new KalmanFilter(M(new[] { 1.0 }), M(new[] { 1.0 }), M(new[] { 1.0 }), M(new[] { 1.0 }));
+            Assert.Empty(kf.filter(new KalmanFilter.Estimate(KalmanFilter.columnVector(0), M(new[] { 1.0 })), new List<double[]>()));
+            // with no sensor noise the estimate is the observation
+            kf = new KalmanFilter(M(new[] { 1.0 }), M(new[] { 1.0 }), M(new[] { 1.0 }), M(new[] { 0.0 }));
+            KalmanFilter.Estimate exact = kf.filter(new KalmanFilter.Estimate(KalmanFilter.columnVector(0), M(new[] { 1.0 })),
+                new List<double[]> { new[] { 4.0 } })[0];
+            Assert.Equal(4.0, exact.getMean().get(0, 0), 9);
+            Assert.Equal(0.0, exact.getCovariance().get(0, 0), 9);
+            // unrolling for zero steps leaves the prior slice alone, and
+            // filtering with no evidence is the prior
+            DBNUnrolling unrolling = new DBNUnrolling(DynamicBayesNetExampleFactory.getUmbrellaWorldNetwork());
+            BayesianNetwork net = unrolling.unroll(0);
+            Assert.Equal(new List<string> { "Rain_t_0" }, net.getVariablesInTopologicalOrder().Select(v => v.getName()).ToList());
+            Assert.Equal(0.5, unrolling.filter(Umbrellas(), ExampleRV.RAIN_t_RV, new EnumerationAsk()).getValues()[0], 9);
+            Assert.Throws<ArgumentException>(() => unrolling.variableAt(ExampleRV.RAIN_t_RV, 1));
+        }
     }
 }
