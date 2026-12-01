@@ -595,6 +595,99 @@ namespace aima.test
             return new BayesNet(root);
         }
 
+        // a network that counts the entries of the CPTs the inference reads: one for
+        // each value looked up, and one for each entry of a factor made from a CPT,
+        // as aima-python counts the calls of node.p
+        private class CountingNetwork : BayesianNetwork
+        {
+            private readonly BayesianNetwork inner;
+            public int reads;
+
+            public CountingNetwork(BayesianNetwork inner)
+            {
+                this.inner = inner;
+            }
+
+            public IList<RandomVariable> getVariablesInTopologicalOrder()
+            {
+                return inner.getVariablesInTopologicalOrder();
+            }
+
+            public Node getNode(RandomVariable rv)
+            {
+                return new CountingNode(this, (FiniteNode)inner.getNode(rv));
+            }
+
+            private class CountingNode : FiniteNode
+            {
+                private readonly CountingNetwork network;
+                private readonly FiniteNode inner;
+
+                public CountingNode(CountingNetwork network, FiniteNode inner)
+                {
+                    this.network = network;
+                    this.inner = inner;
+                }
+
+                public RandomVariable getRandomVariable() => inner.getRandomVariable();
+                public bool isRoot() => inner.isRoot();
+                public IList<Node> getParents() => inner.getParents();
+                public IList<Node> getChildren() => inner.getChildren();
+                public IList<Node> getMarkovBlanket() => inner.getMarkovBlanket();
+                public ConditionalProbabilityDistribution getCPD() => getCPT();
+                public ConditionalProbabilityTable getCPT() => new CountingCPT(network, inner.getCPT());
+            }
+
+            private class CountingCPT : ConditionalProbabilityTable
+            {
+                private readonly CountingNetwork network;
+                private readonly ConditionalProbabilityTable inner;
+
+                public CountingCPT(CountingNetwork network, ConditionalProbabilityTable inner)
+                {
+                    this.network = network;
+                    this.inner = inner;
+                }
+
+                public RandomVariable getOn() => inner.getOn();
+                public IList<RandomVariable> getParents() => inner.getParents();
+                public IList<RandomVariable> getFor() => inner.getFor();
+                public bool contains(RandomVariable rv) => inner.contains(rv);
+
+                public double getValue(params object[] eventValues)
+                {
+                    network.reads++;
+                    return inner.getValue(eventValues);
+                }
+
+                public double getValue(params AssignmentProposition[] eventValues)
+                {
+                    network.reads++;
+                    return inner.getValue(eventValues);
+                }
+
+                public CategoricalDistribution getConditioningCase(params object[] parentValues) => inner.getConditioningCase(parentValues);
+                public CategoricalDistribution getConditioningCase(params AssignmentProposition[] parentValues) => inner.getConditioningCase(parentValues);
+                public object getSample(double probabilityChoice, params object[] parentValues) => inner.getSample(probabilityChoice, parentValues);
+                public object getSample(double probabilityChoice, params AssignmentProposition[] parentValues) =>
+                    inner.getSample(probabilityChoice, parentValues);
+
+                public Factor getFactorFor(params AssignmentProposition[] evidence)
+                {
+                    Factor factor = inner.getFactorFor(evidence);
+                    network.reads += factor.getValues().Length;
+                    return factor;
+                }
+            }
+        }
+
+        private static int Reads(BayesInference inference, BayesianNetwork bn, RandomVariable X, params AssignmentProposition[] e)
+        {
+            CountingNetwork counting = new CountingNetwork(bn);
+            inference.ask(new[] { X }, e, counting);
+            return counting.reads;
+        }
+
         // 14-Probabilistic-Reasoning/ex_18
         [Fact]
         public void Ch14Ex18EliminationAgreesWithEnumeration()
@@ -622,6 +715,22 @@ namespace aima.test
                 }
                 AssertClose(aima.core.util.Util.normalize(new[] { 0.4 * bTrue, 0.6 * bFalse }), enumeration);
             }
+            // as in the community answer: the entries of the CPTs read for P(B | j, m), and
+            // on the chains of 4 to 9 variables 3 2^(n-1) - 2 by enumeration and 4n - 4 by
+            // elimination
+            Assert.Equal((30, 16), (Reads(new EnumerationAsk(), bn, ExampleRV.BURGLARY_RV, e),
+                Reads(new EliminationAsk(), bn, ExampleRV.BURGLARY_RV, e)));
+            var enumerations = new List<int>();
+            var eliminations = new List<int>();
+            for (int n = 4; n <= 9; n++)
+            {
+                BayesianNetwork chain = Chain(n, out RandVar first, out RandVar last);
+                enumerations.Add(Reads(new EnumerationAsk(), chain, first, Is(last, true)));
+                eliminations.Add(Reads(new EliminationAsk(), chain, first, Is(last, true)));
+                Assert.Equal(3 * (1 << (n - 1)) - 2, enumerations[enumerations.Count - 1]);
+                Assert.Equal(4 * n - 4, eliminations[eliminations.Count - 1]);
+            }
+            Assert.Equal(new List<int> { 22, 46, 94, 190, 382, 766 }, enumerations);
         }
 
         // 14-Probabilistic-Reasoning/ex_21
