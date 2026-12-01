@@ -53,5 +53,27 @@ namespace aima.test
             Assert.Equal(0.9 * 5 + 0.1 * -10, ddn.utility(new double[] { 0.9, 0.1 }, 1), 9);
             Assert.Throws<ArgumentException>(() => ddn.lookahead(new double[] { 0.5, 0.5 }, 0));
         }
+
+        [Fact]
+        public void LookaheadOfDepthZero()
+        {
+            // no decision node: no action is defined, and the utility is 0
+            DynamicDecisionNetwork<string, string> ddn = new DynamicDecisionNetwork<string, string>(TwoStatePOMDP());
+            Assert.Throws<ArgumentException>(() => ddn.lookahead(new double[] { 0.9, 0.1 }, 0));
+            Assert.Equal(0.0, ddn.utility(new double[] { 0.9, 0.1 }, 0));
+        }
+
+        [Fact]
+        public void LookaheadWithASingleStateAndAction()
+        {
+            // the only action, worth 3 + 0.5 * 3 over two steps
+            var pomdp = new POMDP<string, string>(new string[] { "only" },
+                new double[][,] { new double[,] { { 1.0 } } }, new double[][,] { new double[,] { { 1.0 } } },
+                new double[][] { new double[] { 3.0 } }, new string[] { "s" }, 0.5);
+            DynamicDecisionNetwork<string, string> ddn = new DynamicDecisionNetwork<string, string>(pomdp);
+            Assert.Equal("only", ddn.lookahead(new double[] { 1.0 }, 2));
+            Assert.Equal(4.5, ddn.utility(new double[] { 1.0 }, 2), 9);
+            Assert.Equal(new[] { 1.0 }, ddn.updateBelief(new double[] { 1.0 }, 0, 0));
+        }
     }
 }
