@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using aima.core.environment.cellworld;
+using aima.core.environment.tictactoe;
+using aima.core.learning.reinforcement;
 using aima.core.learning.reinforcement.agent;
 using aima.core.learning.reinforcement.example;
 using Xunit;
@@ -195,6 +197,36 @@ namespace aima.test
                 {
                     Assert.Equal(u.Key.getContent(), u.Value, 12);
                 }
+            }
+        }
+
+        // TD learning of an evaluation function by self-play (Exercise 21.9)
+        [Fact]
+        public void TDSelfPlayOfTicTacToe()
+        {
+            TicTacToeGame game = new TicTacToeGame();
+            // X in the centre and in a corner, O in the opposite corner: no pairs yet
+            Assert.Equal(new double[] { 5, 2, 1, 0, 0, 0, 0, 0 },
+                TDSelfPlay.ticTacToeFeatures(new TicTacToeState("O---X---X")));
+            // a pair of X, with O to move
+            TicTacToeState pair = new TicTacToeState("O---X--X-");
+            Assert.Equal(1.0, TDSelfPlay.ticTacToeFeatures(pair)[6]);
+            double[] weights = TDSelfPlay.tdSelfPlay(game, TDSelfPlay.ticTacToeFeatures, new Random(0), episodes: 20);
+            Assert.Equal(8, weights.Length);
+            Func<TicTacToeState, aima.core.util.XYLocation> player =
+                TDSelfPlay.linearEvaluationPlayer(game, weights, TDSelfPlay.ticTacToeFeatures);
+            Assert.Contains(player(pair), game.getActions(pair));
+            // a final state is worth its utility for X, rescaled to [-1, 1]
+            Assert.Equal(1.0, TDSelfPlay.linearEvaluation(game, weights, TDSelfPlay.ticTacToeFeatures,
+                new TicTacToeState("XXXOO----")));
+            Assert.Equal(-1.0, TDSelfPlay.linearEvaluation(game, weights, TDSelfPlay.ticTacToeFeatures,
+                new TicTacToeState("OOOXX-X-X")));
+            // with no weights, the player still takes a win in one move, at any depth
+            TicTacToeState win = new TicTacToeState("XX-OO----");
+            foreach (int depth in new[] { 0, 1, 2 })
+            {
+                Assert.Equal(new aima.core.util.XYLocation(2, 0),
+                    TDSelfPlay.linearEvaluationPlayer(game, new double[8], TDSelfPlay.ticTacToeFeatures, depth)(win));
             }
         }
     }

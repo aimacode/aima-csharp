@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using aima.core.environment.cellworld;
+using aima.core.environment.tictactoe;
 using aima.core.learning.reinforcement;
 using aima.core.learning.reinforcement.agent;
 using aima.core.learning.reinforcement.example;
@@ -607,6 +608,51 @@ namespace aima.test
             Assert.True(best > initial + 0.1, best + " vs " + initial);
             // the value of the scenarios is deterministic
             Assert.Equal(best, value(pegasus), 12);
+        }
+
+        // the outcome of a game of tic-tac-toe between two players, as the
+        // utility for X
+        private static double PlayTicTacToe(TicTacToeGame game, Func<TicTacToeState, aima.core.util.XYLocation> x,
+            Func<TicTacToeState, aima.core.util.XYLocation> o)
+        {
+            TicTacToeState state = game.getInitialState();
+            while (!game.isTerminal(state))
+            {
+                state = game.getResult(state, (state.getPlayerToMove() == TicTacToeState.X ? x : o)(state));
+            }
+            return game.getUtility(state, TicTacToeState.X);
+        }
+
+        // 21-Reinforcement-Learning/ex_9
+        [Fact]
+        public void Ch21Ex9TDSelfPlayLearnsATicTacToeEvaluation()
+        {
+            const int seed = 9;
+            TicTacToeGame game = new TicTacToeGame();
+            double[] weights = TDSelfPlay.tdSelfPlay(game, TDSelfPlay.ticTacToeFeatures, new Random(seed),
+                episodes: 1500, alpha: 0.02);
+            // the centre is worth having
+            Assert.True(weights[2] > 0 && 0 > weights[3]);
+            // a pair of the player to move wins
+            Assert.True(weights[7] < 0 && 0 < weights[4]);
+            Func<TicTacToeState, aima.core.util.XYLocation> learned =
+                TDSelfPlay.linearEvaluationPlayer(game, weights, TDSelfPlay.ticTacToeFeatures, 2);
+            Func<TicTacToeState, aima.core.util.XYLocation> untrained =
+                TDSelfPlay.linearEvaluationPlayer(game, new double[weights.Length], TDSelfPlay.ticTacToeFeatures, 2);
+            Random random = new Random(seed);
+            Func<TicTacToeState, aima.core.util.XYLocation> randomPlayer = s =>
+            {
+                List<aima.core.util.XYLocation> moves = game.getActions(s);
+                return moves[random.Next(moves.Count)];
+            };
+            // the games lost against the random player as X and as O, out of 100 each
+            Func<Func<TicTacToeState, aima.core.util.XYLocation>, (int, int)> losses = player =>
+                (Enumerable.Range(0, 100).Count(i => PlayTicTacToe(game, player, randomPlayer) == TicTacToeGame.UTILITY_LOSS),
+                 Enumerable.Range(0, 100).Count(i => PlayTicTacToe(game, randomPlayer, player) == TicTacToeGame.UTILITY_WIN));
+            (int learnedX, int learnedO) = losses(learned);
+            (int untrainedX, int untrainedO) = losses(untrained);
+            Assert.Equal(0, learnedX);
+            Assert.True(learnedX + learnedO < untrainedX + untrainedO);
         }
     }
 }
