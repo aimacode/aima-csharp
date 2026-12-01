@@ -74,5 +74,22 @@ namespace aima.test
             Assert.Same(x, Trail.deref(x));
             Assert.Equal(0, trail.pointer());
         }
+
+        [Fact]
+        public void AppendOfEmptyLists()
+        {
+            Append append = new Append();
+            // the empty list splits only into two empty lists
+            List<object[]> solutions = append.appendSolutions(new LogicVariable(), new LogicVariable(), list());
+            Assert.Single(solutions);
+            assertSolution(new object[] { list(), list(), list() }, solutions[0]);
+            // appending the empty list is the identity, on either side
+            assertSolution(new object[] { list(), list(1), list(1) },
+                Assert.Single(append.appendSolutions(list(), list(1), new LogicVariable())));
+            assertSolution(new object[] { list(1), list(), list(1) },
+                Assert.Single(append.appendSolutions(list(1), list(), new LogicVariable())));
+            Assert.Empty(append.appendSolutions(list(), list(), list(1)));
+            Assert.Equal(0, append.getTrail().pointer());
+        }
     }
 }

@@ -104,5 +104,19 @@ namespace aima.test
             Assert.Null(unifier.unify(parser.parse("Q(A)"), parser.parse("Q(B)")));
             Assert.Null(unifier.unify(parser.parse("Knows(John,x)"), parser.parse("Knows(x,Mother(x))")));
         }
+
+        [Fact]
+        public void IdenticalAtomsUnifyWithTheEmptySubstitution()
+        {
+            Unifier unifier = new Unifier();
+            foreach (string s in new[] { "P(A,B,Four)", "Q(x)", "P(F(x,y),G(u,A))" })
+            {
+                assertSubstitution("", mm.unify(parser.parse(s), parser.parse(s)));
+                assertSubstitution("", unifier.unify(parser.parse(s), parser.parse(s)));
+            }
+            // a variable with a variable
+            assertSubstitution("x=y", unifier.unify(parser.parse("Q(x)"), parser.parse("Q(y)")));
+            Assert.Single(mm.unify(parser.parse("Q(x)"), parser.parse("Q(y)")));
+        }
     }
 }

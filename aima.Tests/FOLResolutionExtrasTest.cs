@@ -161,5 +161,19 @@ namespace aima.test
             answer = kb.ask(new TermEquality(new Constant("A"), new Constant("C")));
             Assert.False(answer.isTrue());
         }
+
+        [Theory]
+        [MemberData(nameof(Provers))]
+        public void ResolutionOnAFactAndOnAQueryThatDoesNotFollow(string name)
+        {
+            FOLKnowledgeBase kb = FOLKnowledgeBaseFactory.createKingsKnowledgeBase(prover(name));
+            // a fact of the KB
+            Assert.True(kb.ask(new Predicate("King", new List<Term> { new Constant("John") })).isTrue());
+            // Richard is not greedy, and the search ends without a proof
+            InferenceResult answer = kb.ask(new Predicate("Evil", new List<Term> { new Constant("Richard") }));
+            Assert.False(answer.isTrue());
+            Assert.False(answer.isUnknownDueToTimeout());
+            Assert.Empty(answer.getProofs());
+        }
     }
 }
