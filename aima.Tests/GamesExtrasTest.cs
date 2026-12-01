@@ -229,5 +229,63 @@ namespace aima.test
                 Assert.True(GamePlay.playGame(game, randomPlayer, alphaBeta) <= TicTacToeGame.UTILITY_DRAW);
             }
         }
+
+        // edge cases
+
+        [Fact]
+        public void SearchesRejectATerminalState()
+        {
+            var figure512 = new Figure512Game(2, 5, 3, 7, 1, 9, 4, 8);
+            Assert.Throws<ArgumentException>(() =>
+                new ExpectiminimaxSearch<string, string, string, int>(figure512).makeDecision("M11l"));
+            var game = new TicTacToeGame();
+            var won = new TicTacToeState("XXXOO----");
+            Assert.Throws<ArgumentException>(() => new AlphaBetaCutoffSearch<TicTacToeState, XYLocation, string>(
+                game, 2, (s, p) => 0).makeDecision(won));
+            Assert.Throws<ArgumentException>(() =>
+                new RandomPlayer<TicTacToeState, XYLocation, string>(game, new Random(1)).makeDecision(won));
+        }
+
+        [Fact]
+        public void ExpectiminimaxOfALeafIsItsUtility()
+        {
+            var game = new Figure512Game(2, 5, 3, 7, 1, 9, 4, 8);
+            var search = new ExpectiminimaxSearch<string, string, string, int>(game);
+            Assert.Equal(5.0, search.expectiminimax("M11r", Figure512Game.MAX));
+            Assert.Equal(-5.0, search.expectiminimax("M11r", Figure512Game.MIN));
+        }
+
+        [Fact]
+        public void PlayersWithASingleLegalMove()
+        {
+            var game = new TicTacToeGame();
+            var state = new TicTacToeState("XOXXOOOX-");
+            Assert.Equal(new XYLocation(2, 2),
+                new RandomPlayer<TicTacToeState, XYLocation, string>(game, new Random(2)).makeDecision(state));
+            Assert.Equal(new XYLocation(2, 2), new AlphaBetaCutoffSearch<TicTacToeState, XYLocation, string>(
+                game, 0, (s, p) => 0).makeDecision(state));
+        }
+
+        [Fact]
+        public void PlayGameNeedsAPlayerForEachPlayerOfTheGame()
+        {
+            var game = new Figure52Game();
+            Assert.Throws<ArgumentException>(() =>
+                GamePlay.playGame(game, new AlphaBetaSearch<string, string, string>(game)));
+        }
+
+        [Fact]
+        public void TicTacToeEdgeCases()
+        {
+            var game = new TicTacToeGame();
+            var won = new TicTacToeState("XXXOO----");
+            Assert.Empty(game.getActions(won));
+            Assert.Equal(TicTacToeGame.UTILITY_LOSS, game.getUtility(won, TicTacToeState.O));
+            Assert.Equal(9, game.getActions(game.getInitialState()).Count);
+            Assert.Throws<ArgumentException>(() => game.getUtility(game.getInitialState(), TicTacToeState.X));
+            Assert.Throws<ArgumentException>(() => new TicTacToeState("X-X-"));
+            Assert.Throws<ArgumentException>(() => new TicTacToeState("OO-------"));
+            Assert.Throws<ArgumentException>(() => new TicTacToeState("X--------").mark(new XYLocation(0, 0)));
+        }
     }
 }

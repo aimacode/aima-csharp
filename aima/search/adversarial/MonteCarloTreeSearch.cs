@@ -79,7 +79,7 @@ namespace aima.core.search.adversarial
         {
             metrics = new Metrics();
             // tree <- NODE(state)
-            TreeNode tree = new TreeNode(state, null, default(A), game.isTerminal(state) ? new List<A>() : game.getActions(state));
+            TreeNode tree = new TreeNode(state, null, default(A), MinimaxSearch<S, A, P>.legalActionsOf(game, state));
             int treeSize = 1;
             // while IS-TIME-REMAINING() do
             for (int i = 0; i < iterations; i++)
@@ -109,7 +109,8 @@ namespace aima.core.search.adversarial
                     best = child;
                 }
             }
-            return best != null ? best.action : default(A);
+            // without iterations no move has been tried, and the first legal one is returned
+            return best != null ? best.action : tree.untried[0];
         }
 
         public Metrics getMetrics()

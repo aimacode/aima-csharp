@@ -64,5 +64,21 @@ namespace aima.test.adversarial
             Assert.True(alphaBeta.getMetrics().getInt(TestSearches.NODES_EXPANDED)
                 < minimax.getMetrics().getInt(TestSearches.NODES_EXPANDED) / 10);
         }
+
+        [Fact]
+        public void BreaksTiesInFavourOfTheFirstAction()
+        {
+            // every first move of tic-tac-toe is a draw, and (0, 0) comes first in ACTIONS
+            var search = new AlphaBetaSearch<TicTacToeState, XYLocation, string>(game);
+            Assert.Equal(new XYLocation(0, 0), search.makeDecision(game.getInitialState()));
+        }
+
+        [Fact]
+        public void ValueOfATerminalStateIsItsUtility()
+        {
+            Assert.Equal(14.0, figure52.maxValue("d1", Figure52Game.MAX, double.NegativeInfinity,
+                double.PositiveInfinity));
+            Assert.Equal(1, figure52.getMetrics().getInt(AlphaBetaSearch<string, string, string>.METRICS_NODES_EXPANDED));
+        }
     }
 }
