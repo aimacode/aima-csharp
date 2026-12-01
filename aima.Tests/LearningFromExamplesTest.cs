@@ -343,5 +343,198 @@ namespace aima.test
             Assert.Equal(new[] { 6, 6 }, ensemble.test(ds));
             Assert.Equal("Yes", EnsembleLearner.vote(new List<string> { "Yes" }));
         }
+
+        [Fact]
+        public void RegressionsAfterZeroEpochsKeepTheirInitialWeights()
+        {
+            // the weights are drawn uniformly in [-0.5, 0.5) and never updated
+            Random draw = new Random(5);
+            double[] initial = { draw.NextDouble() - 0.5, draw.NextDouble() - 0.5 };
+            List<double[]> X = new List<double[]> { new[] { 1.0 }, new[] { 2.0 } };
+            List<double> y = new List<double> { 0, 1 };
+            LinearRegression linear = new LinearRegression(0.5, 0, new Random(5));
+            linear.train(X, y);
+            Assert.Equal(initial, linear.getWeights());
+            LogisticRegression logistic = new LogisticRegression(0.5, 0, new Random(5));
+            logistic.train(X, y);
+            Assert.Equal(initial, logistic.getWeights());
+            Assert.Equal(1 / (1 + Math.Exp(-(initial[0] + initial[1]))), logistic.predict(new[] { 1.0 }), 12);
+        }
+
+        [Fact]
+        public void LogisticRegressionOfASingleExample()
+        {
+            LogisticRegression h = new LogisticRegression(1, 2000, new Random(1));
+            h.train(new List<double[]> { new[] { 1.0 } }, new List<double> { 1.0 });
+            Assert.True(h.predict(new[] { 1.0 }) > 0.9);
+        }
+
+        private static NumericDataSet firstIris(int n)
+        {
+            NumericDataSet iris = NumericDataSet.getIrisDataSet();
+            NumericDataSet ds = new NumericDataSet();
+            for (int i = 0; i < n; i++)
+            {
+                ds.add(iris.getInput(i), iris.getTarget(i));
+            }
+            return ds;
+        }
+
+        [Fact]
+        public void NumericLearnersOnASingleExample()
+        {
+            // a single setosa: every classifier can only predict it
+            NumericDataSet one = firstIris(1);
+            foreach (NumericLearner learner in new NumericLearner[]
+            {
+                new KNearestNeighborsLearner(1), new KNearestNeighborsLearner(3),
+                new PerceptronLearner(0.1, 10, new Random(1)),
+                new NeuralNetworkLearner(new[] { 3 }, 0.1, 10, new Sigmoid(), new Random(1))
+            })
+            {
+                learner.train(one);
+                Assert.Equal("setosa", learner.predict(new[] { 7.5, 4.1, 6.2, 2.3 }));
+                Assert.Equal(0.0, one.errorRatio(learner));
+            }
+        }
+
+        [Fact]
+        public void NeuralNetworksAfterZeroEpochs()
+        {
+            // only the weights are drawn: the outputs are those of the
+            // network as initialized, one per class, in (0, 1)
+            NumericDataSet iris = NumericDataSet.getIrisDataSet();
+            NeuralNetworkLearner nn = new NeuralNetworkLearner(new[] { 5 }, 0.15, 0, new Sigmoid(), new Random(1));
+            nn.train(iris);
+            double[] outputs = nn.outputs(iris.getInput(0));
+            Assert.Equal(3, outputs.Length);
+            Assert.All(outputs, o => Assert.InRange(o, 0.0, 1.0));
+            PerceptronLearner perceptron = new PerceptronLearner(0.1, 0, new Random(1));
+            perceptron.train(iris);
+            Assert.Contains(perceptron.predict(iris.getInput(0)), iris.getClasses());
+            // and the same seed draws the same network
+            NeuralNetworkLearner again = new NeuralNetworkLearner(new[] { 5 }, 0.15, 0, new Sigmoid(), new Random(1));
+            again.train(iris);
+            Assert.Equal(outputs, again.outputs(iris.getInput(0)));
+        }
+
+        [Fact]
+        public void SupportVectorMachineOfTwoPoints()
+        {
+            // the maximum-margin separator of (0, 0) and (2, 2) is the line
+            // x1 + x2 = 2, and both points are support vectors
+            List<double[]> X = new List<double[]> { new[] { 0.0, 0 }, new[] { 2.0, 2 } };
+            List<double> y = new List<double> { -1, 1 };
+            SVC svc = new SVC().fit(X, y);
+            Assert.Equal(2, svc.getSupportVectors().Count);
+            Assert.Equal(-1.0, svc.predict(new[] { 0.9, 0.9 }));
+            Assert.Equal(1.0, svc.predict(new[] { 1.1, 1.1 }));
+            Assert.Equal(-1.0, svc.predict(new[] { 2.0, -0.2 }));
+            Assert.Equal(1.0, svc.predict(new[] { 2.0, 0.2 }));
+        }
+
+        [Fact]
+        public void SupportVectorRegressionOfOneExampleAndOfATargetInTheTube()
+        {
+            SVR one = new SVR(Kernels.linear, 10, 0.1).fit(new List<double[]> { new[] { 1.0 } }, new List<double> { 3.0 });
+            Assert.InRange(one.predict(new[] { 1.0 }), 2.9 - 1e-6, 3.1 + 1e-6);
+            // a constant target: a flat regressor stays within 0.1 of it
+            List<double[]> X = Enumerable.Range(0, 5).Select(i => new[] { (double)i }).ToList();
+            List<double> y = Enumerable.Repeat(0.05, 5).ToList();
+            SVR flat = new SVR(Kernels.linear, 10, 0.1).fit(X, y);
+            foreach (double[] x in X)
+            {
+                Assert.InRange(flat.predict(x), 0.05 - 0.1 - 1e-6, 0.05 + 0.1 + 1e-6);
+            }
+            Assert.Equal(flat.predict(X[0]), flat.predict(X[4]), 6);
+        }
+
+        [Fact]
+        public void EnsembleTiesGoToTheFirstValue()
+        {
+            Assert.Equal("Yes", EnsembleLearner.vote(new List<string> { "Yes", "No" }));
+            Assert.Equal("No", EnsembleLearner.vote(new List<string> { "No", "Yes", "Yes", "No" }));
+            Assert.Equal('a', EnsembleLearner.weightedMode("ab".ToList(), new List<double> { 1, 1 }));
+            Assert.Equal('b', EnsembleLearner.weightedMode("bab".ToList(), new List<double> { 1, 2, 1 }));
+        }
+
+        [Fact]
+        public void ARandomForestOfOneTreeAndOfOneExample()
+        {
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            RandomForestLearner single = new RandomForestLearner(1, 0.7, new Random(4));
+            single.train(ds);
+            Assert.Single(single.getTrees());
+            foreach (Example e in ds.examples)
+            {
+                Assert.Equal(single.getTrees()[0].predict(e), single.predict(e));
+            }
+            // trained on one example, every tree predicts its class
+            DataSet one = ds.emptyDataSet();
+            one.add(ds.getExample(0));
+            RandomForestLearner forest = new RandomForestLearner(3, 0.7, new Random(5));
+            forest.train(one);
+            string target = ds.getExample(0).targetValue();
+            Assert.All(ds.examples, e => Assert.Equal(target, forest.predict(e)));
+        }
+
+        [Fact]
+        public void WeightedMajorityAndReplicateOfASingleElement()
+        {
+            Example e = DataSetFactory.getRestaurantDataSet().getExample(0);
+            var values = new List<String> { "Yes", "No" };
+            Assert.Equal("No", AdaBoostLearner.weightedMajority(new List<Learner> { new ConstantLearner("No") },
+                new List<double> { 0.3 }, values, e));
+            Assert.Equal(new List<char> { 'A', 'A', 'A' },
+                ReplicatedWeightedLearner.weightedReplicate("A".ToList(), new List<double> { 5 }, 3, new Random(0)));
+        }
+
+        // a weighted learner that memorizes the examples: no error at all
+        private class Memorizer : WeightedLearner
+        {
+            private readonly Dictionary<String, String> seen = new Dictionary<String, String>();
+
+            public void train(DataSet ds)
+            {
+                train(ds, null);
+            }
+
+            public void train(DataSet ds, double[] w)
+            {
+                foreach (Example e in ds.examples)
+                {
+                    seen[e.ToString()] = e.targetValue();
+                }
+            }
+
+            public String predict(Example e)
+            {
+                return seen.GetValueOrDefault(e.ToString(), "Unknown");
+            }
+
+            public int[] test(DataSet ds)
+            {
+                int right = ds.examples.Count(e => predict(e) == e.targetValue());
+                return new[] { right, ds.size() - right };
+            }
+        }
+
+        [Fact]
+        public void AdaBoostOfHypothesesWithoutErrors()
+        {
+            // an error of 0 is raised to a small epsilon, so the weights stay
+            // finite and, as Figure 19.25 does not stop early, all the K
+            // hypotheses are learned
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            int made = 0;
+            AdaBoostLearner ada = new AdaBoostLearner(() =>
+            {
+                made++;
+                return new Memorizer();
+            }, 4);
+            ada.train(ds);
+            Assert.Equal(4, made);
+            Assert.Equal(new[] { 12, 0 }, ada.test(ds));
+        }
     }
 }
