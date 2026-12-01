@@ -22,12 +22,16 @@ namespace aima.core.perception
     {
         /**
          * @return the values moved and scaled to the range [rangeMin,
-         *         rangeMax].
+         *         rangeMax], all rangeMin if the values are all equal.
          */
         public static double[] arrayNormalization(double[] array, double rangeMin, double rangeMax)
         {
             double min = array.Min();
             double max = array.Max() - min;
+            if (max == 0)
+            {
+                return array.Select(v => rangeMin).ToArray();
+            }
             return array.Select(v => (v - min) * (rangeMax - rangeMin) / max + rangeMin).ToArray();
         }
 

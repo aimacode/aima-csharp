@@ -148,5 +148,54 @@ namespace aima.test
 
             Assert.True(rmseOfUtilityOf1_1(qla, cwe, 20, 10000) < 0.2);
         }
+
+        // Edge cases
+
+        // the 4 x 3 world with every trial starting in a terminal state
+        private static CellWorldEnvironment startingAt(int x, int y)
+        {
+            CellWorld<double> cw = CellWorldEnvironment.createForFig17_1(new Random(1)).getCellWorld();
+            return new CellWorldEnvironment(cw, cw.getCellAt(x, y),
+                new List<Cell<double>> { cw.getCellAt(4, 3), cw.getCellAt(4, 2) }, new Random(1));
+        }
+
+        [Fact]
+        public void TrialsStartingInATerminalState()
+        {
+            CellWorldEnvironment cwe = startingAt(4, 2);
+            Cell<double> terminal = cwe.getCellWorld().getCellAt(4, 2);
+            Dictionary<Cell<double>, ActionEnum> policy = cwe.getPolicyOfFig17_2();
+            var agents = new List<ReinforcementAgent<Cell<double>, ActionEnum>>
+            {
+                new PassiveADPAgent<Cell<double>, ActionEnum>(policy, 1.0, 10),
+                new PassiveTDAgent<Cell<double>, ActionEnum>(policy, 0.2, 1.0),
+                new QLearningAgent<Cell<double>, ActionEnum>(cwe.actions, 0.2, 1.0, 5, 2.0)
+            };
+            foreach (var agent in agents)
+            {
+                // no action is taken, and only the terminal state is known
+                Assert.Equal(0, cwe.executeTrial(agent));
+                Assert.Single(agent.getUtility());
+                Assert.Equal(-1.0, agent.getUtility()[terminal]);
+            }
+        }
+
+        [Fact]
+        public void WithoutDiscountTheUtilitiesAreTheRewards()
+        {
+            // gamma = 0: U(s) = R(s), whatever the policy reaches
+            CellWorldEnvironment cwe = CellWorldEnvironment.createForFig17_1(new Random(17));
+            var adp = new PassiveADPAgent<Cell<double>, ActionEnum>(cwe.getPolicyOfFig17_2(), 0.0, 10);
+            var td = new PassiveTDAgent<Cell<double>, ActionEnum>(cwe.getPolicyOfFig17_2(), 0.2, 0.0);
+            cwe.executeTrials(adp, 50);
+            cwe.executeTrials(td, 50);
+            foreach (var agent in new ReinforcementAgent<Cell<double>, ActionEnum>[] { adp, td })
+            {
+                foreach (KeyValuePair<Cell<double>, double> u in agent.getUtility())
+                {
+                    Assert.Equal(u.Key.getContent(), u.Value, 12);
+                }
+            }
+        }
     }
 }

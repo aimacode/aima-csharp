@@ -93,5 +93,22 @@ namespace aima.test
             Assert.Equal(new Tree("S", new Tree("NP", "I"), new Tree("VP", "saw", new Tree("NP", "it"))), t);
             Assert.NotEqual(tree, t);
         }
+
+        // Edge cases
+
+        [Fact]
+        public void CYKParseOfNoWordsAndOfOneWord()
+        {
+            CYK cyk = new CYK();
+            ProbCNFGrammar grammar = ProbCNFGrammarExamples.buildExampleGrammar();
+            Assert.Empty(cyk.cykParse(new List<string>(), grammar, out Dictionary<(string, int, int), double> P));
+            Assert.Empty(P);
+            // a single word has only its lexical categories, and no sentence
+            Dictionary<(string, int, int), Tree> T = cyk.cykParse(words("robot"), grammar, out P);
+            Assert.All(T.Keys, k => Assert.Equal((1, 1), (k.Item2, k.Item3)));
+            Assert.False(T.ContainsKey(("S", 1, 1)));
+            // an unknown word has no category at all
+            Assert.Empty(cyk.cykParse(words("wumpus"), grammar));
+        }
     }
 }

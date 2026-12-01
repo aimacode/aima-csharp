@@ -85,5 +85,27 @@ namespace aima.test
             agent.reset();
             Assert.Empty(agent.getUtility());
         }
+
+        // Edge cases
+
+        [Fact]
+        public void TrialsStartingInATerminalState()
+        {
+            CellWorld<double> cw = CellWorldEnvironment.createForFig17_1(new Random(1)).getCellWorld();
+            CellWorldEnvironment cwe = new CellWorldEnvironment(cw, cw.getCellAt(4, 3),
+                new List<Cell<double>> { cw.getCellAt(4, 3), cw.getCellAt(4, 2) }, new Random(1));
+            var agents = new List<ReinforcementAgent<Cell<double>, ActionEnum>>
+            {
+                new PassiveDUEAgent<Cell<double>, ActionEnum>(cwe.getPolicyOfFig17_2(), 1.0),
+                new SARSAAgent<Cell<double>, ActionEnum>(cwe.actions, 0.2, 1.0, 5, 2.0),
+                new ExploratoryADPAgent<Cell<double>, ActionEnum>(cwe.actions, 1.0, 5, 2.0, 10)
+            };
+            foreach (var agent in agents)
+            {
+                Assert.Equal(0, cwe.executeTrial(agent));
+                Assert.Single(agent.getUtility());
+                Assert.Equal(1.0, agent.getUtility()[cw.getCellAt(4, 3)], 9);
+            }
+        }
     }
 }

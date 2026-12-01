@@ -199,5 +199,33 @@ namespace aima.test
                 }
             }
         }
+
+        // Edge cases
+
+        [Fact]
+        public void NormalizationOfAConstantArray()
+        {
+            // no range to scale: every value goes to the lower bound
+            Assert.Equal(new double[] { 0, 0, 0 }, ImageProcessing.arrayNormalization(new double[] { 7, 7, 7 }, 0, 1));
+            Assert.Equal(new double[] { 2 }, ImageProcessing.arrayNormalization(new double[] { 5 }, 2, 3));
+        }
+
+        [Fact]
+        public void EdgesOfAFlatImage()
+        {
+            // a black image has no edges
+            double[,] image = new double[4, 4];
+            foreach (Func<double[,], double[,]> detector in new Func<double[,], double[,]>[]
+            {
+                ImageProcessing.gradientEdgeDetector, ImageProcessing.gaussianDerivativeEdgeDetector,
+                ImageProcessing.laplacianEdgeDetector
+            })
+            {
+                Assert.All(detector(image).Cast<double>(), v => Assert.Equal(0, v));
+            }
+            // the 1 x 1 identity kernel leaves the image as it is
+            double[,] picture = { { 1, 2 }, { 3, 4 } };
+            Assert.Equal(picture.Cast<double>(), ImageProcessing.convolve2D(picture, new double[,] { { 1 } }).Cast<double>());
+        }
     }
 }
