@@ -96,5 +96,26 @@ namespace aima.test
             Assert.True(near >= 0.8, near + " of the samples are near the robot");
             Assert.Null(mcl.localize(null, moves[0], scan(map, robot)));
         }
+
+        // Edge cases
+
+        [Fact]
+        public void LocalizationWithNoSamplesAndWhenLost()
+        {
+            Random random = new Random(1);
+            RoomMap map = createRoom(random);
+            MonteCarloLocalization<Pose2D, Angle, Move2D, RangeReading> mcl =
+                    new MonteCarloLocalization<Pose2D, Angle, Move2D, RangeReading>(map, random);
+            Pose2D robot = new Pose2D(1.5, 1.5, 0.0);
+            Move2D stay = new Move2D(0.0, 0.0, 0.0, 0.0, random);
+            Assert.Empty(mcl.generateCloud(0));
+            Assert.Empty(mcl.localize(new List<Pose2D>(), stay, scan(map, robot)));
+            // all the samples in the obstacle weigh 0: the robot is lost, and
+            // a new cloud of as many samples is drawn
+            List<Pose2D> lost = Enumerable.Repeat(new Pose2D(7.0, 2.0, 0.0), 10).ToList();
+            List<Pose2D> samples = mcl.localize(lost, stay, scan(map, robot));
+            Assert.Equal(10, samples.Count);
+            Assert.True(samples.All(map.isPoseValid));
+        }
     }
 }

@@ -361,5 +361,46 @@ namespace aima.test
             Assert.Empty(ir.query("zebra"));
             Assert.Equal(2, ir.query("directory", 2).Count);
         }
+
+        // Edge cases
+
+        [Fact]
+        public void SegmentationOfTheEmptyText()
+        {
+            UnigramWordModel P = new UnigramWordModel(Words("a b"));
+            Assert.Empty(ViterbiSegmentation.segment("", P, out double p));
+            Assert.Equal(1.0, p);
+            // a text of a single known word is that word
+            Assert.Equal(new List<string> { "a" }, ViterbiSegmentation.segment("a", P, out p));
+            Assert.Equal(0.5, p, 12);
+        }
+
+        [Fact]
+        public void NgramModelOfFewerWordsThanN()
+        {
+            NgramWordModel P3 = new NgramWordModel(3, Words("only two"));
+            Assert.Empty(P3.getValues());
+            Assert.Equal(0, P3.getTotal(), 12);
+            Assert.Equal(0, P3.probability(new NGram("only", "two", "words")), 12);
+            Assert.Null(P3.getCondProb("only", "two"));
+        }
+
+        [Fact]
+        public void ShiftsByZeroAndByTheWholeAlphabet()
+        {
+            Assert.Equal("Hello, world!", ShiftDecoder.shiftEncode("Hello, world!", 0));
+            Assert.Equal("Hello, world!", ShiftDecoder.shiftEncode("Hello, world!", 26));
+            Assert.Equal("", ShiftDecoder.shiftEncode("", 3));
+        }
+
+        [Fact]
+        public void EmptyQueriesAndSentences()
+        {
+            IRSystem ir = new IRSystem("the a of");
+            ir.indexDocument("cp - copy files\nCopy a file.", "cp.txt");
+            Assert.Empty(ir.query("the a of"));
+            Assert.Empty(ir.query(""));
+            Assert.Empty(new Chart(GrammarExamples.E0()).parses(""));
+        }
     }
 }
