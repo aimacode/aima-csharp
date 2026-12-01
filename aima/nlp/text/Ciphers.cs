@@ -115,11 +115,11 @@ namespace aima.core.nlp.text
      * search: a state is a partial map from the letters of the ciphertext to
      * letters of the plaintext, and an action extends it with a pair, mapping
      * the most frequent letter not yet mapped to each letter not yet used. A
-     * greedy best-first graph search, guided by minus the probability of the
-     * text decoded so far, stops at the first complete map. The probability of
-     * a text is the product of the probabilities of its words, of its
-     * characters and of its bigrams of characters, according to models of a
-     * training text, each increased by a small constant against log(0).
+     * greedy best-first graph search, guided by minus the log probability of
+     * the text decoded so far, stops at the first complete map. The
+     * probability of a text is the product of the probabilities of its words,
+     * of its characters and of its bigrams of characters, according to models
+     * of a training text, each increased by a small constant against log(0).
      *
      * @author Donato Meoli
      */
@@ -162,8 +162,9 @@ namespace aima.core.nlp.text
         }
 
         /**
-         * @return minus the probability of the text decoded by the (partial)
-         *         code, letters not in the code staying as they are.
+         * @return minus the log probability of the text decoded by the
+         *         (partial) code, letters not in the code staying as they are
+         *         (the probability itself underflows to 0 on long texts).
          */
         public double score(Dictionary<char, char> code)
         {
@@ -181,7 +182,7 @@ namespace aima.core.nlp.text
             {
                 logP += Math.Log(P2.probability(new NGram(b.Substring(0, 1), b.Substring(1))) + 1e-10);
             }
-            return -Math.Exp(logP);
+            return -logP;
         }
 
         private string decodeWith(Dictionary<char, char> code)

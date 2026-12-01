@@ -323,6 +323,17 @@ namespace aima.test
         }
 
         [Fact]
+        public void PermutationDecoderScoreOfLongTexts()
+        {
+            // the probability of a long text underflows to 0, its log does not
+            var pd = new aima.core.nlp.text.PermutationDecoder("aba aba cdc");
+            string ciphertext = string.Join(" ", Enumerable.Repeat("xyx", 100));
+            Assert.Equal(string.Join(" ", Enumerable.Repeat("aba", 100)), pd.decode(ciphertext));
+            Assert.True(pd.score(new Dictionary<char, char> { ['x'] = 'a', ['y'] = 'b' })
+                < pd.score(new Dictionary<char, char> { ['x'] = 'c', ['y'] = 'd' }));
+        }
+
+        [Fact]
         public void InformationRetrieval()
         {
             IRSystem ir = new IRSystem("how do i the a of");
