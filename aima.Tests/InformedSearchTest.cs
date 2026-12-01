@@ -175,5 +175,42 @@ namespace aima.test
             Assert.Equal(1.0, new MisplacedTilleHeuristicFunction().h(oneMove));
             Assert.Equal(1.0, new ManhattanHeuristicFunction().h(oneMove));
         }
+
+        [Fact]
+        public void SMAStarSearchStartingAtTheGoal()
+        {
+            // the root is a goal: the empty path, even with room for one node
+            foreach (int memory in new[] { 1, 10 })
+            {
+                var search = new SMAStarSearch(toBucharest(), memory);
+                var actions = search.search(mapProblem(romania, R.BUCHAREST, R.BUCHAREST));
+                Assert.Single(actions);
+                Assert.True(actions[0].isNoOp());
+            }
+        }
+
+        private class ZeroEvaluation : EvaluationFunction
+        {
+            public double f(Node n)
+            {
+                return 0;
+            }
+        }
+
+        [Fact]
+        public void BestFirstSearchBreaksTiesInTheOrderOfInsertion()
+        {
+            // with f = 0 everywhere every node ties, and the frontier gives
+            // them back in the order of insertion: D is reached through the
+            // first neighbor of A
+            var map = new ExtendableMap();
+            map.addBidirectionalLink("A", "B", 1.0);
+            map.addBidirectionalLink("A", "C", 1.0);
+            map.addBidirectionalLink("B", "D", 1.0);
+            map.addBidirectionalLink("C", "D", 1.0);
+            String first = map.getPossibleNextLocations("A")[0];
+            var actions = new BestFirstSearch(new GraphSearch(), new ZeroEvaluation()).search(mapProblem(map, "A", "D"));
+            Assert.Equal(first + ", D", locations(actions));
+        }
     }
 }

@@ -491,5 +491,182 @@ namespace aima.test
             Assert.Equal((0.0, 2.0), program.getState().Value);
             Assert.Contains((move.dx, move.dy), new[] { (1.0, -1.0), (1.0, 1.0) });
         }
+
+        // edge cases
+
+        [Fact]
+        public void IterativeDeepeningAStarSearchStartingAtTheGoal()
+        {
+            var search = new IterativeDeepeningAStarSearch(toBucharest());
+            var actions = search.search(mapProblem(romania, R.BUCHAREST, R.BUCHAREST));
+            Assert.Single(actions);
+            Assert.True(actions[0].isNoOp());
+            Assert.Equal(0.0, search.getMetrics().getDouble(IterativeDeepeningAStarSearch.METRIC_PATH_COST));
+        }
+
+        [Fact]
+        public void GridProblemStartingAtTheGoal()
+        {
+            var problem = new GridProblem(at(2, 3), at(2, 3), 4, 4, new XYLocation[0]);
+            Assert.Equal(0.0, problem.h(at(2, 3)));
+            var actions = new AStarSearch(new GraphSearch(), problem).search(problem);
+            Assert.Single(actions);
+            Assert.True(actions[0].isNoOp());
+        }
+
+        [Fact]
+        public void EightPuzzleWithTwoTilesSwappedHasNoSolution()
+        {
+            // swapping two tiles changes the parity of the permutation, which
+            // no move changes: the goal is not reachable
+            Problem problem = eightPuzzle(new[] { 0, 2, 1, 3, 4, 5, 6, 7, 8 });
+            Assert.Empty(new AStarSearch(new GraphSearch(), new ManhattanHeuristicFunction()).search(problem));
+        }
+
+        [Fact]
+        public void SimpleProblemSolvingAgentWithoutASolution()
+        {
+            // Bucharest is not on the map: SEARCH fails, the agent does
+            // nothing, and having no more goals to formulate it stops
+            var map = new ExtendableMap();
+            map.addBidirectionalLink(R.ARAD, R.SIBIU, 140.0);
+            var agent = new RomaniaTraveller(map, 1);
+            Assert.True(agent.execute(new StatePercept(R.ARAD)).isNoOp());
+            Assert.True(agent.isAlive());
+            Assert.True(agent.execute(new StatePercept(R.ARAD)).isNoOp());
+            Assert.False(agent.isAlive());
+        }
+
+        [Fact]
+        public void HillClimbingStopsOnAPlateauAndOnASingleCell()
+        {
+            // no neighbor is strictly higher on a flat grid, nor is there one
+            // on a grid of one cell
+            double[,] flat = { { 4, 4, 4 }, { 4, 4, 4 } };
+            Assert.Equal(at(1, 1), climb(at(1, 1), flat));
+            Assert.Equal(at(0, 0), climb(at(0, 0), new double[,] { { 7 } }));
+        }
+
+        [Fact]
+        public void PeakFindingEdgeCases()
+        {
+            // starting at the peak, a single cell, a plateau and an empty grid
+            Assert.Equal(at(0, 3), climb(at(0, 3), TWO_ROWS));
+            var single = new PeakFindingProblem(at(0, 0), new double[,] { { 7 } });
+            Assert.Empty(single.getActionsFunction().actions(at(0, 0)));
+            Assert.Equal(7.0, single.value(at(0, 0)));
+            var flat = new PeakFindingProblem(at(0, 1), new double[,] { { 4, 4, 4 } });
+            Assert.Equal(2, flat.getActionsFunction().actions(at(0, 1)).Count);
+            Assert.Equal(at(0, 1), climb(at(0, 1), new double[,] { { 4, 4, 4 } }));
+            Assert.Throws<ArgumentException>(() => new PeakFindingProblem(at(0, 0), new double[0, 0]));
+            Assert.Throws<ArgumentException>(() => new PeakFindingProblem(at(0, 0), new double[2, 0]));
+        }
+
+        [Fact]
+        public void StochasticAndFirstChoiceHillClimbingAtTheGoalAndWithoutNeighbors()
+        {
+            var atGoal = new GridProblem(at(1, 1), at(1, 1), 3, 3, new XYLocation[0]);
+            var single = new PeakFindingProblem(at(0, 0), new double[,] { { 7 } });
+            var stochastic = new StochasticHillClimbingSearch(atGoal, new Random(1));
+            var actions = stochastic.search(atGoal);
+            Assert.Single(actions);
+            Assert.True(actions[0].isNoOp());
+            Assert.Equal(HillClimbingSearch.SearchOutcome.SOLUTION_FOUND, stochastic.getOutcome());
+            stochastic = new StochasticHillClimbingSearch(single, new Random(1));
+            Assert.Empty(stochastic.search(single));
+            Assert.Equal(at(0, 0), stochastic.getLastSearchState());
+
+            var firstChoice = new FirstChoiceHillClimbingSearch(atGoal, new Random(1));
+            actions = firstChoice.search(atGoal);
+            Assert.Single(actions);
+            Assert.True(actions[0].isNoOp());
+            Assert.Equal(HillClimbingSearch.SearchOutcome.SOLUTION_FOUND, firstChoice.getOutcome());
+            firstChoice = new FirstChoiceHillClimbingSearch(single, new Random(1));
+            Assert.Empty(firstChoice.search(single));
+            Assert.Equal(at(0, 0), firstChoice.getLastSearchState());
+        }
+
+        [Fact]
+        public void RandomRestartHillClimbingAtTheGoalAndWithoutRestarts()
+        {
+            var problem = new GridProblem(at(1, 1), at(1, 1), 3, 3, new XYLocation[0]);
+            var search = new RandomRestartHillClimbingSearch(problem, () => at(1, 1), 5);
+            var actions = search.search(problem);
+            Assert.Single(actions);
+            Assert.True(actions[0].isNoOp());
+            Assert.Equal(1, search.getMetrics().getInt(RandomRestartHillClimbingSearch.METRIC_RESTARTS));
+            // no restarts: no hill climbing is run, and the search fails
+            var none = new RandomRestartHillClimbingSearch(problem, () => at(1, 1), 0);
+            Assert.Empty(none.search(problem));
+            Assert.Equal(HillClimbingSearch.SearchOutcome.FAILURE, none.getOutcome());
+            Assert.Null(none.getLastSearchState());
+            Assert.Equal(0, none.getMetrics().getInt(RandomRestartHillClimbingSearch.METRIC_RESTARTS));
+        }
+
+        [Fact]
+        public void LocalBeamSearchWithASingleBeamIsHillClimbing()
+        {
+            foreach (XYLocation start in new[] { at(0, 0), at(2, 0), at(1, 3) })
+            {
+                var problem = new PeakFindingProblem(start, THREE_ROWS);
+                var beam = new LocalBeamSearch(problem, 1);
+                beam.search(problem);
+                var hill = new HillClimbingSearch(problem);
+                hill.search(problem);
+                Assert.Equal(hill.getLastSearchState(), beam.getLastSearchState());
+            }
+        }
+
+        [Fact]
+        public void OneDimStateSpaceAtItsBoundaries()
+        {
+            ActionsFunction actions = OneDimStateSpace.getActionsFunction();
+            ResultFunction result = OneDimStateSpace.getResultFunction();
+            Assert.Equal(new[] { OneDimStateSpace.RIGHT }, actions.actions(OneDimStateSpace.STATE_1));
+            Assert.Equal(new[] { OneDimStateSpace.LEFT }, actions.actions(OneDimStateSpace.STATE_6));
+            // a move off the line leaves the state as it is
+            Assert.Equal(OneDimStateSpace.STATE_1, result.result(OneDimStateSpace.STATE_1, OneDimStateSpace.LEFT));
+            Assert.Equal(OneDimStateSpace.STATE_6, result.result(OneDimStateSpace.STATE_6, OneDimStateSpace.RIGHT));
+        }
+
+        [Fact]
+        public void LrtaStarAgentBreaksTheFirstTieToTheRight()
+        {
+            // at State_3 both neighbors are unexplored and cost h(State_3) = 2:
+            // the tie goes Right, as in Figure 4.23; at State_4 the unexplored
+            // Right costs h(State_4) = 2, less than 1 + H[State_3] = 3
+            OnlineSearchProblem problem = OneDimStateSpace.createOnlineSearchProblem(OneDimStateSpace.STATE_5);
+            var agent = new LRTAStarAgent(problem, new StateOfPercept(), OneDimStateSpace.getHeuristicFunction());
+            ResultFunction result = OneDimStateSpace.getResultFunction();
+            Object state = OneDimStateSpace.STATE_3;
+            var moves = new List<aima.core.agent.Action>();
+            for (aima.core.agent.Action a = agent.execute(new StatePercept(state)); !a.isNoOp();
+                 a = agent.execute(new StatePercept(state)))
+            {
+                moves.Add(a);
+                state = result.result(state, a);
+                Assert.True(moves.Count < 20);
+            }
+            Assert.Equal(new[] { OneDimStateSpace.RIGHT, OneDimStateSpace.RIGHT }, moves);
+            Assert.Equal(OneDimStateSpace.STATE_5, state);
+        }
+
+        [Fact]
+        public void QueuesOfASingleNode()
+        {
+            var node = new Node("a");
+            foreach (Frontier f in new[]
+            {
+                QueueFactory.createFifoQueue(), QueueFactory.createLifoQueue(),
+                QueueFactory.createPriorityQueue(n => 1.0)
+            })
+            {
+                f.add(node);
+                Assert.Equal(1, f.size());
+                Assert.Same(node, f.peek());
+                Assert.Same(node, f.remove());
+                Assert.True(f.isEmpty());
+            }
+        }
     }
 }
