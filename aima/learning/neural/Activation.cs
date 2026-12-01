@@ -9,7 +9,7 @@ namespace aima.core.learning.neural
      * The activation function g of a unit, a<sub>j</sub> =
      * g(&Sigma;<sub>i</sub> w<sub>i,j</sub> a<sub>i</sub>), with its
      * derivative written in terms of the output a<sub>j</sub> of the unit,
-     * which is what back-propagation has at hand.
+     * the value that back-propagation has at hand.
      *
      * @author Donato Meoli
      */

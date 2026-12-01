@@ -94,7 +94,7 @@ namespace aima.core.learning.reinforcement
 
         /**
          * @return a player that chooses its move by alpha-beta search cut off
-         *         after depth replies (with depth 0 it just looks one move
+         *         after depth replies (with depth 0 it looks one move
          *         ahead), evaluating the states with the linear function from
          *         the point of view of the player to move; ties go to the first
          *         action.

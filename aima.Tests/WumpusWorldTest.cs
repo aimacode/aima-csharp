@@ -109,7 +109,7 @@ namespace aima.test
         [InlineData(true)]
         public void AskCurrentPosition(bool optimized)
         {
-            // NOTE: in the 2x2 cave there are no pits and the wumpus is in [2,2],
+            // in the 2x2 cave there are no pits and the wumpus is in [2,2],
             // which keeps the KB consistent.
             WumpusKnowledgeBase kb = kb2x2FacingEast(optimized);
             int t = 0;
