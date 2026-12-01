@@ -230,5 +230,101 @@ namespace aima.test
             Assert.Equal(2, gm.getMeans()[0][0], 9);
             Assert.Equal(2, gm.getMeans()[0][1], 9);
         }
+
+        [Fact]
+        public void SimpleNaiveBayesWithAProbabilityOfZero()
+        {
+            // 'b' was never seen in the first class: P(b | First) = 0, so the
+            // second class wins despite its smaller prior
+            SimpleNaiveBayes<char> nb = new SimpleNaiveBayes<char>(new List<(string, double, CountingProbDist<char>)>
+            {
+                ("First", 0.9, new CountingProbDist<char>("aaaa".ToList())),
+                ("Second", 0.1, new CountingProbDist<char>("ab".ToList()))
+            });
+            Assert.Equal("Second", nb.predict("ab"));
+            Assert.Equal("First", nb.predict("aa"));
+        }
+
+        [Fact]
+        public void NaiveBayesSmoothsTheValuesNotSeenWithAClass()
+        {
+            // trained on the positive examples only: Patrons = None never
+            // occurs with Yes, yet add-one smoothing keeps its probability
+            // above 0
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            DataSet positive = ds.emptyDataSet();
+            foreach (Example e in ds.examples.Where(e => e.targetValue() == "Yes"))
+            {
+                positive.add(e);
+            }
+            NaiveBayesLearner nb = new NaiveBayesLearner();
+            nb.train(positive);
+            Example none = ds.examples.First(e => e.getAttributeValueAsString("patrons") == "None");
+            Assert.True(nb.classProbability("Yes", none) > 0);
+            Assert.True(nb.classProbability("No", none) > 0);
+        }
+
+        [Fact]
+        public void GaussianNaiveBayesOfOneExampleAndOfOneClass()
+        {
+            NumericDataSet iris = NumericDataSet.getIrisDataSet();
+            NumericDataSet one = new NumericDataSet();
+            one.add(iris.getInput(0), iris.getTarget(0));
+            GaussianNaiveBayesLearner single = new GaussianNaiveBayesLearner();
+            single.train(one);
+            Assert.Equal(iris.getInput(0)[0], single.getMean("setosa", 0));
+            Assert.Equal("setosa", single.predict(iris.getInput(0)));
+            // a single class, of several examples, is always predicted
+            NumericDataSet setosa = new NumericDataSet();
+            for (int i = 0; i < 50; i++)
+            {
+                setosa.add(iris.getInput(i), iris.getTarget(i));
+            }
+            GaussianNaiveBayesLearner nb = new GaussianNaiveBayesLearner();
+            nb.train(setosa);
+            Assert.Equal("setosa", nb.predict(iris.getInput(149)));
+            Assert.Equal(5.006, nb.getMean("setosa", 0), 3);
+        }
+
+        [Fact]
+        public void EMAfterZeroIterationsKeepsTheInitialParameters()
+        {
+            List<bool[]> X = new List<bool[]> { new[] { true, false }, new[] { false, false }, new[] { true, true } };
+            NaiveBayesEM nb = new NaiveBayesEM(2, maxIterations: 0);
+            nb.fit(X, new[] { 0.6, 0.4 }, new[] { new[] { 0.2, 0.7 }, new[] { 0.9, 0.1 } });
+            Assert.Equal(new[] { 0.6, 0.4 }, nb.getWeights());
+            Assert.Equal(new[] { 0.2, 0.7 }, nb.getProbabilities()[0]);
+            Assert.Equal(new[] { 0.9, 0.1 }, nb.getProbabilities()[1]);
+
+            List<double[]> points = new List<double[]> { new[] { 0.0, 0 }, new[] { 1.0, 0 }, new[] { 10.0, 0 } };
+            GaussianMixtureEM gm = new GaussianMixtureEM(2, maxIterations: 0, random: new Random(3));
+            gm.fit(points);
+            Assert.Equal(new[] { 0.5, 0.5 }, gm.getWeights());
+            // the means start at data points, the second the farthest from the first
+            Assert.All(gm.getMeans(), m => Assert.Contains(points, p => p.SequenceEqual(m)));
+            Assert.NotEqual(gm.getMeans()[0], gm.getMeans()[1]);
+        }
+
+        private static List<List<AssignmentProposition>> Umbrellas(params bool[] values)
+        {
+            return values.Select(v => new List<AssignmentProposition>
+            {
+                new AssignmentProposition(ExampleRV.UMBRELLA_t_RV, v)
+            }).ToList();
+        }
+
+        [Fact]
+        public void BaumWelchWithoutIterationsAndWithFewObservations()
+        {
+            HiddenMarkovModel umbrella = HMMExampleFactory.getUmbrellaWorldModel();
+            // no iteration returns the model as it was
+            HiddenMarkovModel same = BaumWelch.learn(umbrella, Umbrellas(true, false, true), 0);
+            Assert.Equal(umbrella.getTransitionModel().getRowPackedCopy(), same.getTransitionModel().getRowPackedCopy());
+            Assert.Equal(umbrella.getPrior().getRowPackedCopy(), same.getPrior().getRowPackedCopy());
+            Assert.Equal(umbrella.getSensorModel()[true].getRowPackedCopy(), same.getSensorModel()[true].getRowPackedCopy());
+            // no transition can be estimated without two observations
+            Assert.Throws<ArgumentException>(() => BaumWelch.learn(umbrella, Umbrellas(), 5));
+            Assert.Throws<ArgumentException>(() => BaumWelch.learn(umbrella, Umbrellas(true), 5));
+        }
     }
 }
