@@ -402,5 +402,36 @@ namespace aima.test
             Assert.Empty(ir.query(""));
             Assert.Empty(new Chart(GrammarExamples.E0()).parses(""));
         }
+
+        // Chomsky normal form (Exercise 23.10)
+        [Fact]
+        public void ConversionToChomskyNormalForm()
+        {
+            ProbGrammar cnf = ChomskyNormalForm.toCNF(GrammarExamples.E_Prob());
+            foreach (string lhs in cnf.getNonterminals())
+            {
+                Assert.All(cnf.rewritesFor(lhs), r => Assert.Equal(2, r.rhs.Count));
+                // the probabilities of the rules and words of each symbol still sum to 1
+                Assert.Equal(1.0, cnf.rewritesFor(lhs).Sum(r => r.p) + cnf.wordsOf(lhs).Sum(w => w.p), 9);
+            }
+            Assert.DoesNotContain(cnf.getNonterminals(), lhs => cnf.rewritesFor(lhs).Any(r => r.rhs.Contains("S")));
+            // NP -> Pronoun [0.2], Pronoun -> you [0.4]: NP -> you [0.08]
+            Assert.Equal(0.08, cnf.wordsOf("NP").Single(w => w.word == "you").p, 12);
+            // a sentence keeps its probability: S -> NP VP [0.6], NP -> you, VP -> is [0.3 * 0.5]
+            new CYK().cykParse(new List<string> { "you", "is" }, cnf.toProbCNFGrammar(),
+                out Dictionary<(string, int, int), double> P);
+            Assert.Equal(0.6 * 0.08 * 0.15, P[("S", 1, 2)], 12);
+            // a word inside a longer right-hand side gets a symbol of its own
+            Grammar g = ChomskyNormalForm.toCNF(new Grammar("G", new[] { ("S", "NP likes NP") },
+                new[] { ("NP", "John | Mary") }));
+            Assert.Equal(new List<string> { "likes" }, g.wordsOf("W_likes"));
+            Assert.Equal(new List<string> { "NP", "W_likes_NP" }, Assert.Single(g.rewritesFor("S")));
+            Assert.Equal(new List<string> { "W_likes", "NP" }, Assert.Single(g.rewritesFor("W_likes_NP")));
+            Assert.NotEmpty(new Chart(g).parses("John likes Mary"));
+            Assert.Empty(new Chart(g).parses("John Mary"));
+            // a cycle of unit rules has no finite probabilistic equivalent
+            Assert.Throws<ArgumentException>(() => ChomskyNormalForm.toCNF(new ProbGrammar("loop",
+                new[] { ("S", "A [1]"), ("A", "B [0.5] | x [0.5]"), ("B", "A [1]") }, new[] { ("A", "x [1]") })));
+        }
     }
 }

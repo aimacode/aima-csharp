@@ -1,10 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using aima.core.nlp.data.grammars;
 using aima.core.nlp.parsing;
 using aima.core.nlp.text;
 using aima.core.util;
 using Xunit;
+using ArbitraryTokenDomain = aima.core.probability.domain.ArbitraryTokenDomain;
+using AssignmentProposition = aima.core.probability.proposition.AssignmentProposition;
+using HMM = aima.core.probability.hmm.impl.HMM;
+using RandVar = aima.core.probability.util.RandVar;
+using Viterbi = aima.core.probability.hmm.exact.Viterbi;
 
 namespace aima.test
 {
@@ -590,6 +596,176 @@ namespace aima.test
             }
             // a random order is right once in 24
             Assert.True(recovered >= 40, recovered + " of " + phrases);
+        }
+
+        // 23-Natural-Language-For-Communication/ex_10
+        [Fact]
+        public void Ch23Ex10ConversionOfE0ToChomskyNormalForm()
+        {
+            Grammar e0 = GrammarExamples.E0();
+            Grammar cnf = ChomskyNormalForm.toCNF(e0);
+            HashSet<string> symbols = new HashSet<string>(cnf.getNonterminals().Concat(cnf.getLexicalCategories()));
+            foreach (string lhs in cnf.getNonterminals())
+            {
+                Assert.All(cnf.rewritesFor(lhs), rhs =>
+                {
+                    Assert.Equal(2, rhs.Count);
+                    Assert.All(rhs, s => Assert.True(symbols.Contains(s), s));
+                    Assert.DoesNotContain("S", rhs);
+                });
+            }
+            // CYK-PARSE needs probabilities: 1 for every rule turns it into a recogniser
+            ProbCNFGrammar asPcfg = new ProbCNFGrammar();
+            foreach ((string X, string Y, string Z) in cnf.cnfRules())
+            {
+                asPcfg.addGrammarRule(X, Y, Z, 1.0);
+            }
+            foreach (string category in cnf.getLexicalCategories())
+            {
+                foreach (string word in cnf.wordsOf(category))
+                {
+                    asPcfg.addLexicalRule(category, word, 1.0);
+                }
+            }
+            Func<List<string>, bool> cykAccepts = words =>
+            {
+                new CYK().cykParse(words, asPcfg, out Dictionary<(string, int, int), double> P);
+                return P.GetValueOrDefault(("S", 1, words.Count)) > 0;
+            };
+            // words with the same categories are interchangeable: one of each kind, all strings up to 4
+            Dictionary<string, string> kinds = new Dictionary<string, string>();
+            foreach (string word in e0.getLexicalCategories().SelectMany(c => e0.wordsOf(c)))
+            {
+                string key = string.Join(",", e0.categoriesOf(word).Distinct().OrderBy(c => c, StringComparer.Ordinal));
+                if (!kinds.ContainsKey(key))
+                {
+                    kinds[key] = word;
+                }
+            }
+            List<string> representatives = kinds.Values.OrderBy(w => w, StringComparer.Ordinal).ToList();
+            Chart original = new Chart(e0), converted = new Chart(cnf);
+            int sentences = 0;
+            List<List<string>> strings = new List<List<string>> { new List<string>() };
+            for (int n = 1; n <= 4; n++)
+            {
+                strings = strings.SelectMany(s => representatives.Select(w => new List<string>(s) { w })).ToList();
+                foreach (List<string> s in strings)
+                {
+                    bool accepted = original.parses(s).Count > 0;
+                    Assert.Equal(accepted, converted.parses(s).Count > 0);
+                    Assert.Equal(accepted, cykAccepts(s));
+                    sentences += accepted ? 1 : 0;
+                }
+            }
+            Assert.True(sentences > 100);
+            // longer sentences, generated at random with a bound on the depth
+            Random random = new Random(10);
+            List<string> generate(string symbol, int depth)
+            {
+                if (e0.wordsOf(symbol).Count > 0 && (!e0.hasRulesFor(symbol) || random.NextDouble() < 0.5))
+                {
+                    List<string> words = e0.wordsOf(symbol);
+                    return new List<string> { words[random.Next(words.Count)] };
+                }
+                if (depth == 0)
+                {
+                    return null;
+                }
+                List<List<string>> alternatives = e0.rewritesFor(symbol);
+                List<string> output = new List<string>();
+                foreach (string s in alternatives[random.Next(alternatives.Count)])
+                {
+                    List<string> part = generate(s, depth - 1);
+                    if (part == null)
+                    {
+                        return null;
+                    }
+                    output.AddRange(part);
+                }
+                return output;
+            }
+            List<List<string>> longer = new List<List<string>>();
+            for (int attempt = 0; attempt < 5000 && longer.Count < 10; attempt++)
+            {
+                List<string> s = generate("S", 6);
+                if (s != null && s.Count >= 5 && s.Count <= 8)
+                {
+                    longer.Add(s);
+                }
+            }
+            Assert.Equal(10, longer.Count);
+            foreach (List<string> s in longer)
+            {
+                Assert.NotEmpty(original.parses(s));
+                Assert.NotEmpty(converted.parses(s));
+                Assert.True(cykAccepts(s));
+            }
+        }
+
+        // 23-Natural-Language-For-Communication/ex_21
+        [Fact]
+        public void Ch23Ex21ViterbiOnThePhoneModel()
+        {
+            // the phone HMM for [m]; the HMM starts from X_0, so a silent Start state enters Onset
+            string[] states = { "Start", "Onset", "Mid", "End", "Final" };
+            double[][] transition =
+            {
+                new[] { 0, 1, 0, 0, 0.0 }, new[] { 0, 0.3, 0.7, 0, 0 }, new[] { 0, 0, 0.9, 0.1, 0 },
+                new[] { 0, 0, 0, 0.4, 0.6 }, new[] { 0, 0, 0, 0, 1.0 }
+            };
+            Dictionary<string, Dictionary<string, double>> emission = new Dictionary<string, Dictionary<string, double>>
+            {
+                ["Onset"] = new Dictionary<string, double> { ["C1"] = 0.5, ["C2"] = 0.2, ["C3"] = 0.3 },
+                ["Mid"] = new Dictionary<string, double> { ["C3"] = 0.2, ["C4"] = 0.7, ["C5"] = 0.1 },
+                ["End"] = new Dictionary<string, double> { ["C4"] = 0.1, ["C6"] = 0.5, ["C7"] = 0.4 }
+            };
+            Func<string, int, double> sensor = (e, i) =>
+                emission.TryGetValue(states[i], out Dictionary<string, double> d) ? d.GetValueOrDefault(e) : 0.0;
+            string[] codes = Enumerable.Range(1, 7).Select(k => "C" + k).ToArray();
+            Dictionary<object, Matrix> sensorModel = new Dictionary<object, Matrix>();
+            foreach (string c in codes)
+            {
+                double[][] diagonal = Enumerable.Range(0, 5)
+                    .Select(i => Enumerable.Range(0, 5).Select(j => i == j ? sensor(c, i) : 0.0).ToArray()).ToArray();
+                sensorModel[c] = new Matrix(diagonal);
+            }
+            RandVar X = new RandVar("Phone", new ArbitraryTokenDomain(states));
+            RandVar E = new RandVar("Code", new ArbitraryTokenDomain(codes));
+            HMM hmm = new HMM(X, new Matrix(transition), sensorModel, HMM.columnVector(new double[] { 1, 0, 0, 0, 0 }));
+            string[] ev = { "C1", "C2", "C3", "C4", "C4", "C6", "C7" };
+            Func<int[], double> joint = sequence =>
+            {
+                double p = 1.0;
+                int previous = 0;
+                for (int t = 0; t < ev.Length; t++)
+                {
+                    p *= transition[previous][sequence[t]] * sensor(ev[t], sequence[t]);
+                    previous = sequence[t];
+                }
+                return p;
+            };
+            List<object> best = new Viterbi(hmm).mostLikelySequence(
+                ev.Select(e => new List<AssignmentProposition> { new AssignmentProposition(E, e) }).ToList(),
+                out double[] probabilities);
+            // the best of all the 5^7 paths, by enumeration
+            double bestJoint = 0;
+            int[] path = new int[ev.Length];
+            for (int code = 0; code < (int)Math.Pow(5, ev.Length); code++)
+            {
+                for (int t = 0, c = code; t < ev.Length; t++, c /= 5)
+                {
+                    path[t] = c % 5;
+                }
+                bestJoint = Math.Max(bestJoint, joint(path));
+            }
+            Assert.True(bestJoint > 0);
+            Assert.Equal(bestJoint, joint(best.Select(s => Array.IndexOf(states, (string)s)).ToArray()));
+            Assert.Equal(new List<object> { "Onset", "Onset", "Mid", "Mid", "Mid", "End", "End" }, best);
+            double expected = (0.5 * 0.2 * 0.2 * 0.7 * 0.7 * 0.5 * 0.4) * (0.3 * 0.7 * 0.9 * 0.9 * 0.1 * 0.4);
+            Assert.True(Math.Abs(bestJoint - expected) < 1e-12 * expected);
+            Assert.True(Math.Abs(expected - 1.33358e-5) < 1e-5 * 1.33358e-5);
+            // Viterbi gives the probability of the best path divided by P(C1) = 0.5
+            Assert.True(Math.Abs(probabilities[ev.Length - 1] * 0.5 - expected) < 1e-12 * expected);
         }
     }
 }
