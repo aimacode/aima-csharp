@@ -205,6 +205,20 @@ namespace aima.test
             {
                 Assert.InRange((double)counts[i] / runs, exact[1][i] - 0.03, exact[1][i] + 0.03);
             }
+            // as in the community answer: Q_N and KL(Q_N, P), KL(P, Q_N) for N = 2, 5, 10
+            var table = new Dictionary<int, (double[], double, double)>
+            {
+                [2] = (new[] { 0.3681, 0.3042, 0.1639, 0.1639 }, 0.1293, 0.1149),
+                [5] = (new[] { 0.4886, 0.3115, 0.1000, 0.1000 }, 0.0176, 0.0168),
+                [10] = (new[] { 0.5328, 0.3006, 0.0833, 0.0833 }, 0.0036, 0.0035)
+            };
+            foreach (var entry in table)
+            {
+                double[] q = Resampled(entry.Key);
+                Assert.Equal(entry.Value.Item1, q.Select(x => Math.Round(x, 4)));
+                Assert.Equal(entry.Value.Item2, Math.Round(kl(q), 4));
+                Assert.Equal(entry.Value.Item3, Math.Round(posterior.Select((p, i) => p * Math.Log(p / q[i])).Sum(), 4));
+            }
         }
 
         private static readonly (int, int)[] NEIGHBOURS = { (1, 0), (-1, 0), (0, 1), (0, -1) };
@@ -508,7 +522,152 @@ namespace aima.test
                 Assert.NotNull(search.findNode(new Problem(start, new OrderedActions(helped, order), helped,
                     helped.getGoalTest())));
                 Assert.Equal(goal, ((double, double))search.getLastSearchState());
+                // as in the community answer: B stops just above A, at potential 94.25
+                Assert.Equal((-0.5, 2.5), stuck);
+                Assert.Equal(94.25, plain.defaultPotential(stuck), 9);
             }
+            Assert.Equal(196.04, plain.defaultPotential(start), 2);
+        }
+
+        // 25-Robotics/ex_10
+        [Fact]
+        public void Ch25Ex10AReactiveAndADeliberateControllerInACup()
+        {
+            // as in the community answer: a cup open toward the start, between the start
+            // (0, 2) and the goal (4, 2)
+            bool[,] cup = new bool[5, 5];
+            foreach ((int r, int c) in new[] { (1, 1), (2, 1), (2, 2), (2, 3), (1, 3) })
+            {
+                cup[r, c] = true;
+            }
+            (int, int) start = (0, 2), goal = (4, 2);
+            (int, int)[] steps = { (1, 0), (-1, 0), (0, 1), (0, -1) };
+            Func<(int, int), bool> free = c => c.Item1 >= 0 && c.Item1 < 5 && c.Item2 >= 0 && c.Item2 < 5 && !cup[c.Item1, c.Item2];
+            Func<(int, int), int> distance = c => Math.Abs(c.Item1 - goal.Item1) + Math.Abs(c.Item2 - goal.Item2);
+            // memoryless and deterministic: a free neighbour closer to the goal, else the first free one
+            (int, int) state = start;
+            for (int t = 0; t < 1000 && state != goal; t++)
+            {
+                List<(int, int)> moves = steps.Select(d => (state.Item1 + d.Item1, state.Item2 + d.Item2)).Where(free).ToList();
+                List<(int, int)> closer = moves.Where(m => distance(m) < distance(state)).ToList();
+                state = (closer.Count > 0 ? closer : moves)[0];
+            }
+            // back and forth in the cup
+            Assert.NotEqual(goal, state);
+            // the deliberate controller: plan by breadth-first search on the map, where the
+            // cells not yet sensed as occupied are taken as free, take one step, sense, replan
+            var occupied = new HashSet<(int, int)>();
+            int taken = 0;
+            state = start;
+            while (state != goal)
+            {
+                foreach (var d in steps)
+                {
+                    var n = (state.Item1 + d.Item1, state.Item2 + d.Item2);
+                    if (n.Item1 >= 0 && n.Item1 < 5 && n.Item2 >= 0 && n.Item2 < 5 && cup[n.Item1, n.Item2])
+                    {
+                        occupied.Add(n);
+                    }
+                }
+                var parent = new Dictionary<(int, int), (int, int)> { [state] = state };
+                var frontier = new Queue<(int, int)>();
+                frontier.Enqueue(state);
+                while (frontier.Count > 0)
+                {
+                    var (r, c) = frontier.Dequeue();
+                    foreach (var n in new[] { (r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1) })
+                    {
+                        if (n.Item1 >= 0 && n.Item1 < 5 && n.Item2 >= 0 && n.Item2 < 5 && !occupied.Contains(n) && !parent.ContainsKey(n))
+                        {
+                            parent[n] = (r, c);
+                            frontier.Enqueue(n);
+                        }
+                    }
+                }
+                Assert.True(parent.ContainsKey(goal));
+                var cell = goal;
+                while (parent[cell] != state)
+                {
+                    cell = parent[cell];
+                }
+                state = cell;
+                taken++;
+            }
+            Assert.Equal(10, taken);
+        }
+
+        // 25-Robotics/ex_5
+        [Fact]
+        public void Ch25Ex5TheTwoSolutionsOfTheInverseKinematics()
+        {
+            // base 60 cm, upper arm and forearm 40 cm each
+            Func<double, double, (double, double)> forward = (phiS, phiE) =>
+                (40 * Math.Cos(phiS) + 40 * Math.Cos(phiS + phiE), 60 + 40 * Math.Sin(phiS) + 40 * Math.Sin(phiS + phiE));
+            Func<double, double, List<(double, double)>> inverse = (x, z) =>
+            {
+                double rho = Math.Sqrt(x * x + (z - 60) * (z - 60)), gamma = Math.Atan2(z - 60, x);
+                if (rho > 80)
+                {
+                    return new List<(double, double)>();
+                }
+                double phiE = 2 * Math.Acos(Math.Min(1.0, rho / 80));
+                return new[] { phiE, -phiE }.Select(e => (Math.Round(gamma - e / 2, 12), Math.Round(e, 12))).Distinct().ToList();
+            };
+            Random random = new Random(5);
+            for (int trial = 0; trial < 200; trial++)
+            {
+                double phiS = (random.NextDouble() * 2 - 1) * Math.PI, phiE = random.NextDouble() * 6 - 3;
+                var (x, z) = forward(phiS, phiE);
+                List<(double, double)> solutions = inverse(x, z);
+                Assert.Equal(2, solutions.Count); // as in the community answer: elbow up and elbow down
+                foreach (var (s, e) in solutions)
+                {
+                    var (fx, fz) = forward(s, e);
+                    Assert.Equal(x, fx, 9);
+                    Assert.Equal(z, fz, 9);
+                }
+            }
+            Assert.Single(inverse(80 * Math.Cos(0.3), 60 + 80 * Math.Sin(0.3))); // as in the community answer: rho = 80
+            Assert.Empty(inverse(81, 60));
+        }
+
+        // 25-Robotics/ex_9
+        [Fact]
+        public void Ch25Ex9TheUncertaintyOfTwoRotationsAndTwoMoves()
+        {
+            // the position after the two rotations (in degrees) and the moves of 1 and 2
+            Func<double, double, (double x, double y)> final = (phi1, phi2) =>
+            {
+                double r1 = phi1 * Math.PI / 180, r2 = phi2 * Math.PI / 180;
+                return (Math.Cos(r1) + 2 * Math.Cos(r2), Math.Sin(r1) + 2 * Math.Sin(r2));
+            };
+            var (x, y) = final(60, 85);
+            Assert.Equal((0.674, 2.858), (Math.Round(x, 3), Math.Round(y, 3))); // as in the community answer
+            var states = new List<((double x, double y) p, double phi)>();
+            for (int a = -100; a <= 100; a++)
+            {
+                for (int b = -100; b <= 100; b++)
+                {
+                    states.Add((final(60 + a / 10.0, 85 + a / 10.0 + b / 10.0), 85 + a / 10.0 + b / 10.0));
+                }
+            }
+            Assert.Equal((-0.176, 1.488), (Math.Round(states.Min(s => s.p.x), 3), Math.Round(states.Max(s => s.p.x), 3))); // as in the community answer
+            Assert.Equal((2.579, 2.940), (Math.Round(states.Min(s => s.p.y), 3), Math.Round(states.Max(s => s.p.y), 3))); // as in the community answer
+            Assert.Equal((65.0, 105.0), (states.Min(s => s.phi), states.Max(s => s.phi))); // as in the community answer
+            Assert.Equal(new[] { 2.579, 2.758, 2.932, 2.872 }, new[] { final(50, 65), final(50, 85), final(70, 85), final(70, 105) }
+                .Select(c => Math.Round(c.y, 3))); // as in the community answer
+            // part (c): the mean of points of the unit circle lies inside it
+            Random random = new Random(9);
+            double sumCos = 0, sumSin = 0;
+            const int n = 20000;
+            for (int i = 0; i < n; i++)
+            {
+                double normal = Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+                double theta = Math.PI / 2 + 10 * Math.PI / 180 * normal;
+                sumCos += Math.Cos(theta);
+                sumSin += Math.Sin(theta);
+            }
+            Assert.True(Math.Sqrt(sumCos / n * (sumCos / n) + sumSin / n * (sumSin / n)) < 0.99);
         }
     }
 }
