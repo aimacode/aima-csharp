@@ -348,5 +348,54 @@ namespace aima.test
             Assert.Equal(new List<int> { 1, 2 },
                 CspHeuristics.lcv<Variable, int>().apply(csp, new Assignment<Variable, int>(), A));
         }
+
+        [Fact]
+        public void ArcConsistencyOnASingleVariable()
+        {
+            // there are no arcs: the domain is left as it is, also under a
+            // unary constraint, which is a matter of node consistency
+            foreach (var strategy in arcConsistencyStrategies())
+            {
+                var csp = new CSP<Variable, int>(new List<Variable> { A });
+                csp.setDomain(A, new Domain<int>(ZERO_TO_FOUR));
+                csp.addConstraint(new NaryConstraint<Variable, int>(new List<Variable> { A }, v => v[0] % 2 == 0));
+                InferenceLog<Variable, int> log = strategy.apply(csp);
+                Assert.False(log.inconsistencyFound());
+                Assert.Equal(new Domain<int>(ZERO_TO_FOUR), csp.getDomain(A));
+                var assignment = new Assignment<Variable, int>();
+                assignment.add(A, 2);
+                Assert.False(strategy.apply(csp, assignment, A).inconsistencyFound());
+            }
+        }
+
+        [Fact]
+        public void OrderingASingleVariableAndASingleValue()
+        {
+            var csp = twoVariables(new[] { 7 }, new[] { 3, 4 }, (a, b) => true);
+            var single = new List<Variable> { B };
+            Assert.Equal(single, CspHeuristics.mrv<Variable, int>().apply(csp, single));
+            Assert.Equal(single, CspHeuristics.deg<Variable, int>().apply(csp, single));
+            Assert.Equal(single, CspHeuristics.mrvDeg<Variable, int>().apply(csp, single));
+            Assert.Equal(new List<int> { 7 },
+                CspHeuristics.lcv<Variable, int>().apply(csp, new Assignment<Variable, int>(), A));
+        }
+
+        [Fact]
+        public void DomJUpBreaksTiesInFavourOfTheFirstArc()
+        {
+            // A and B have domains of the same size: the first in the queue wins
+            var csp = twoVariables(new[] { 1, 2 }, new[] { 3, 4 }, (a, b) => true);
+            Assert.Equal(0, ArcHeuristics.domJUp<Variable, int>().select(csp, new List<Variable> { A, B }));
+            Assert.Equal(0, ArcHeuristics.domJUp<Variable, int>().select(csp, new List<Variable> { B, A }));
+        }
+
+        [Fact]
+        public void ASudokuWithTwoEqualDigitsInARowHasNoSolution()
+        {
+            var sudoku = new SudokuCSP("11" + new String('.', 79));
+            Assert.Null(new FlexibleBacktrackingSolver<Variable, int>().solve(sudoku));
+            Assert.Null(new FlexibleBacktrackingSolver<Variable, int>().set(new AC3Strategy<Variable, int>()).solve(sudoku));
+            Assert.True(new AC3Strategy<Variable, int>().apply(new SudokuCSP("11" + new String('.', 79))).inconsistencyFound());
+        }
     }
 }
