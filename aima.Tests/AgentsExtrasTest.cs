@@ -322,5 +322,44 @@ namespace aima.test
             Assert.Equal(LocState.Dirty, env.getLocationState(VacuumEnvironment.LOCATION_A));
             Assert.Empty(env.getAgents());
         }
+    
+
+        private class PolygonTestAgent : AbstractAgent
+        {
+        }
+
+        [Fact]
+        public void PolygonWorld()
+        {
+            var square = new aima.core.environment.polygon.PolygonObstacle(
+                new[] { (1.0, 1.0), (3.0, 1.0), (3.0, 3.0), (1.0, 3.0) });
+            Assert.True(square.contains((2, 2)));
+            Assert.False(square.contains((1, 2)));
+            Assert.False(square.contains((4, 2)));
+            Assert.Equal(0.25, square.entry((0, 2), (4, 2)).Value, 6);
+            // touching a side or a vertex is not entering
+            Assert.Null(square.entry((1, 1), (3, 1)));
+            Assert.Null(square.entry((0, 0), (1, 1)));
+            var world = new aima.core.environment.polygon.PolygonWorld(
+                new[] { new[] { (1.0, 1.0), (3.0, 1.0), (3.0, 3.0), (1.0, 3.0) } }, (4, 2), new Random(1));
+            var agent = new PolygonTestAgent();
+            world.addAgent(agent, (0, 2));
+            var percept = (aima.core.environment.polygon.PolygonWorld.VisibleVerticesPercept)world.getPerceptSeenBy(agent);
+            var seen = new List<(double, double)>(percept.vertices);
+            seen.Sort();
+            Assert.Equal(new List<(double, double)> { (1, -1), (1, 1) }, seen);
+            // stopped by the square
+            world.executeAction(agent, new aima.core.environment.polygon.PolygonWorld.MoveByAction(4, 0));
+            Assert.Equal(1.0, world.getLocation(agent).Item1, 6);
+            Assert.Equal(2.0, world.getLocation(agent).Item2, 6);
+            Assert.Equal(-1.0, world.getPerformanceMeasure(agent), 6);
+            // at the goal: reward and teleport
+            world.setLocation(agent, (4, 2));
+            world.executeAction(agent, new aima.core.environment.polygon.PolygonWorld.MoveByAction(0, 0));
+            Assert.Equal(1, world.getGoalsReached());
+            Assert.Equal(999.0, world.getPerformanceMeasure(agent), 6);
+            Assert.NotEqual((4.0, 2.0), world.getLocation(agent));
+            Assert.False(square.contains(world.getLocation(agent)));
+        }
     }
 }

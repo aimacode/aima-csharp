@@ -467,5 +467,29 @@ namespace aima.test
             Assert.Equal(HillClimbingSearch.SearchOutcome.SOLUTION_FOUND, search.getOutcome());
             Assert.Equal(at(2, 2), search.getLastSearchState());
         }
+    
+
+        [Fact]
+        public void PolygonNavigation()
+        {
+            var square = new aima.core.environment.polygon.PolygonObstacle(
+                new[] { (1.0, 1.0), (3.0, 1.0), (3.0, 3.0), (1.0, 3.0) });
+            var obstacles = new List<aima.core.environment.polygon.PolygonObstacle> { square };
+            Problem problem = aima.core.environment.polygon.PolygonNavigation.createProblem((0, 2), (4, 2), obstacles);
+            var targets = problem.getActionsFunction().actions((0.0, 2.0))
+                .Select(a => ((aima.core.environment.polygon.PolygonNavigation.GoToPointAction)a).point).ToList();
+            Assert.DoesNotContain((4.0, 2.0), targets);
+            Assert.Contains((1.0, 1.0), targets);
+            var path = aima.core.environment.polygon.PolygonNavigation.shortestPath((0, 2), (4, 2), obstacles);
+            Assert.Equal(2 * Math.Sqrt(2) + 2, aima.core.environment.polygon.PolygonNavigation.length((0, 2), path), 9);
+            Assert.Equal((4.0, 2.0), path[path.Count - 1]);
+            // from (0, 2) the agent sees the two near vertices; it localises and heads for one
+            var program = new aima.core.environment.polygon.PolygonNavigationAgentProgram(obstacles, (4, 2));
+            var move = (aima.core.environment.polygon.PolygonWorld.MoveByAction)program.execute(
+                new aima.core.environment.polygon.PolygonWorld.VisibleVerticesPercept(
+                    new List<(double, double)> { (1, -1), (1, 1) }));
+            Assert.Equal((0.0, 2.0), program.getState().Value);
+            Assert.Contains((move.dx, move.dy), new[] { (1.0, -1.0), (1.0, 1.0) });
+        }
     }
 }
