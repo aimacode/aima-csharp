@@ -457,5 +457,403 @@ namespace aima.test
             Assert.True(tiling.isSolution(row));
             Assert.Throws<ArgumentException>(() => new TreeCspSolver<Variable, int>().solve(dominoes(board(2, 3))));
         }
+
+        private static NaryConstraint<Variable, VAL> binaryOf<VAL>(Variable x, Variable y,
+            Func<VAL, VAL, bool> condition)
+        {
+            return new NaryConstraint<Variable, VAL>(new List<Variable> { x, y }, v => condition(v[0], v[1]));
+        }
+
+        private static bool solves<VAL>(CSP<Variable, VAL> csp, Assignment<Variable, VAL> assignment)
+        {
+            return assignment != null && assignment.isSolution(csp);
+        }
+
+        // rooms w x h placed by their lower-left corner (coded 100 x + y) on a
+        // W x H plot, without overlapping
+        private static CSP<Variable, int> floorPlan(int width, int height, int[][] rooms)
+        {
+            List<Variable> vars = Enumerable.Range(0, rooms.Length).Select(i => new Variable("R" + i)).ToList();
+            var csp = new CSP<Variable, int>(vars);
+            for (int i = 0; i < rooms.Length; i++)
+            {
+                var corners = new List<int>();
+                for (int x = 0; x + rooms[i][0] <= width; x++)
+                {
+                    for (int y = 0; y + rooms[i][1] <= height; y++)
+                    {
+                        corners.Add(100 * x + y);
+                    }
+                }
+                csp.setDomain(vars[i], new Domain<int>(corners));
+            }
+            for (int i = 0; i < rooms.Length; i++)
+            {
+                for (int j = i + 1; j < rooms.Length; j++)
+                {
+                    int w1 = rooms[i][0], h1 = rooms[i][1], w2 = rooms[j][0], h2 = rooms[j][1];
+                    csp.addConstraint(binaryOf<int>(vars[i], vars[j], (p, q) =>
+                    {
+                        int x1 = p / 100, y1 = p % 100, x2 = q / 100, y2 = q % 100;
+                        return x1 + w1 <= x2 || x2 + w2 <= x1 || y1 + h1 <= y2 || y2 + h2 <= y1;
+                    }));
+                }
+            }
+            return csp;
+        }
+
+        // class i, taught by teachers[i], gets a slot t * rooms + r; one class per
+        // slot, and a teacher teaches one class at a time
+        private static CSP<Variable, int> classSchedule(String[] teachers, int times, int rooms)
+        {
+            List<Variable> vars = Enumerable.Range(0, teachers.Length).Select(i => new Variable("C" + i)).ToList();
+            var csp = new CSP<Variable, int>(vars);
+            foreach (Variable var in vars)
+            {
+                csp.setDomain(var, new Domain<int>(Enumerable.Range(0, times * rooms).ToList()));
+            }
+            for (int i = 0; i < teachers.Length; i++)
+            {
+                for (int j = i + 1; j < teachers.Length; j++)
+                {
+                    bool same = teachers[i] == teachers[j];
+                    csp.addConstraint(binaryOf<int>(vars[i], vars[j],
+                        (a, b) => a != b && (!same || a / rooms != b / rooms)));
+                }
+            }
+            return csp;
+        }
+
+        // position i of the tour holds a city, consecutive positions (and the
+        // last and the first) are connected, the tour starts at the first city
+        private static CSP<Variable, String> hamiltonianTour(Dictionary<String, List<String>> graph)
+        {
+            List<String> cities = graph.Keys.OrderBy(c => c, StringComparer.Ordinal).ToList();
+            int n = cities.Count;
+            List<Variable> vars = Enumerable.Range(0, n).Select(i => new Variable("P" + i)).ToList();
+            var csp = new CSP<Variable, String>(vars);
+            for (int i = 0; i < n; i++)
+            {
+                csp.setDomain(vars[i], i == 0 ? new Domain<String>(cities[0]) : new Domain<String>(cities));
+            }
+            for (int i = 0; i < n; i++)
+            {
+                for (int j = i + 1; j < n; j++)
+                {
+                    bool consecutive = j == i + 1 || (i == 0 && j == n - 1);
+                    csp.addConstraint(binaryOf<String>(vars[i], vars[j],
+                        (a, b) => a != b && (!consecutive || graph[a].Contains(b))));
+                }
+            }
+            return csp;
+        }
+
+        // 6-Constraint-Satisfaction-Problems/ex_4
+        [Fact]
+        public void Ch06Ex04FloorPlanningClassSchedulingAndHamiltonianTours()
+        {
+            CSP<Variable, int> house = floorPlan(4, 3, new[] { new[] { 2, 2 }, new[] { 2, 2 }, new[] { 4, 1 } });
+            Assert.True(solves(house, forwardChecking<int>().solve(house)));
+            CSP<Variable, int> cramped = floorPlan(3, 3, new[] { new[] { 2, 2 }, new[] { 2, 2 } });
+            Assert.Null(forwardChecking<int>().solve(cramped));
+
+            CSP<Variable, int> week = classSchedule(new[] { "P1", "P1", "P2", "P2", "P3" }, 2, 3);
+            Assert.True(solves(week, forwardChecking<int>().solve(week)));
+            CSP<Variable, int> busy = classSchedule(new[] { "P1", "P1", "P1" }, 2, 2);
+            Assert.Null(new FlexibleBacktrackingSolver<Variable, int>().solve(busy));
+
+            Dictionary<String, List<String>> ringGraph = MapColoringCSP.parseNeighbors("A: B E; B: C D; C: D; D: E");
+            CSP<Variable, String> ring = hamiltonianTour(ringGraph);
+            Assignment<Variable, String> tour = forwardChecking<String>().solve(ring);
+            Assert.True(solves(ring, tour));
+            List<String> order = ring.getVariables().Select(tour.getValue).ToList();
+            Assert.Equal(ringGraph.Count, order.Distinct().Count());
+            for (int i = 0; i < order.Count; i++)
+            {
+                Assert.Contains(order[(i + 1) % order.Count], ringGraph[order[i]]);
+            }
+            // D hangs on A alone
+            Assert.Null(new FlexibleBacktrackingSolver<Variable, String>().solve(
+                hamiltonianTour(MapColoringCSP.parseNeighbors("A: B C D; B: C"))));
+        }
+
+        // conflict-directed backjumping on a graph coloring with a fixed
+        // variable order: on failure it jumps back to the latest variable of the
+        // conflict set; nodes counts the consistent assignments made
+        private static bool backjump(Dictionary<String, List<String>> graph, List<String> order, String[] colors,
+            int i, Dictionary<String, String> values, ref int nodes, out HashSet<String> conflicts)
+        {
+            conflicts = new HashSet<String>();
+            if (i == order.Count)
+            {
+                return true;
+            }
+            String v = order[i];
+            foreach (String color in colors)
+            {
+                String culprit = order.Take(i).FirstOrDefault(u => graph[v].Contains(u) && values[u] == color);
+                if (culprit != null)
+                {
+                    conflicts.Add(culprit);
+                    continue;
+                }
+                values[v] = color;
+                nodes++;
+                if (backjump(graph, order, colors, i + 1, values, ref nodes, out HashSet<String> sub))
+                {
+                    return true;
+                }
+                values.Remove(v);
+                if (!sub.Contains(v))
+                {
+                    // the failure below does not depend on v: jump back over it
+                    conflicts = sub;
+                    return false;
+                }
+                foreach (String u in sub)
+                {
+                    if (u != v)
+                    {
+                        conflicts.Add(u);
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static CSP<Variable, String> coloringInOrder(Dictionary<String, List<String>> graph,
+            List<String> order, String[] colors)
+        {
+            var csp = new CSP<Variable, String>(order.Select(v => new Variable(v)).ToList());
+            foreach (String v in order)
+            {
+                csp.setDomain(new Variable(v), new Domain<String>(colors));
+            }
+            foreach (KeyValuePair<String, List<String>> entry in graph)
+            {
+                foreach (String w in entry.Value)
+                {
+                    if (string.CompareOrdinal(entry.Key, w) < 0)
+                    {
+                        csp.addConstraint(new NotEqualConstraint<Variable, String>(new Variable(entry.Key),
+                            new Variable(w)));
+                    }
+                }
+            }
+            return csp;
+        }
+
+        // 6-Constraint-Satisfaction-Problems/ex_8
+        [Fact]
+        public void Ch06Ex08ConflictDirectedBackjumpingColorsTheGraph()
+        {
+            Dictionary<String, List<String>> graph =
+                MapColoringCSP.parseNeighbors("A1: A2 H; A2: A3 H; A3: A4 H; A4: H; H: T; T: F1 F2");
+            var order = new List<String> { "A1", "H", "A4", "F1", "A2", "F2", "A3", "T" };
+            String[] rgb = { "R", "G", "B" };
+            var values = new Dictionary<String, String>();
+            int nodes = 0;
+            Assert.True(backjump(graph, order, rgb, 0, values, ref nodes, out HashSet<String> unused));
+            CSP<Variable, String> csp = coloringInOrder(graph, order, rgb);
+            var solution = new Assignment<Variable, String>();
+            foreach (KeyValuePair<String, String> entry in values)
+            {
+                solution.add(new Variable(entry.Key), entry.Value);
+            }
+            Assert.True(solves(csp, solution));
+
+            // chronological backtracking in the same order makes at least as many assignments
+            var backtracking = new FlexibleBacktrackingSolver<Variable, String>();
+            var counter = new StepCounter<Variable, String>();
+            backtracking.addCspListener(counter);
+            Assert.True(solves(csp, backtracking.solve(csp)));
+            Assert.True(nodes <= counter.getResults().getInt(StepCounter<Variable, String>.ASSIGNMENT_COUNT));
+
+            // with two colors the odd cycle A1 A2 H has no coloring
+            int twoColorNodes = 0;
+            Assert.False(backjump(graph, order, new[] { "R", "G" }, 0, new Dictionary<String, String>(),
+                ref twoColorNodes, out HashSet<String> unused2));
+        }
+
+        // a random planar map: n points in the unit square, each step joins a
+        // random point to its nearest point not yet joined whose segment crosses
+        // no other, until no join is possible; the map is given as for
+        // MapColoringCSP
+        private static String randomPlanarMap(int n, Random random)
+        {
+            double[][] pts = Enumerable.Range(0, n).Select(i => new[] { random.NextDouble(), random.NextDouble() })
+                .ToArray();
+            var edges = new List<(int a, int b)>();
+            Func<double[], double[], double[], int> orientation = (p, q, r) =>
+                Math.Sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+            Func<(int a, int b), (int a, int b), bool> cross = (e, f) =>
+            {
+                if (e.a == f.a || e.a == f.b || e.b == f.a || e.b == f.b)
+                {
+                    return false;
+                }
+                double[] A = pts[e.a], B = pts[e.b], C = pts[f.a], D = pts[f.b];
+                return orientation(A, B, C) != orientation(A, B, D) && orientation(C, D, A) != orientation(C, D, B);
+            };
+            Func<int, int, bool> joined = (a, b) => edges.Any(e => (e.a == a && e.b == b) || (e.a == b && e.b == a));
+            Func<int, double[], double> dist = (y, p) => Math.Sqrt(Math.Pow(pts[y][0] - p[0], 2)
+                + Math.Pow(pts[y][1] - p[1], 2));
+            Func<int, int> candidate = x => Enumerable.Range(0, n)
+                .Where(y => y != x && !joined(x, y) && !edges.Any(e => cross(e, (x, y))))
+                .OrderBy(y => dist(y, pts[x])).Select(y => y + 1).FirstOrDefault() - 1;
+            while (true)
+            {
+                List<int> open = Enumerable.Range(0, n).Where(x => candidate(x) >= 0).ToList();
+                if (open.Count == 0)
+                {
+                    break;
+                }
+                int chosen = open[random.Next(open.Count)];
+                edges.Add((chosen, candidate(chosen)));
+            }
+            return string.Join("; ", Enumerable.Range(0, n).Select(i => "R" + i + ": "
+                + string.Join(" ", edges.Where(e => e.a == i).Select(e => "R" + e.b))));
+        }
+
+        // 6-Constraint-Satisfaction-Problems/ex_10
+        [Fact]
+        public void Ch06Ex10ColoringRandomPlanarMaps()
+        {
+            var random = new Random(10);
+            String[] colors = { "R", "G", "B", "Y" };
+            for (int i = 0; i < 4; i++)
+            {
+                String map = randomPlanarMap(10, random);
+                Func<int, MapColoringCSP> make = k => new MapColoringCSP(colors.Take(k), map);
+                var solvers = new List<CspSolver<Variable, String>>
+                {
+                    new FlexibleBacktrackingSolver<Variable, String>(),
+                    forwardChecking<String>(),
+                    new FlexibleBacktrackingSolver<Variable, String>().set(new AC3Strategy<Variable, String>())
+                };
+                // every complete solver four-colors the map
+                foreach (CspSolver<Variable, String> solver in solvers)
+                {
+                    MapColoringCSP four = make(4);
+                    Assert.True(solves(four, solver.solve(four)));
+                }
+                MapColoringCSP fourColors = make(4);
+                Assignment<Variable, String> local =
+                    new MinConflictsSolver<Variable, String>(10000, new Random(10 + i)).solve(fourColors);
+                Assert.True(local == null || local.isSolution(fourColors));
+                // and the complete solvers agree on whether three colors suffice
+                List<bool> three = solvers.Select(solver =>
+                {
+                    MapColoringCSP csp = make(3);
+                    Assignment<Variable, String> result = solver.solve(csp);
+                    Assert.True(result == null || result.isSolution(csp));
+                    return result != null;
+                }).ToList();
+                Assert.True(three.All(x => x == three[0]));
+            }
+        }
+
+        // whether the graph without the removed vertices is a forest, by union-find
+        private static bool isForest(Dictionary<String, List<String>> graph, HashSet<String> removed)
+        {
+            var parent = graph.Keys.ToDictionary(v => v, v => v);
+            Func<String, String> find = null;
+            find = x => parent[x] == x ? x : (parent[x] = find(parent[x]));
+            foreach (KeyValuePair<String, List<String>> entry in graph)
+            {
+                foreach (String b in entry.Value)
+                {
+                    String a = entry.Key;
+                    if (string.CompareOrdinal(a, b) >= 0 || removed.Contains(a) || removed.Contains(b))
+                    {
+                        continue;
+                    }
+                    if (find(a) == find(b))
+                    {
+                        return false;
+                    }
+                    parent[find(a)] = find(b);
+                }
+            }
+            return true;
+        }
+
+        private static IEnumerable<List<String>> subsets(List<String> xs, int k, int start)
+        {
+            if (k == 0)
+            {
+                yield return new List<String>();
+                yield break;
+            }
+            for (int i = start; i <= xs.Count - k; i++)
+            {
+                foreach (List<String> rest in subsets(xs, k - 1, i + 1))
+                {
+                    rest.Insert(0, xs[i]);
+                    yield return rest;
+                }
+            }
+        }
+
+        // a minimal cycle cutset, trying the subsets of size 0, 1, ..., k in turn (O(n^k))
+        private static List<String> cycleCutset(Dictionary<String, List<String>> graph)
+        {
+            List<String> vs = graph.Keys.ToList();
+            for (int k = 0; k <= vs.Count; k++)
+            {
+                foreach (List<String> s in subsets(vs, k, 0))
+                {
+                    if (isForest(graph, new HashSet<String>(s)))
+                    {
+                        return s;
+                    }
+                }
+            }
+            return vs;
+        }
+
+        // 6-Constraint-Satisfaction-Problems/ex_19
+        [Fact]
+        public void Ch06Ex19AMinimalCycleCutsetLeavesAForest()
+        {
+            String[] graphs =
+            {
+                MapColoringCSP.AUSTRALIA, "A: B; B: C; C: D; D: E; E: A", "A: B C D; B: C D; C: D",
+                "A: B C; B: C; C: D E; D: E", "A: B; B: C; D: "
+            };
+            foreach (String g in graphs)
+            {
+                Dictionary<String, List<String>> graph = MapColoringCSP.parseNeighbors(g);
+                List<String> cut = cycleCutset(graph);
+                Assert.True(isForest(graph, new HashSet<String>(cut)));
+                // brute force over every subset: none smaller works
+                List<String> vs = graph.Keys.ToList();
+                int min = vs.Count;
+                for (int mask = 0; mask < 1 << vs.Count; mask++)
+                {
+                    List<String> s = vs.Where((v, i) => (mask & (1 << i)) != 0).ToList();
+                    if (s.Count < min && isForest(graph, new HashSet<String>(s)))
+                    {
+                        min = s.Count;
+                    }
+                }
+                Assert.Equal(min, cut.Count);
+            }
+
+            // cutset conditioning on Australia: with SA = R fixed, the rest of the
+            // mainland is a tree colored by the tree solver with G and B
+            Dictionary<String, List<String>> australia = MapColoringCSP.parseNeighbors(MapColoringCSP.AUSTRALIA);
+            Assert.Equal(new List<String> { "SA" }, cycleCutset(australia));
+            var mainland = new List<String> { "WA", "NT", "Q", "NSW", "V" };
+            CSP<Variable, String> tree = coloringInOrder(
+                mainland.ToDictionary(v => v, v => australia[v].Where(w => mainland.Contains(w)).ToList()), mainland,
+                new[] { "G", "B" });
+            Assignment<Variable, String> colored = new TreeCspSolver<Variable, String>().solve(tree);
+            Assert.NotNull(colored);
+            colored.add(new Variable("SA"), "R");
+            colored.add(new Variable("T"), "G");
+            var full = new MapColoringCSP(new[] { "R", "G", "B" }, MapColoringCSP.AUSTRALIA);
+            Assert.True(solves(full, colored));
+        }
     }
 }

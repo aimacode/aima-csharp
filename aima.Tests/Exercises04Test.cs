@@ -7,8 +7,10 @@ using aima.core.environment.vacuum;
 using aima.core.search.framework;
 using aima.core.search.framework.problem;
 using aima.core.search.framework.qsearch;
+using aima.core.search.informed;
 using aima.core.search.local;
 using aima.core.search.nondeterministic;
+using aima.core.search.online;
 using aima.core.search.uninformed;
 using aima.core.util;
 using Xunit;
@@ -264,6 +266,681 @@ namespace aima.test
             Belief left = initialBelief(new[] { VacuumEnvironment.LOCATION_A });
             Assert.Equal(4, left.states.Count);
             assertSensorlessUnsolvable(left, 2);
+        }
+
+        // the functions of a problem given by delegates, so that small problems
+        // can be written inside the tests
+        private class FuncProblem : ActionsFunction, ResultFunction, GoalTest, HeuristicFunction
+        {
+            private readonly Func<Object, IEnumerable<AAction>> actionsOf;
+            private readonly Func<Object, AAction, Object> resultOf;
+            private readonly Func<Object, bool> goal;
+            private readonly Func<Object, double> heuristic;
+
+            public FuncProblem(Func<Object, IEnumerable<AAction>> actionsOf, Func<Object, AAction, Object> resultOf,
+                Func<Object, bool> goal, Func<Object, double> heuristic)
+            {
+                this.actionsOf = actionsOf;
+                this.resultOf = resultOf;
+                this.goal = goal;
+                this.heuristic = heuristic;
+            }
+
+            public HashSet<AAction> actions(Object s)
+            {
+                // a HashSet without removals enumerates in insertion order
+                return new HashSet<AAction>(actionsOf(s));
+            }
+
+            public Object result(Object s, AAction a)
+            {
+                return resultOf(s, a);
+            }
+
+            public bool isGoalState(Object s)
+            {
+                return goal(s);
+            }
+
+            public double h(Object s)
+            {
+                return heuristic(s);
+            }
+
+            public Problem problem(Object initial)
+            {
+                return new Problem(initial, this, this, this);
+            }
+        }
+
+        // one shared action per name, since actions are compared by reference
+        private static readonly Dictionary<String, AAction> NAMED = new Dictionary<String, AAction>();
+
+        private static AAction named(String name)
+        {
+            lock (NAMED)
+            {
+                if (!NAMED.TryGetValue(name, out AAction action))
+                {
+                    action = new aima.core.agent.impl.DynamicAction(name);
+                    NAMED[name] = action;
+                }
+                return action;
+            }
+        }
+
+        private static String nameOf(AAction action)
+        {
+            return ((aima.core.agent.impl.DynamicAction)action).getName();
+        }
+
+        private static double tourLength(double[,] cities, IList<int> tour)
+        {
+            double length = 0;
+            for (int i = 0; i < tour.Count; i++)
+            {
+                int a = tour[i], b = tour[(i + 1) % tour.Count];
+                double dx = cities[a, 0] - cities[b, 0], dy = cities[a, 1] - cities[b, 1];
+                length += Math.Sqrt(dx * dx + dy * dy);
+            }
+            return length;
+        }
+
+        // the shortest closed tour, by enumerating the orders of the cities after the first
+        private static double optimalTour(double[,] cities, List<int> fixedPart, List<int> rest)
+        {
+            if (rest.Count == 0)
+            {
+                return tourLength(cities, fixedPart);
+            }
+            double best = double.PositiveInfinity;
+            foreach (int c in rest.ToList())
+            {
+                fixedPart.Add(c);
+                rest.Remove(c);
+                best = Math.Min(best, optimalTour(cities, fixedPart, rest));
+                rest.Add(c);
+                fixedPart.RemoveAt(fixedPart.Count - 1);
+            }
+            return best;
+        }
+
+        // the ordinal encoding of a tour: gene i picks (gene mod remaining) among
+        // the cities not yet visited, so crossover and mutation keep tours valid
+        private static List<int> decodeTour(IList<int> genes)
+        {
+            List<int> rest = Enumerable.Range(0, genes.Count).ToList();
+            var tour = new List<int>();
+            foreach (int g in genes)
+            {
+                int i = g % rest.Count;
+                tour.Add(rest[i]);
+                rest.RemoveAt(i);
+            }
+            return tour;
+        }
+
+        private class TourFitness : FitnessFunction<int>
+        {
+            private readonly double[,] cities;
+
+            public TourFitness(double[,] cities)
+            {
+                this.cities = cities;
+            }
+
+            public double apply(Individual<int> individual)
+            {
+                return 100 - tourLength(cities, decodeTour(individual.getRepresentation()));
+            }
+        }
+
+        private static bool isTour(IList<int> tour, int n)
+        {
+            return tour.Count == n && tour.Distinct().Count() == n && tour.All(c => c >= 0 && c < n);
+        }
+
+        // 4-Beyond-Classical-Search/ex_3
+        [Fact]
+        public void Ch04Ex3HillClimbingAndGeneticAlgorithmOnSmallTsps()
+        {
+            var random = new Random(3);
+            const int n = 7;
+            for (int k = 0; k < 2; k++)
+            {
+                double[,] cities = new double[n, 2];
+                for (int i = 0; i < n; i++)
+                {
+                    cities[i, 0] = 10 * random.NextDouble();
+                    cities[i, 1] = 10 * random.NextDouble();
+                }
+                double optimal = optimalTour(cities, new List<int> { 0 }, Enumerable.Range(1, n - 1).ToList());
+
+                // hill climbing on complete tours, whose neighbours swap two cities
+                var swaps = new List<AAction>();
+                for (int i = 0; i < n; i++)
+                {
+                    for (int j = i + 1; j < n; j++)
+                    {
+                        swaps.Add(named(i + "," + j));
+                    }
+                }
+                var functions = new FuncProblem(s => swaps, (s, a) =>
+                {
+                    int[] tour = ((int[])s).ToArray();
+                    String[] ij = nameOf(a).Split(',');
+                    int i = int.Parse(ij[0]), j = int.Parse(ij[1]);
+                    int t = tour[i];
+                    tour[i] = tour[j];
+                    tour[j] = t;
+                    return tour;
+                }, s => false, s => tourLength(cities, (int[])s));
+                var climbing = new HillClimbingSearch(functions);
+                climbing.search(functions.problem(Enumerable.Range(0, n).ToArray()));
+                int[] climbed = (int[])climbing.getLastSearchState();
+                Assert.True(isTour(climbed, n));
+                Assert.True(tourLength(cities, climbed) >= optimal - 1e-9);
+                Assert.True(tourLength(cities, climbed) <= tourLength(cities, Enumerable.Range(0, n).ToList()) + 1e-9);
+                // no swap improves the tour hill climbing stops at
+                foreach (AAction a in swaps)
+                {
+                    double swapped = tourLength(cities, (int[])functions.result(climbed, a));
+                    Assert.True(swapped >= tourLength(cities, climbed) - 1e-9);
+                }
+
+                // the genetic algorithm on the ordinal encoding
+                var ga = new GeneticAlgorithm<int>(n, Enumerable.Range(0, n), 0.2, new Random(3 + k));
+                var population = new List<Individual<int>>();
+                for (int i = 0; i < 30; i++)
+                {
+                    population.Add(new Individual<int>(Enumerable.Range(0, n).Select(g => random.Next(n)).ToList()));
+                }
+                var fitness = new TourFitness(cities);
+                List<int> best = decodeTour(ga.geneticAlgorithm(population, fitness, 30).getRepresentation());
+                Assert.True(isTour(best, n));
+                Assert.True(tourLength(cities, best) >= optimal - 1e-9);
+            }
+        }
+
+        // a conditional plan: an action and the plan for each of its outcomes, or
+        // the empty plan (no action) at a goal
+        private class CondPlan
+        {
+            public AAction action;
+            public readonly Dictionary<Object, CondPlan> next = new Dictionary<Object, CondPlan>();
+        }
+
+        // whether the plan reaches a goal from the state along every outcome
+        private static bool planWorks(NondeterministicProblem problem, Object state, CondPlan plan, int depth)
+        {
+            if (plan == null || depth > 50)
+            {
+                return false;
+            }
+            if (plan.action == null)
+            {
+                return problem.isGoalState(state);
+            }
+            foreach (Object outcome in problem.getResultsFunction().results(state, plan.action))
+            {
+                if (!plan.next.TryGetValue(outcome, out CondPlan sub) || !planWorks(problem, outcome, sub, depth + 1))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // AND-OR search which remembers the plan of every state it solved and
+        // reuses it when it meets the state again
+        private class TabledAndOrSearch
+        {
+            public readonly Dictionary<Object, CondPlan> solved = new Dictionary<Object, CondPlan>();
+            private readonly NondeterministicProblem problem;
+
+            public TabledAndOrSearch(NondeterministicProblem problem)
+            {
+                this.problem = problem;
+            }
+
+            public CondPlan orSearch(Object state, List<Object> path)
+            {
+                if (problem.isGoalState(state))
+                {
+                    return new CondPlan();
+                }
+                if (solved.TryGetValue(state, out CondPlan known))
+                {
+                    return known;
+                }
+                if (path.Contains(state))
+                {
+                    return null;
+                }
+                foreach (AAction action in problem.getActionsFunction().actions(state))
+                {
+                    var longer = new List<Object>(path) { state };
+                    var plan = new CondPlan { action = action };
+                    bool ok = true;
+                    foreach (Object outcome in problem.getResultsFunction().results(state, action))
+                    {
+                        CondPlan sub = orSearch(outcome, longer);
+                        if (sub == null)
+                        {
+                            ok = false;
+                            break;
+                        }
+                        plan.next[outcome] = sub;
+                    }
+                    if (ok)
+                    {
+                        solved[state] = plan;
+                        return plan;
+                    }
+                }
+                return null;
+            }
+        }
+
+        // follows a plan of the library along every outcome of its actions
+        private static bool libraryPlanWorks(NondeterministicProblem problem, Plan plan, int step, Object state,
+            int depth)
+        {
+            if (plan == null || depth > 50)
+            {
+                return false;
+            }
+            if (step == plan.size())
+            {
+                return problem.isGoalState(state);
+            }
+            if (plan.isActionStep(step))
+            {
+                return problem.getResultsFunction().results(state, plan.getAction(step))
+                    .All(outcome => libraryPlanWorks(problem, plan, step + 1, outcome, depth + 1));
+            }
+            return libraryPlanWorks(problem, plan.getPlan(step, state), 0, state, depth + 1);
+        }
+
+        // 4-Beyond-Classical-Search/ex_5
+        [Fact]
+        public void Ch04Ex5AndOrSearchWithATableOfSolvedStates()
+        {
+            foreach (String location in new[] { VacuumEnvironment.LOCATION_A, VacuumEnvironment.LOCATION_B })
+            {
+                foreach (LocState a in new[] { LocState.Clean, LocState.Dirty })
+                {
+                    foreach (LocState b in new[] { LocState.Clean, LocState.Dirty })
+                    {
+                        var initial = new VacuumEnvironmentState();
+                        initial.setLocationState(VacuumEnvironment.LOCATION_A, a);
+                        initial.setLocationState(VacuumEnvironment.LOCATION_B, b);
+                        initial.setAgentLocation(AGENT, location);
+                        var problem = new NondeterministicProblem(initial, VacuumWorldFunctions.getActionsFunction(),
+                            VacuumWorldFunctions.createResultsFunctionFor(AGENT), VacuumWorldFunctions.getGoalTest());
+                        var tabled = new TabledAndOrSearch(problem);
+                        CondPlan plan = tabled.orSearch(initial, new List<Object>());
+                        Assert.True(planWorks(problem, initial, plan, 0));
+                        Assert.True(libraryPlanWorks(problem, new AndOrSearch().search(problem), 0, initial, 0));
+                        // every remembered plan works from its own state
+                        foreach (KeyValuePair<Object, CondPlan> entry in tabled.solved)
+                        {
+                            Assert.True(planWorks(problem, entry.Key, entry.Value, 0));
+                        }
+                    }
+                }
+            }
+        }
+
+        // the slippery vacuum world: (location, dirt in A, dirt in B), Left and
+        // Right may fail and leave the agent where it is
+        private static readonly AAction SUCK = named("Suck");
+        private static readonly AAction LEFT = named("Left");
+        private static readonly AAction RIGHT = named("Right");
+
+        private static List<Object> slippery(Object st, AAction action)
+        {
+            var s = ((char loc, bool a, bool b))st;
+            if (action == SUCK)
+            {
+                return new List<Object> { s.loc == 'A' ? (s.loc, false, s.b) : (s.loc, s.a, false) };
+            }
+            char to = action == LEFT ? 'A' : 'B';
+            return to == s.loc
+                ? new List<Object> { s }
+                : new List<Object> { (to, s.a, s.b), s };
+        }
+
+        private class SlipperyResults : ResultsFunction
+        {
+            public List<Object> results(Object s, AAction a)
+            {
+                return slippery(s, a);
+            }
+        }
+
+        private static bool slipperyGoal(Object st)
+        {
+            var s = ((char loc, bool a, bool b))st;
+            return !s.a && !s.b;
+        }
+
+        // 4-Beyond-Classical-Search/ex_6
+        [Fact]
+        public void Ch04Ex6ACyclicPlanForTheSlipperyVacuumWorld()
+        {
+            Object initial = ('A', true, true);
+            var functions = new FuncProblem(s => new[] { SUCK, LEFT, RIGHT }, (s, a) => s, slipperyGoal, s => 0);
+            var problem = new NondeterministicProblem(initial, functions, new SlipperyResults(), functions);
+            // there is no acyclic plan
+            Assert.Null(new AndOrSearch().search(problem));
+
+            // strong cyclic planning: keep the states from which every outcome
+            // stays in the set and some outcome gets closer to the goal
+            var states = new List<Object>();
+            foreach (char loc in new[] { 'A', 'B' })
+            {
+                foreach (bool a in new[] { false, true })
+                {
+                    foreach (bool b in new[] { false, true })
+                    {
+                        states.Add((loc, a, b));
+                    }
+                }
+            }
+            var policy = new Dictionary<Object, AAction>();
+            var distance = new Dictionary<Object, int>();
+            foreach (Object s in states.Where(x => slipperyGoal(x)))
+            {
+                distance[s] = 0;
+            }
+            for (bool changed = true; changed;)
+            {
+                changed = false;
+                foreach (Object s in states)
+                {
+                    if (distance.ContainsKey(s))
+                    {
+                        continue;
+                    }
+                    foreach (AAction a in new[] { SUCK, LEFT, RIGHT })
+                    {
+                        List<Object> outs = slippery(s, a);
+                        List<Object> known = outs.Where(o => distance.ContainsKey(o)).ToList();
+                        if (known.Count > 0 && outs.All(o => o.Equals(s) || distance.ContainsKey(o)))
+                        {
+                            distance[s] = 1 + known.Min(o => distance[o]);
+                            policy[s] = a;
+                            changed = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            Assert.Equal(states.Count, distance.Count);
+            // every state reachable under the plan has an action
+            var reached = new HashSet<Object> { initial };
+            var queue = new Queue<Object>();
+            queue.Enqueue(initial);
+            while (queue.Count > 0)
+            {
+                Object s = queue.Dequeue();
+                if (slipperyGoal(s))
+                {
+                    continue;
+                }
+                Assert.True(policy.ContainsKey(s));
+                foreach (Object o in slippery(s, policy[s]))
+                {
+                    if (reached.Add(o))
+                    {
+                        queue.Enqueue(o);
+                    }
+                }
+            }
+            // a run where the moves slip still ends clean
+            var random = new Random(6);
+            Object state = initial;
+            int steps = 0;
+            while (!slipperyGoal(state) && steps < 1000)
+            {
+                List<Object> outs = slippery(state, policy[state]);
+                state = outs[random.Next(outs.Count)];
+                steps++;
+            }
+            Assert.True(slipperyGoal(state));
+            Assert.True(steps >= 3);
+        }
+
+        // the deterministic two-square vacuum world: 'L' or 'R', then the dirt
+        // (1) or not (0) in A and in B
+        private static String vacuumStep(String s, String action)
+        {
+            if (action == "Left")
+            {
+                return "L" + s.Substring(1);
+            }
+            if (action == "Right")
+            {
+                return "R" + s.Substring(1);
+            }
+            return s[0] == 'L' ? "L0" + s[2] : s.Substring(0, 2) + "0";
+        }
+
+        private static readonly String[] VACUUM_ACTIONS = { "Left", "Right", "Suck" };
+
+        // the optimal cost of a physical state, by breadth-first search
+        private static int physicalCost(String start)
+        {
+            var depth = new Dictionary<String, int> { [start] = 0 };
+            var queue = new Queue<String>();
+            queue.Enqueue(start);
+            while (queue.Count > 0)
+            {
+                String s = queue.Dequeue();
+                if (s.EndsWith("00"))
+                {
+                    return depth[s];
+                }
+                foreach (String a in VACUUM_ACTIONS)
+                {
+                    String next = vacuumStep(s, a);
+                    if (!depth.ContainsKey(next))
+                    {
+                        depth[next] = depth[s] + 1;
+                        queue.Enqueue(next);
+                    }
+                }
+            }
+            return int.MaxValue;
+        }
+
+        private static String beliefOf(IEnumerable<String> states)
+        {
+            return string.Join(",", states.Distinct().OrderBy(x => x, StringComparer.Ordinal));
+        }
+
+        // 4-Beyond-Classical-Search/ex_7
+        [Fact]
+        public void Ch04Ex7SensorlessVacuumWithTheMaximumOfThePhysicalCosts()
+        {
+            var all = new List<String>();
+            foreach (char l in "LR")
+            {
+                foreach (char a in "01")
+                {
+                    foreach (char b in "01")
+                    {
+                        all.Add("" + l + a + b);
+                    }
+                }
+            }
+            Dictionary<String, int> hStar = all.ToDictionary(s => s, s => physicalCost(s));
+            Func<Object, double> h = b => ((String)b).Split(',').Max(s => hStar[s]);
+            var functions = new FuncProblem(b => VACUUM_ACTIONS.Select(x => named(x)),
+                (b, a) => beliefOf(((String)b).Split(',').Select(s => vacuumStep(s, nameOf(a)))),
+                b => ((String)b).Split(',').All(s => s.EndsWith("00")), h);
+            foreach (String[] init in new[] { all.ToArray(), new[] { "L11", "R11" }, new[] { "L10", "R01", "L00" } })
+            {
+                String belief = beliefOf(init);
+                int cost = new BreadthFirstSearch().search(functions.problem(belief)).Count;
+                // the heuristic is admissible and A* with it finds an optimal plan
+                Assert.True(h(belief) <= cost);
+                List<AAction> plan = new AStarSearch(new GraphSearch(), functions).search(functions.problem(belief));
+                Assert.Equal(cost, plan.Count);
+                Object b = belief;
+                foreach (AAction a in plan)
+                {
+                    b = functions.result(b, a);
+                }
+                Assert.True(functions.isGoalState(b));
+            }
+            Assert.Equal(4, new BreadthFirstSearch().search(functions.problem(beliefOf(all))).Count);
+        }
+
+        private class StatePercept : aima.core.agent.Percept
+        {
+            public readonly Object state;
+
+            public StatePercept(Object state)
+            {
+                this.state = state;
+            }
+        }
+
+        private class StateOfPercept : PerceptToStateFunction
+        {
+            public Object getState(aima.core.agent.Percept p)
+            {
+                return ((StatePercept)p).state;
+            }
+        }
+
+        // 4-Beyond-Classical-Search/ex_15
+        [Fact]
+        public void Ch04Ex15HillClimbingStopsInAPocketAndLrtaStarGetsOut()
+        {
+            // a U-shaped obstacle opening towards the start: P is the bottom of the pocket
+            var at = new Dictionary<String, (double x, double y)>
+            {
+                ["S"] = (0, 0), ["P"] = (5, 0), ["A"] = (2, 5), ["B"] = (8, 5), ["G"] = (10, 0)
+            };
+            var edges = new Dictionary<String, String[]>
+            {
+                ["S"] = new[] { "P", "A" }, ["P"] = new[] { "S" }, ["A"] = new[] { "S", "B" },
+                ["B"] = new[] { "A", "G" }, ["G"] = new[] { "B" }
+            };
+            Func<Object, double> toGoal = v => Math.Sqrt(Math.Pow(at[(String)v].x - at["G"].x, 2)
+                + Math.Pow(at[(String)v].y - at["G"].y, 2));
+            var scene = new FuncProblem(v => edges[(String)v].Select(x => named(x)), (v, a) => nameOf(a),
+                v => (String)v == "G", toGoal);
+            var climbing = new HillClimbingSearch(scene);
+            climbing.search(scene.problem("S"));
+            Assert.Equal("P", climbing.getLastSearchState());
+
+            var rounded = new FuncProblem(v => edges[(String)v].Select(x => named(x)), (v, a) => nameOf(a),
+                v => (String)v == "G", v => Math.Round(toGoal(v)));
+            var agent = new LRTAStarAgent(new OnlineSearchProblem(rounded, rounded), new StateOfPercept(), rounded);
+            Object state = "S";
+            int steps = 0;
+            for (AAction a = agent.execute(new StatePercept(state)); !a.isNoOp() && steps < 50;
+                a = agent.execute(new StatePercept(state)), steps++)
+            {
+                Assert.Contains(nameOf(a), edges[(String)state]);
+                state = nameOf(a);
+            }
+            Assert.Equal("G", state);
+            Assert.True(steps < 50);
+        }
+
+        private static readonly String[] GRID_MOVES = { "right", "up", "left", "down" };
+
+        private static (int x, int y) gridStep((int x, int y) p, String move)
+        {
+            switch (move)
+            {
+                case "right": return (p.x + 1, p.y);
+                case "up": return (p.x, p.y + 1);
+                case "left": return (p.x - 1, p.y);
+                default: return (p.x, p.y - 1);
+            }
+        }
+
+        private static readonly Dictionary<String, String> BACK = new Dictionary<String, String>
+        {
+            ["right"] = "left", ["left"] = "right", ["up"] = "down", ["down"] = "up"
+        };
+
+        // depth-bounded DFS from pos which walks back after each branch, recording
+        // every move the agent makes
+        private static bool walkDepthLimited((int x, int y) pos, int depth, HashSet<(int, int)> onPath,
+            (int x, int y) goal, List<String> moves)
+        {
+            if (pos.Equals(goal))
+            {
+                return true;
+            }
+            if (depth == 0)
+            {
+                return false;
+            }
+            foreach (String move in GRID_MOVES)
+            {
+                (int x, int y) next = gridStep(pos, move);
+                if (onPath.Contains(next))
+                {
+                    continue;
+                }
+                moves.Add(move);
+                onPath.Add(next);
+                if (walkDepthLimited(next, depth - 1, onPath, goal, moves))
+                {
+                    return true;
+                }
+                onPath.Remove(next);
+                moves.Add(BACK[move]);
+            }
+            return false;
+        }
+
+        // 4-Beyond-Classical-Search/ex_16
+        [Fact]
+        public void Ch04Ex16OnlineDfsOnTheInfiniteGridAndACompleteVariant()
+        {
+            const int N = 200;
+            (int x, int y) goal = (1, -1);
+            // actions tried in the order right, up, left, down
+            var plane = new FuncProblem(s => GRID_MOVES.Select(x => named(x)), (s, a) => gridStep(((int, int))s, nameOf(a)),
+                s => ((int, int))s == goal, s => 0);
+            var dfs = new OnlineDFSAgent(new OnlineSearchProblem(plane, plane), new StateOfPercept());
+            (int x, int y) position = (0, 0);
+            for (int i = 0; i < N; i++)
+            {
+                AAction a = dfs.execute(new StatePercept(position));
+                if (a.isNoOp())
+                {
+                    break;
+                }
+                position = gridStep(position, nameOf(a));
+            }
+            // online DFS keeps going right and never reaches (1, -1)
+            Assert.Equal((N, 0), position);
+
+            // online iterative deepening walks only between neighbours and reaches it
+            var moves = new List<String>();
+            int d = 0;
+            while (!walkDepthLimited((0, 0), d, new HashSet<(int, int)> { (0, 0) }, goal, moves))
+            {
+                d++;
+            }
+            position = (0, 0);
+            foreach (String move in moves)
+            {
+                position = gridStep(position, move);
+            }
+            Assert.Equal(goal, position);
+            Assert.Equal(2, d);
+            Assert.True(moves.Count <= N);
         }
     }
 }
