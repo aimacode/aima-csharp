@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using aima.core.probability;
 using aima.core.probability.bayes;
+using aima.core.probability.domain;
 using aima.core.probability.bayes.approx;
 using aima.core.probability.bayes.impl;
 using aima.core.probability.example;
@@ -323,6 +324,87 @@ namespace aima.test
             Assert.Equal(new[] { 0.25, 0.75 }, one.normalize().getValues());
             ProbabilityTable certain = new ProbabilityTable(new double[] { 0.0, 3.0 }, ExampleRV.RAIN_t_RV);
             Assert.Equal(new[] { 0.0, 1.0 }, certain.normalize().getValues());
+        }
+            [Fact]
+        public void HMMSampleAndMixture()
+        {
+            RandVar AB = new RandVar("AB", new ArbitraryTokenDomain("A", "B"));
+            Dictionary<object, Matrix> xy = new Dictionary<object, Matrix>
+            {
+                ["x"] = new Matrix(new[] { new[] { 1.0, 0.0 }, new[] { 0.0, 0.0 } }),
+                ["y"] = new Matrix(new[] { new[] { 0.0, 0.0 }, new[] { 0.0, 1.0 } })
+            };
+            HMM hmm = new HMM(AB, new Matrix(new[] { new[] { 0.0, 1.0 }, new[] { 1.0, 0.0 } }), xy,
+                HMM.columnVector(new[] { 1.0, 0.0 }));
+            hmm.sample(4, new Random(0), null, out List<object> states, out List<object> evidence);
+            Assert.Equal(new List<object> { "B", "A", "B", "A" }, states);
+            Assert.Equal(new List<object> { "y", "x", "y", "x" }, evidence);
+            // zero steps
+            hmm.sample(0, new Random(0), null, out states, out evidence);
+            Assert.Empty(states);
+            Assert.Empty(evidence);
+            RandVar C = new RandVar("C", new ArbitraryTokenDomain("C"));
+            HMM other = new HMM(C, new Matrix(new[] { new[] { 1.0 } }),
+                new Dictionary<object, Matrix> { ["z"] = new Matrix(new[] { new[] { 1.0 } }) },
+                HMM.columnVector(new[] { 1.0 }));
+            HMM mix = HMM.mixture(new List<HMM> { hmm, other }, new[] { 0.25, 0.75 });
+            Assert.Equal(new List<object> { (0, (object)"A"), (0, (object)"B"), (1, (object)"C") },
+                new List<object>(mix.getStates()));
+            Assert.Equal(new[] { 0.25, 0.0, 0.75 }, mix.getPrior().getRowPackedCopy());
+            double[][] T = { new[] { 0.0, 1.0, 0.0 }, new[] { 1.0, 0.0, 0.0 }, new[] { 0.0, 0.0, 1.0 } };
+            for (int i = 0; i < 3; i++)
+            {
+                for (int j = 0; j < 3; j++)
+                {
+                    Assert.Equal(T[i][j], mix.getTransitionModel().get(i, j));
+                    // a symbol of one model has likelihood 0 in the states of the other
+                    Assert.Equal(i == j && i == 2 ? 1.0 : 0.0, mix.getSensorModel()["z"].get(i, j));
+                }
+            }
+            // the filtered mass of each block is the posterior of its model
+            Matrix f = new HMMForwardBackward(mix).forward(mix.getPrior(), mix.getSensorModel()["y"]);
+            Assert.Equal(1.0, f.get(1, 0), 12);
+        }
+
+        [Fact]
+        public void MazeRobotHMMModels()
+        {
+            string[] maze = { "#####", "#...#", "#.#.#", "#####" };
+            HMM walk = MazeRobotHMM.create(maze, 0.1);
+            Assert.Equal(new List<object> { (1, 1), (1, 2), (1, 3), (2, 1), (2, 3) }, new List<object>(walk.getStates()));
+            Matrix T = walk.getTransitionModel();
+            for (int i = 0; i < 5; i++)
+            {
+                double row = 0, likelihoods = 0;
+                for (int j = 0; j < 5; j++)
+                {
+                    row += T.get(i, j);
+                }
+                foreach (Matrix O in walk.getSensorModel().Values)
+                {
+                    likelihoods += O.get(i, i);
+                }
+                Assert.Equal(1.0, row, 12);
+                Assert.Equal(1.0, likelihoods, 12);
+            }
+            // (1, 2) has two free neighbours
+            Assert.Equal(0.5, T.get(1, 0), 12);
+            // (2, 1) has walls south, west and east (bits 1, 2, 3): that reading is right on all four bits
+            Assert.Equal(14, MazeRobotHMM.walls(maze, (2, 1)));
+            Assert.Equal(Math.Pow(0.9, 4), walk.getSensorModel()[14].get(3, 3), 12);
+            HMM southeast = MazeRobotHMM.create(maze, 0.1, MazeRobotHMM.Policy.Southeast, 1.0);
+            Assert.Equal(1.0, southeast.getTransitionModel().get(0, 1) + southeast.getTransitionModel().get(0, 3), 12);
+            // only east is south or east of (1, 2)
+            Assert.Equal(1.0, southeast.getTransitionModel().get(1, 2), 12);
+            HMM bump = MazeRobotHMM.create(maze, 0.1, MazeRobotHMM.Policy.Bump);
+            IList<object> states = bump.getStates();
+            Assert.Equal(20, states.Count);
+            Assert.Equal(1.0, bump.getTransitionModel().get(states.IndexOf(((1, 2), 'E')), states.IndexOf(((1, 3), 'E'))));
+            // blocked going east in (1, 3): west or south at random
+            Assert.Equal(0.5, bump.getTransitionModel().get(states.IndexOf(((1, 3), 'E')), states.IndexOf(((2, 3), 'S'))), 12);
+            // an isolated cell keeps the robot where it is
+            HMM alone = MazeRobotHMM.create(new[] { "###", "#.#", "###" }, 0.1);
+            Assert.Equal(1.0, alone.getTransitionModel().get(0, 0));
         }
     }
 }

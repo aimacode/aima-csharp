@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using aima.core.environment.wumpusworld;
 using aima.core.probability;
 using aima.core.probability.bayes;
 using aima.core.probability.bayes.exact;
@@ -470,6 +471,115 @@ namespace aima.test
                     Assert.Equal(expected, nb.classProbability(c, e), 12);
                 }
             }
+        }
+            private static List<Room> Neighbours(Room square)
+        {
+            int x = square.getX(), y = square.getY();
+            return new[] { new Room(x - 1, y), new Room(x + 1, y), new Room(x, y - 1), new Room(x, y + 1) }
+                .Where(r => r.getX() >= 1 && r.getX() <= 4 && r.getY() >= 1 && r.getY() <= 4).ToList();
+        }
+
+        // P(pit or wumpus) of each candidate square, from the full joint
+        // distribution of the pits of the frontier (Section 13.6) and by
+        // counting the wumpus squares that agree with the stenches
+        private static Dictionary<Room, double> DangerByEnumeration(
+            IDictionary<Room, (bool breeze, bool stench)> observations, List<Room> candidates)
+        {
+            List<Room> frontier = observations.Keys.SelectMany(s => Neighbours(s)).Where(n => !observations.ContainsKey(n))
+                .Distinct().ToList();
+            double[] pitMass = new double[frontier.Count];
+            double total = 0;
+            for (int mask = 0; mask < 1 << frontier.Count; mask++)
+            {
+                HashSet<Room> holes = new HashSet<Room>(frontier.Where((s, i) => (mask >> i & 1) == 1));
+                if (!observations.All(o => o.Value.breeze == Neighbours(o.Key).Any(holes.Contains)))
+                {
+                    continue;
+                }
+                double p = frontier.Aggregate(1.0, (w, s) => w * (holes.Contains(s) ? 0.2 : 0.8));
+                total += p;
+                for (int i = 0; i < frontier.Count; i++)
+                {
+                    if (holes.Contains(frontier[i]))
+                    {
+                        pitMass[i] += p;
+                    }
+                }
+            }
+            List<Room> wumpus = new List<Room>();
+            for (int x = 1; x <= 4; x++)
+            {
+                for (int y = 1; y <= 4; y++)
+                {
+                    Room w = new Room(x, y);
+                    if (!w.Equals(new Room(1, 1)) && !observations.ContainsKey(w) &&
+                        observations.All(o => o.Value.stench == Neighbours(o.Key).Contains(w)))
+                    {
+                        wumpus.Add(w);
+                    }
+                }
+            }
+            Dictionary<Room, double> result = new Dictionary<Room, double>();
+            foreach (Room square in candidates)
+            {
+                int i = frontier.IndexOf(square);
+                double pPit = i >= 0 ? pitMass[i] / total : 0.2;
+                result[square] = 1 - (1 - pPit) * (1 - (wumpus.Contains(square) ? 1.0 / wumpus.Count : 0.0));
+            }
+            return result;
+        }
+
+        // a random 4x4 cave: a pit in each square but [1,1] with probability
+        // 0.2, the wumpus and the gold anywhere but [1,1]
+        private static WumpusCave RandomCave(Random random)
+        {
+            WumpusCave cave = new WumpusCave(4, 4);
+            List<Room> others = new List<Room>();
+            for (int x = 1; x <= 4; x++)
+            {
+                for (int y = 1; y <= 4; y++)
+                {
+                    if (x != 1 || y != 1)
+                    {
+                        others.Add(new Room(x, y));
+                    }
+                }
+            }
+            foreach (Room r in others)
+            {
+                cave.setPit(r, random.NextDouble() < 0.2);
+            }
+            cave.setWumpus(others[random.Next(others.Count)]);
+            cave.setGold(others[random.Next(others.Count)]);
+            return cave;
+        }
+
+        // 13-Quantifying-Uncertainity/ex_31
+        [Fact]
+        public void Ch13Ex31ProbabilisticWumpusAgentTakesTheLeastRisk()
+        {
+            int risks = 0;
+            for (int seed = 0; seed < 30; seed++)
+            {
+                WumpusEnvironment env = new WumpusEnvironment(RandomCave(new Random(seed)));
+                ProbabilisticWumpusAgent agent = new ProbabilisticWumpusAgent(4);
+                env.addAgent(agent);
+                for (int t = 0; t < 200 && !env.isDone(); t++)
+                {
+                    int taken = agent.getRisks().Count;
+                    env.step();
+                    if (agent.getRisks().Count > taken)
+                    {
+                        // no unvisited square was provably safe
+                        risks++;
+                        (Room target, List<Room> candidates) = agent.getRisks()[agent.getRisks().Count - 1];
+                        Assert.DoesNotContain(agent.squares(), s => !agent.getVisited().Contains(s) && agent.isSafe(s));
+                        Dictionary<Room, double> danger = DangerByEnumeration(agent.getObservations(), candidates);
+                        Assert.Equal(danger.Values.Min(), danger[target], 9);
+                    }
+                }
+            }
+            Assert.True(risks > 10, risks + " risks");
         }
     }
 }

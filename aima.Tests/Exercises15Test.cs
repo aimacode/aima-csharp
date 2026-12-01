@@ -727,5 +727,151 @@ namespace aima.test
             double[] values = result.pointwiseProductPOS(new ProbabilityTable(new double[] { 1.0 }), query).getValues();
             return values[0] / values.Sum();
         }
+            // a maze for exercises 7-9, of the kind of Figure 15.7
+        private static readonly string[] ROOM =
+        {
+            "##################",
+            "#....#.....##....#",
+            "#.##...#.#....#..#",
+            "#..#.#...#.##...##",
+            "#....#.#......#..#",
+            "##################"
+        };
+
+        private static readonly RandVar WALLS = new RandVar("Walls",
+            new FiniteIntegerDomain(Enumerable.Range(0, 16).ToArray()));
+
+        // the cell of a state of the maze HMMs, with or without a heading or
+        // the index of a mixture component
+        private static (int, int) Location(object state)
+        {
+            if (state is ValueTuple<int, object> component)
+            {
+                return Location(component.Item2);
+            }
+            return MazeRobotHMM.cellOf(state);
+        }
+
+        private static int Distance(object a, object b)
+        {
+            (int, int) x = Location(a), y = Location(b);
+            return Math.Abs(x.Item1 - y.Item1) + Math.Abs(x.Item2 - y.Item2);
+        }
+
+        // the mean Manhattan distance between the cells of two state sequences
+        private static double PathError(List<object> path, List<object> truth)
+        {
+            return path.Zip(truth, (a, b) => (double)Distance(a, b)).Average();
+        }
+
+        private static List<object> MostLikelyPath(HMM hmm, List<object> evidence)
+        {
+            List<List<AssignmentProposition>> ev = evidence
+                .Select(e => new List<AssignmentProposition> { Is(WALLS, e) }).ToList();
+            return new Viterbi(hmm).mostLikelySequence(ev, out _);
+        }
+
+        // the filtered distribution after each piece of evidence
+        private static List<double[]> Filtered(HMM hmm, Matrix prior, List<object> evidence)
+        {
+            HMMForwardBackward fb = new HMMForwardBackward(hmm);
+            List<double[]> result = new List<double[]>();
+            Matrix f = prior;
+            foreach (object e in evidence)
+            {
+                f = fb.forward(f, hmm.getSensorModel()[e]);
+                result.Add(f.getRowPackedCopy());
+            }
+            return result;
+        }
+
+        // the mean error of the most likely cell of the filtered distribution
+        private static double LocalisationError(HMM hmm, List<object> truth, List<object> evidence)
+        {
+            List<double[]> filtered = Filtered(hmm, hmm.getPrior(), evidence);
+            return Enumerable.Range(0, truth.Count)
+                .Average(t => Distance(hmm.getStates()[ArgMax(filtered[t])], truth[t]));
+        }
+
+        // the mean localisation error of the fixed HMM (uniform prior, random
+        // walk) minus that of the true model, for a robot that starts in the
+        // northwest quadrant and moves southeast with the given bias
+        private static double ExcessLocalisationError(double bias, int seeds, double epsilon = 0.2, int steps = 30)
+        {
+            HMM fixedModel = MazeRobotHMM.create(ROOM, epsilon);
+            HMM robot = MazeRobotHMM.create(ROOM, epsilon, MazeRobotHMM.Policy.Southeast, bias);
+            double[] northwest = robot.getStates()
+                .Select(s => Location(s).Item1 <= 2 && Location(s).Item2 <= 8 ? 1.0 : 0.0).ToArray();
+            HMM trueModel = new HMM(robot.getStateVariable(), robot.getTransitionModel(), robot.getSensorModel(),
+                HMM.columnVector(northwest.Select(p => p / northwest.Sum()).ToArray()));
+            double excess = 0;
+            for (int seed = 0; seed < seeds; seed++)
+            {
+                robot.sample(steps, new Random(seed), northwest, out List<object> truth, out List<object> evidence);
+                excess += LocalisationError(fixedModel, truth, evidence) - LocalisationError(trueModel, truth, evidence);
+            }
+            return excess / seeds;
+        }
+
+        // 15-Probabilistic-Reasoning-Over-Time/ex_7
+        [Fact]
+        public void Ch15Ex7BiasedRobotIsLocalisedWorseByTheRandomWalkModel()
+        {
+            Assert.True(ExcessLocalisationError(0.9, 150) > ExcessLocalisationError(0.0, 150));
+        }
+
+        // 15-Probabilistic-Reasoning-Over-Time/ex_8
+        [Fact]
+        public void Ch15Ex8HeadingInTheStateHelpsTrackTheBumpRobot()
+        {
+            HMM bump = MazeRobotHMM.create(ROOM, 0.2, MazeRobotHMM.Policy.Bump);
+            HMM randomWalk = MazeRobotHMM.create(ROOM, 0.2);
+            double withHeading = 0, without = 0;
+            for (int seed = 0; seed < 20; seed++)
+            {
+                bump.sample(30, new Random(seed), null, out List<object> truth, out List<object> evidence);
+                withHeading += PathError(MostLikelyPath(bump, evidence), truth);
+                without += PathError(MostLikelyPath(randomWalk, evidence), truth);
+            }
+            Assert.True(withHeading < 0.5 * without);
+        }
+
+        // 15-Probabilistic-Reasoning-Over-Time/ex_9
+        [Fact]
+        public void Ch15Ex9ObserverIdentifiesThePolicyOfTheRobot()
+        {
+            List<HMM> policies = new List<HMM>
+            {
+                MazeRobotHMM.create(ROOM, 0.2), MazeRobotHMM.create(ROOM, 0.2, MazeRobotHMM.Policy.Southeast, 0.9),
+                MazeRobotHMM.create(ROOM, 0.2, MazeRobotHMM.Policy.Bump)
+            };
+            HMM observer = HMM.mixture(policies);
+            List<double> known = new List<double>(), guessed = new List<double>();
+            for (int k = 0; k < policies.Count; k++)
+            {
+                int identified = 0;
+                for (int seed = 0; seed < 20; seed++)
+                {
+                    policies[k].sample(40, new Random(seed), null, out List<object> truth, out List<object> evidence);
+                    // the filtered distribution of the mixture, summed over each policy, is its posterior
+                    double[] f = Filtered(observer, observer.getPrior(), evidence).Last();
+                    double[] posterior = new double[policies.Count];
+                    for (int i = 0; i < f.Length; i++)
+                    {
+                        posterior[((ValueTuple<int, object>)observer.getStates()[i]).Item1] += f[i];
+                    }
+                    int best = ArgMax(posterior);
+                    if (best == k)
+                    {
+                        identified++;
+                    }
+                    known.Add(PathError(MostLikelyPath(policies[k], evidence), truth));
+                    guessed.Add(PathError(MostLikelyPath(policies[best], evidence), truth));
+                }
+                Assert.True(identified >= 16, "policy " + k + " identified " + identified + " times in 20");
+            }
+            // tracking with the policy the observer picks costs little more than knowing it
+            Assert.True(guessed.Average() <= known.Average() + 0.5);
+        }
     }
 }

@@ -326,5 +326,44 @@ namespace aima.test
             Assert.True(env.isGoalGrabbed());
             Assert.False(env.isWumpusAlive());
         }
+            [Fact]
+        public void ProbabilisticWumpusAgentDanger()
+        {
+            // breezes in [1,2] and [2,1]: the pit probabilities of Section 13.6, 0.31 and 0.86
+            ProbabilisticWumpusAgent agent = new ProbabilisticWumpusAgent(4);
+            agent.observe(new Room(1, 1), false, false);
+            Assert.True(agent.isSafe(new Room(1, 2)));
+            Assert.True(agent.isSafe(new Room(2, 1)));
+            Assert.False(agent.isSafe(new Room(2, 2)));
+            agent.observe(new Room(1, 2), true, false);
+            agent.observe(new Room(2, 1), true, false);
+            Dictionary<Room, double> danger = agent.danger();
+            Assert.Equal(0.31, danger[new Room(1, 3)], 2);
+            Assert.Equal(0.86, danger[new Room(2, 2)], 2);
+            Assert.Equal(new Room(3, 1), agent.chooseRisk(new List<Room> { new Room(2, 2), new Room(3, 1) }));
+            Assert.False(agent.isUnsafe(new Room(2, 2)));
+            // no breeze in [1,3] leaves [2,2] as the only pit next to [1,2]
+            agent.observe(new Room(1, 3), false, false);
+            Assert.True(agent.isUnsafe(new Room(2, 2)));
+            Assert.Equal(1.0, agent.danger()[new Room(2, 2)], 12);
+        }
+
+        [Fact]
+        public void ProbabilisticWumpusAgentGrabsTheGoldAndClimbsOut()
+        {
+            // the gold next to the start, nothing dangerous nearby
+            WumpusCave cave = new WumpusCave(4, 4, ". . . W " + ". . . . " + "G . . P " + "S . . . ");
+            WumpusEnvironment env = new WumpusEnvironment(cave);
+            ProbabilisticWumpusAgent agent = new ProbabilisticWumpusAgent(4);
+            env.addAgent(agent);
+            for (int t = 0; t < 50 && !env.isDone(); t++)
+            {
+                env.step();
+            }
+            Assert.True(env.isDone());
+            Assert.True(env.isGoalGrabbed());
+            Assert.Equal(new Room(1, 1), env.getAgentPosition(agent).getRoom());
+            Assert.Empty(agent.getRisks());
+        }
     }
 }
