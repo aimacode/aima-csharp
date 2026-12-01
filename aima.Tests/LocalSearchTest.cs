@@ -220,7 +220,14 @@ namespace aima.test
         public void SimulatedAnnealingWithAZeroTemperatureStaysAtTheStart()
         {
             var search = new SimulatedAnnealingSearch(new DistanceToPeak(), new Scheduler(0, 0.0, 100), new Random(1));
-            Assert.Empty(search.search(line(2)));
+            // Figure 4.4 returns current at T = 0 without a goal test: the
+            // start, reached by the empty sequence of actions
+            Node node = search.findNode(line(2));
+            Assert.NotNull(node);
+            Assert.Equal(2, node.State);
+            var actions = search.search(line(2));
+            Assert.Single(actions);
+            Assert.True(actions[0].isNoOp());
             Assert.Equal(SimulatedAnnealingSearch.SearchOutcome.FAILURE, search.getOutcome());
             Assert.Equal(2, search.getLastSearchState());
             // at the goal it is a solution

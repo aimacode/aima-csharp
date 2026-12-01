@@ -79,8 +79,9 @@ namespace aima.core.search.local
         }
 
         /**
-         * Returns the node of the final state if it is a goal state, and null
-         * otherwise.
+         * Returns the node current when the temperature reaches 0, as Figure 4.4
+         * does, whether or not its state passes the goal test; the outcome
+         * records that test (SOLUTION_FOUND only for a goal state).
          */
         // function SIMULATED-ANNEALING(problem, schedule) returns a solution state
         public Node findNode(Problem p)
@@ -101,9 +102,8 @@ namespace aima.core.search.local
                     if (SearchUtils.isGoalState(p, current))
                     {
                         outcome = SearchOutcome.SOLUTION_FOUND;
-                        return current;
                     }
-                    return null;
+                    return current;
                 }
                 updateMetrics(temperature, getEnergy(current));
                 List<Node> children = nodeExpander.expand(current, p);
