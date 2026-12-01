@@ -117,5 +117,32 @@ namespace aima.test
             Assert.Equal(10, samples.Count);
             Assert.True(samples.All(map.isPoseValid));
         }
+
+        // the configuration space of two sliding blocks (Exercises 25.3 and 25.4)
+        [Fact]
+        public void ConfigurationSpaceOfTwoSlidingBlocks()
+        {
+            SlidingManipulatorsProblem problem = new SlidingManipulatorsProblem((-0.5, 7), (-0.5, -7));
+            Assert.True(SlidingManipulatorsProblem.free((0, 2)));
+            Assert.False(SlidingManipulatorsProblem.free((1.5, -1.5)));
+            Assert.Equal(5.0, SlidingManipulatorsProblem.blocksDistance((-0.5, 7)));
+            Assert.Equal(5.0, SlidingManipulatorsProblem.blocksDistance((5, 6)));
+            Assert.Equal(double.PositiveInfinity, problem.defaultPotential((0, 2)));
+            Assert.Equal(-1.0 / 25, problem.value((-0.5, -7)), 12);
+            Assert.Equal(1.0 / 25, problem.h((-0.5, -7.0)), 12);
+            // B cannot go down into A
+            Assert.True(problem.actions((-0.5, 2.0)).SetEquals(new aima.core.agent.Action[]
+            {
+                new SlidingManipulatorsProblem.Move(-0.5, 0), new SlidingManipulatorsProblem.Move(0, 0.5),
+                new SlidingManipulatorsProblem.Move(0.5, 0)
+            }));
+            Assert.Equal(new List<aima.core.agent.Action>
+            {
+                new SlidingManipulatorsProblem.Move(-0.5, 0), new SlidingManipulatorsProblem.Move(0, -0.5)
+            }, problem.actions((10.0, 10.0)).ToList());
+            Assert.Equal((0.0, 2.5),
+                ((double, double))problem.result((-0.5, 2.5), new SlidingManipulatorsProblem.Move(0.5, 0)));
+            Assert.True(problem.getGoalTest().isGoalState((-0.5, -7.0)));
+        }
     }
 }

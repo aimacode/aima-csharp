@@ -9,6 +9,7 @@ using aima.core.robotics.impl.datatypes;
 using aima.core.robotics.impl.map;
 using aima.core.search.framework;
 using aima.core.search.framework.problem;
+using aima.core.search.local;
 using aima.core.search.online;
 using Xunit;
 
@@ -435,6 +436,78 @@ namespace aima.test
                     Assert.False(grid[state.Item1, state.Item2]);
                 }
                 Assert.Equal((7, 7), state);
+            }
+        }
+
+        // the moves of a problem in a given order, which is the order in which
+        // hill climbing breaks ties
+        private class OrderedActions : ActionsFunction
+        {
+            private readonly ActionsFunction inner;
+            private readonly List<aima.core.agent.Action> order;
+
+            public OrderedActions(ActionsFunction inner, List<aima.core.agent.Action> order)
+            {
+                this.inner = inner;
+                this.order = order;
+            }
+
+            public HashSet<aima.core.agent.Action> actions(object s)
+            {
+                HashSet<aima.core.agent.Action> legal = inner.actions(s);
+                return new HashSet<aima.core.agent.Action>(order.Where(legal.Contains));
+            }
+        }
+
+        private static IEnumerable<List<T>> Permutations<T>(List<T> items)
+        {
+            if (items.Count == 0)
+            {
+                yield return new List<T>();
+                yield break;
+            }
+            for (int i = 0; i < items.Count; i++)
+            {
+                List<T> rest = new List<T>(items);
+                rest.RemoveAt(i);
+                foreach (List<T> p in Permutations(rest))
+                {
+                    p.Insert(0, items[i]);
+                    yield return p;
+                }
+            }
+        }
+
+        // 25-Robotics/ex_4
+        [Fact]
+        public void Ch25Ex4HillClimbingOnThePotentialFieldOfTwoSlidingBlocks()
+        {
+            (double x, double y) start = (-0.5, 7), goal = (-0.5, -7);
+            SlidingManipulatorsProblem plain = new SlidingManipulatorsProblem(start, goal);
+            // rewards A for leaving the path of B (|x| >= 2.5) while B has not gone past A
+            Func<(double x, double y), double> outOfTheWay = s =>
+                plain.defaultPotential(s) + (s.y > -2 ? 10 * Math.Max(0, 2.5 - Math.Abs(s.x)) : 0);
+            SlidingManipulatorsProblem helped = new SlidingManipulatorsProblem(start, goal, potential: outOfTheWay);
+            List<aima.core.agent.Action> moves = new List<aima.core.agent.Action>
+            {
+                new SlidingManipulatorsProblem.Move(0.5, 0), new SlidingManipulatorsProblem.Move(-0.5, 0),
+                new SlidingManipulatorsProblem.Move(0, 0.5), new SlidingManipulatorsProblem.Move(0, -0.5)
+            };
+            // every order of the moves, i.e. every way of breaking ties
+            foreach (List<aima.core.agent.Action> order in Permutations(moves))
+            {
+                HillClimbingSearch search = new HillClimbingSearch(plain);
+                search.findNode(new Problem(start, new OrderedActions(plain, order), plain, plain.getGoalTest()));
+                (double x, double y) stuck = ((double, double))search.getLastSearchState();
+                // B stops above A, in a local minimum of the potential
+                Assert.NotEqual(goal, stuck);
+                Assert.True(stuck.y > 2);
+                Assert.All(plain.actions(stuck), a => Assert.True(plain.value(((double, double))plain.result(stuck, a))
+                                                                  < plain.value(stuck)));
+                search = new HillClimbingSearch(helped);
+                Assert.NotNull(search.findNode(new Problem(start, new OrderedActions(helped, order), helped,
+                    helped.getGoalTest())));
+                Assert.Equal(goal, ((double, double))search.getLastSearchState());
             }
         }
     }
