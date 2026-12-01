@@ -186,6 +186,11 @@ namespace aima.core.search.csp.solver
             {
                 return null;
             }
+            // a variable outside every constraint may still have an empty domain
+            if (csp.getVariables().Any(v => newDomains[v].isEmpty()))
+            {
+                return null;
+            }
             VAR splitVar = csp.getVariables().FirstOrDefault(v => newDomains[v].size() > 1);
             if (splitVar == null)
             {

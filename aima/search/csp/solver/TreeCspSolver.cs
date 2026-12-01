@@ -50,6 +50,10 @@ namespace aima.core.search.csp.solver
             Assignment<VAR, VAL> assignment = new Assignment<VAR, VAL>();
             // root <- any variable in X
             List<VAR> variables = csp.getVariables();
+            if (variables.Count == 0)
+            {
+                return assignment;
+            }
             VAR root = random != null ? variables[random.Next(variables.Count)] : variables[0];
             // X <- TOPOLOGICALSORT(X, root)
             List<VAR> orderedVars = new List<VAR>();
