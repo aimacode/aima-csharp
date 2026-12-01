@@ -361,5 +361,98 @@ namespace aima.test
             Assert.Equal("Stay", new PolicyIteration<String, String>(new ModifiedPolicyEvaluation<String, String>(20, 0.5))
                 .policyIteration(loop, new Dictionary<String, String> { ["S"] = "Stay" }).action("S"));
         }
+
+        // the MDP of two states of MDPOfTwoStates, with the reward of B given
+        private static MDP<String, String> twoStates(double rewardOfB)
+        {
+            return new MDP<String, String>(new HashSet<String> { "A", "B" }, "A",
+                s => s == "A" ? new HashSet<String> { "Go", "Stay" } : new HashSet<String>(),
+                (sDelta, s, a) =>
+                {
+                    if (s != "A")
+                    {
+                        return 0.0;
+                    }
+                    if (a == "Go")
+                    {
+                        return sDelta == "B" ? 0.9 : 0.1;
+                    }
+                    return sDelta == "A" ? 1.0 : 0.0;
+                },
+                s => s == "B" ? rewardOfB : 0.0);
+        }
+
+        [Fact]
+        public void ValueIterationWithoutRewards()
+        {
+            // no reward anywhere: every utility is 0
+            Dictionary<String, double> U = new ValueIteration<String, String>(0.9).valueIteration(twoStates(0.0), 1e-6);
+            Assert.Equal(0.0, U["A"]);
+            Assert.Equal(0.0, U["B"]);
+            CellWorld<double> flat = new CellWorld<double>(4, 3, 0.0);
+            flat.removeCell(2, 2);
+            var flatMdp = MDPFactory.createMDPForFigure17_3(flat);
+            Dictionary<Cell<double>, double> cells = new ValueIteration<Cell<double>, CellWorldAction>(1.0).valueIteration(flatMdp, 1e-6);
+            Assert.All(cells.Values, u => Assert.Equal(0.0, u));
+        }
+
+        [Fact]
+        public void TheCellWorldWithoutAStepCost()
+        {
+            // R(s) = 0 off the terminal states: the utilities are discounted
+            // chances of reaching +1, between -1 and 1, and higher near it
+            CellWorld<double> world = new CellWorld<double>(4, 3, 0.0);
+            world.removeCell(2, 2);
+            world.getCellAt(4, 3).setContent(1.0);
+            world.getCellAt(4, 2).setContent(-1.0);
+            var free = MDPFactory.createMDPForFigure17_3(world);
+            Assert.Equal(0.0, free.reward(world.getCellAt(1, 1)));
+            Dictionary<Cell<double>, double> U = new ValueIteration<Cell<double>, CellWorldAction>(0.9).valueIteration(free, 1e-6);
+            Assert.Equal(1.0, U[world.getCellAt(4, 3)], 9);
+            Assert.Equal(-1.0, U[world.getCellAt(4, 2)], 9);
+            Assert.True(U[world.getCellAt(3, 3)] > U[world.getCellAt(1, 1)]);
+            Assert.True(U[world.getCellAt(1, 1)] > 0);
+            Assert.All(U.Values, u => Assert.InRange(u, -1.0, 1.0));
+        }
+
+        [Fact]
+        public void PolicyIterationKeepsThePolicyOnTies()
+        {
+            // two actions that both stay in S are worth the same: a policy is
+            // changed only for a strictly better action, so it is kept
+            var loop = new MDP<String, String>(new HashSet<String> { "S" }, "S", s => new HashSet<String> { "Stay", "Wait" },
+                (sDelta, s, a) => 1.0, s => 1.0);
+            var pi = new PolicyIteration<String, String>(new ModifiedPolicyEvaluation<String, String>(20, 0.5));
+            Assert.Equal("Wait", pi.policyIteration(loop, new Dictionary<String, String> { ["S"] = "Wait" }).action("S"));
+            Assert.Equal("Stay", pi.policyIteration(loop, new Dictionary<String, String> { ["S"] = "Stay" }).action("S"));
+        }
+
+        [Fact]
+        public void PolicyEvaluationOfATerminalStateAndOfAnEmptyPolicy()
+        {
+            MDP<String, String> mdp = twoStates(1.0);
+            var U0 = new Dictionary<String, double> { ["A"] = 0.0, ["B"] = 0.0 };
+            // the terminal B has no action in the policy: U(B) = R(B)
+            Dictionary<String, double> U = new ModifiedPolicyEvaluation<String, String>(1, 0.9).evaluate(
+                new Dictionary<String, String> { ["A"] = "Go" }, U0, mdp);
+            Assert.Equal(1.0, U["B"], 9);
+            Assert.Equal(0.0, U["A"], 9);
+            // with an empty policy no state looks ahead: U = R
+            U = new ModifiedPolicyEvaluation<String, String>(5, 0.9).evaluate(new Dictionary<String, String>(), U0, mdp);
+            Assert.Equal(0.0, U["A"], 9);
+            Assert.Equal(1.0, U["B"], 9);
+        }
+
+        [Fact]
+        public void POMDPValueIterationOfASingleStateAndAction()
+        {
+            // the plan of always taking the only action is worth R / (1 - gamma)
+            var pomdp = new POMDP<string, string>(new string[] { "only" },
+                new double[][,] { new double[,] { { 1.0 } } }, new double[][,] { new double[,] { { 1.0 } } },
+                new double[][] { new double[] { 3.0 } }, new string[] { "s" }, 0.5);
+            Dictionary<string, List<double[]>> U = new POMDPValueIteration<string, string>().pomdpValueIteration(pomdp, 1e-6);
+            Assert.Equal(new[] { "only" }, U.Keys);
+            Assert.InRange(POMDPValueIteration<string, string>.utility(U, new double[] { 1.0 }), 6.0 - 1e-5, 6.0 + 1e-5);
+        }
     }
 }
