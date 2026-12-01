@@ -305,5 +305,22 @@ namespace aima.test
             Assert.Equal(new XYLocation(4, 1), env.getCurrentLocationFor(agent));
             Assert.True((bool)((DynamicPercept)env.getPerceptSeenBy(agent)).getAttribute(XYEnvironment.BUMP));
         }
+
+        [Fact]
+        public void TableDrivenAgentProgramWithAnEmptyTableDoesNothing()
+        {
+            var program = new TableDrivenAgentProgram(new Dictionary<List<Percept>, aima.core.agent.Action>());
+            Assert.True(program.execute(new VacuumPercept(VacuumEnvironment.LOCATION_A, LocState.Dirty)).isNoOp());
+        }
+
+        [Fact]
+        public void EnvironmentWithoutAgentsIsDone()
+        {
+            var env = new VacuumEnvironment(LocState.Dirty, LocState.Dirty);
+            Assert.True(env.isDone());
+            env.stepUntilDone();
+            Assert.Equal(LocState.Dirty, env.getLocationState(VacuumEnvironment.LOCATION_A));
+            Assert.Empty(env.getAgents());
+        }
     }
 }
