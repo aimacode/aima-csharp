@@ -8,6 +8,12 @@ using aima.core.logic.propositional.kb.data;
 using aima.core.logic.propositional.parsing;
 using aima.core.logic.propositional.parsing.ast;
 using aima.core.logic.propositional.transformations;
+using aima.core.probability;
+using aima.core.probability.bayes;
+using aima.core.probability.bayes.exact;
+using aima.core.probability.bayes.impl;
+using aima.core.probability.domain;
+using aima.core.probability.proposition;
 using Xunit;
 
 namespace aima.test
@@ -128,6 +134,29 @@ namespace aima.test
             return tt;
         }
 
+        // the clauses of the conjunctive normal form of a sentence, each with its
+        // literals in order, the clauses in order and separated by " | "
+        private static string clauseSet(string sentence)
+        {
+            return string.Join(" | ", ConvertToConjunctionOfClauses.apply(S(sentence)).getClauses()
+                .Select(c => string.Join(" ", c.getLiterals().Select(l => l.ToString()).OrderBy(x => x, StringComparer.Ordinal)))
+                .OrderBy(x => x, StringComparer.Ordinal));
+        }
+
+        private static Clause clauseOf(string clause)
+        {
+            return ConvertToConjunctionOfClauses.apply(S(clause)).getClauses().Single();
+        }
+
+        // the literals, in order, of the single resolvent of two clauses (empty for the empty clause)
+        private static string resolvent(string a, string b)
+        {
+            ISet<Clause> resolvents = new PLResolution(false).plResolve(clauseOf(a), clauseOf(b));
+            Assert.Single(resolvents);
+            return string.Join(" ", resolvents.Single().getLiterals().Select(l => l.ToString())
+                .OrderBy(x => x, StringComparer.Ordinal));
+        }
+
         // 7-Logical-Agents/ex_1
         [Fact]
         public void Ch07Ex01WumpusKBEntailsNoPitIn22AndAWumpusIn13()
@@ -140,6 +169,8 @@ namespace aima.test
             string[] wumpus = { null, "W13", "W22", "W31" };
             int worlds = 0;
             int kbWorlds = 0;
+            int noPit22 = 0, wumpus13 = 0;
+            List<string> kbWorldsTrue = new List<string>();
             for (int pits = 0; pits < 8; pits++)
             {
                 foreach (string w in wumpus)
@@ -161,9 +192,13 @@ namespace aima.test
                     };
                     Model model = new Model(values);
                     worlds++;
+                    noPit22 += model.isTrue(S("~P22")) ? 1 : 0;
+                    wumpus13 += model.isTrue(S("W13")) ? 1 : 0;
                     if (model.isTrue(kbSentence))
                     {
                         kbWorlds++;
+                        kbWorldsTrue.Add(string.Join(" ", new[] { "P13", "P22", "P31", "W13", "W22", "W31" }
+                            .Where(p => values[new PropositionSymbol(p)])));
                         Assert.True(model.isTrue(S("~P22")));
                         Assert.True(model.isTrue(S("W13")));
                     }
@@ -171,6 +206,11 @@ namespace aima.test
             }
             Assert.Equal(32, worlds);
             Assert.True(kbWorlds > 0);
+            // as in the community answer: alpha_2 holds in 16 worlds, alpha_3 in 8, the KB
+            // in one (a pit in [3,1] only, the wumpus in [1,3])
+            Assert.Equal(16, noPit22);
+            Assert.Equal(8, wumpus13);
+            Assert.Equal(new List<string> { "P31 W13" }, kbWorldsTrue);
             Assert.True(entailsByAll(kbOf(kb), "~P22"));
             Assert.True(entailsByAll(kbOf(kb), "W13"));
             // the non-entailment by truth tables and by DPLL
@@ -450,6 +490,59 @@ namespace aima.test
             }
             // and a non-equivalence is not valid
             Assert.False(valid(iff(S("A => B"), S("B => A"))));
+            // as in the community answer: the truth table of the distributivity of & over |,
+            // the rows from all true to all false
+            List<PropositionSymbol> abc = symbols("A", "B", "C");
+            var left = new List<bool>();
+            var right = new List<bool>();
+            for (int row = 0; row < 8; row++)
+            {
+                Model m = new Model(Enumerable.Range(0, 3).ToDictionary(i => abc[i], i => ((row >> (2 - i)) & 1) == 0));
+                left.Add(m.isTrue(S("A & (B | C)")));
+                right.Add(m.isTrue(S("(A & B) | (A & C)")));
+            }
+            Assert.Equal(new List<bool> { true, true, true, false, false, false, false, false }, left);
+            Assert.Equal(left, right);
+        }
+
+        // 7-Logical-Agents/ex_10
+        [Fact]
+        public void Ch07Ex10TheBinaryConnectivesAndTheirEquivalences()
+        {
+            // the 16 truth tables of two arguments, a table being a bit per row
+            Func<int, int, bool> dependsOn = (table, i) => Enumerable.Range(0, 4)
+                .Any(row => ((table >> row) & 1) != ((table >> (row ^ (1 << i))) & 1));
+            int tables = 16;
+            int degenerate = Enumerable.Range(0, tables).Count(t => !(dependsOn(t, 0) && dependsOn(t, 1)));
+            Assert.Equal(6, degenerate); // as in the community answer
+            Assert.Equal(10, tables - degenerate); // as in the community answer
+            // A <= B, written A | ~B, is B => A; A & ~B is ~(A => B); and A xor B, written
+            // (A | B) & ~(A & B), is ~(A <=> B), as in the community answer
+            Assert.True(valid(iff(S("A | ~B"), S("B => A"))));
+            Assert.True(valid(iff(S("A & ~B"), S("~(A => B)"))));
+            Assert.True(valid(iff(S("(A | B) & ~(A & B)"), S("~(A <=> B)"))));
+        }
+
+        // 7-Logical-Agents/ex_14
+        [Fact]
+        public void Ch07Ex14TheClausesOfTheWorldsWhereASentenceIsFalse()
+        {
+            List<PropositionSymbol> abc = symbols("A", "B", "C");
+            // one clause, true everywhere but in m, for each world m where the sentence is false
+            Func<Sentence, List<PropositionSymbol>, List<Sentence>> cnfFromFalseWorlds = (s, syms) =>
+                models(syms).Where(m => !m.isTrue(s))
+                    .Select(m => Sentence.newDisjunction(syms.Select(p => m.isTrue(p) ? not(p) : (Sentence)p).ToList()))
+                    .ToList();
+            // A xor B is written ~(A <=> B)
+            foreach (string text in new[] { "(A <=> B) | C", "A => (B & ~C)", "~(~(A <=> B) <=> C)", "(A & B) | (C & ~A)" })
+            {
+                List<Sentence> clauses = cnfFromFalseWorlds(S(text), abc);
+                Assert.Equal(8 - countModels(S(text), abc), clauses.Count);
+                Assert.True(valid(iff(Sentence.newConjunction(clauses), S(text)))); // as in the community answer
+            }
+            List<PropositionSymbol> a = symbols("A");
+            Assert.Equal(2, cnfFromFalseWorlds(S("A & ~A"), a).Count); // all 2^n clauses, as in the community answer
+            Assert.Empty(cnfFromFalseWorlds(S("A | ~A"), a)); // empty conjunction, as in the community answer
         }
 
         // valid, unsatisfiable or neither, by tt_true and by DPLL
@@ -492,6 +585,14 @@ namespace aima.test
             Assert.Equal(new[] { "valid", "neither", "neither", "valid", "valid", "valid", "neither" },
                 sentences.Select(classify));
             Assert.Equal("unsatisfiable", classify("Smoke & ~Smoke"));
+            // as in the community answer: the number of rows in which each sentence is true
+            string[][] symbolsOf =
+            {
+                new[] { "Smoke" }, new[] { "Smoke", "Fire" }, new[] { "Smoke", "Fire" }, new[] { "Smoke", "Fire" },
+                new[] { "Smoke", "Heat", "Fire" }, new[] { "Big", "Dumb" }, new[] { "Big", "Dumb" }
+            };
+            Assert.Equal(new[] { "2/2", "3/4", "3/4", "4/4", "8/8", "4/4", "3/4" }, sentences.Select((s, i) =>
+                countModels(S(s), symbols(symbolsOf[i])) + "/" + (1 << symbolsOf[i].Length)));
         }
 
         private static readonly string[] CLAUSAL_25 = { "A <=> (B | E)", "E => D", "C & F => ~B", "E => B", "B => F", "B => C" };
@@ -505,6 +606,16 @@ namespace aima.test
             Assert.True(resolutionEntails(kb, "~A & ~B"));
             Assert.True(ttEntails(kb, "~A & ~B"));
             Assert.False(ttEntails(kb, "~D"));
+            // as in the community answer: the clauses, and the resolution steps
+            Assert.Equal("A ~B | A ~E | B E ~A | B ~E | C ~B | D ~E | F ~B | ~B ~C ~F",
+                clauseSet(string.Join(" & ", CLAUSAL_25.Select(s => "(" + s + ")"))));
+            Assert.Equal("~B ~C", resolvent("~B | F", "~C | ~F | ~B"));
+            Assert.Equal("~B", resolvent("~B | ~C", "~B | C"));
+            Assert.Equal("~E", resolvent("~B", "~E | B"));
+            Assert.Equal("E ~A", resolvent("~A | B | E", "~B"));
+            Assert.Equal("~A", resolvent("~A | E", "~E"));
+            Assert.Equal("B", resolvent("A | B", "~A"));
+            Assert.Equal("", resolvent("B", "~B"));
         }
 
         // 7-Logical-Agents/ex_16
@@ -599,6 +710,13 @@ namespace aima.test
             string all = string.Join(" & ", Enumerable.Range(0, 8).Select(i => threeClause(abc, i)));
             Assert.False(satisfiable(S(all)));
             Assert.True(resolutionEntails(kbOf(all), "Z & ~Z"));
+            // as in the community answer: any seven of the eight clauses leave exactly one model
+            for (int left = 0; left < 8; left++)
+            {
+                string seven = string.Join(" & ", Enumerable.Range(0, 8).Where(i => i != left).Select(i => threeClause(abc, i)));
+                Assert.True(satisfiable(S(seven)));
+                Assert.Equal(1, countModels(S(seven), symbols(abc)));
+            }
         }
 
         // 7-Logical-Agents/ex_21
@@ -610,6 +728,40 @@ namespace aima.test
             Assert.True(ttEntails(kb, "G"));
             Assert.False(resolutionEntails(kb, "C"));
             Assert.False(ttEntails(kb, "C"));
+            // as in the community answer: the resolution chain
+            Assert.Equal("B C", resolvent("A | B", "~A | C"));
+            Assert.Equal("C D", resolvent("B | C", "~B | D"));
+            Assert.Equal("D G", resolvent("C | D", "~C | G"));
+            Assert.Equal("G", resolvent("D | G", "~D | G"));
+            Assert.Equal("", resolvent("G", "~G"));
+        }
+
+        // 7-Logical-Agents/ex_22
+        [Fact]
+        public void Ch07Ex22ResolvingOnTwoComplementaryPairsGivesOnlyTautologies()
+        {
+            // two complementary pairs: every resolvent is a tautology, as in the community answer
+            ISet<Clause> resolvents = new PLResolution(false).plResolve(clauseOf("P | Q | R"), clauseOf("~P | ~Q | S"));
+            Assert.Equal(2, resolvents.Count);
+            Assert.All(resolvents, r => Assert.True(r.isTautology()));
+            // one complementary pair: a single resolvent
+            Assert.Single(new PLResolution(false).plResolve(clauseOf("P | R"), clauseOf("~P | S")));
+            // a clause resolved with itself gives back the clause itself, as in the community answer
+            foreach (string clause in new[] { "P | ~P", "P | ~P | Q", "P | ~P | ~Q" })
+            {
+                Clause c = new Clause(new Literal(new PropositionSymbol("P")), new Literal(new PropositionSymbol("P"), false));
+                if (clause.EndsWith("Q"))
+                {
+                    c = new Clause(c.getLiterals().Concat(new[] { new Literal(new PropositionSymbol("Q"), !clause.EndsWith("~Q")) }));
+                }
+                foreach (Clause r in new PLResolution(false).plResolve(c, c))
+                {
+                    Assert.Equal(c, r);
+                    // never ~P | ~Q, and equivalent to True
+                    Assert.True(r.isTautology());
+                }
+            }
+            Assert.Empty(new PLResolution(false).plResolve(clauseOf("~P | ~Q"), clauseOf("~P | ~Q")));
         }
 
         // 7-Logical-Agents/ex_23
@@ -662,6 +814,19 @@ namespace aima.test
             Assert.True(dnfSatisfiable(chain));
             // every model of the chain has A false
             Assert.All(chain, t => Assert.Contains(not(new PropositionSymbol("A")), t));
+            // as in the community answer: 3 models, and distributing the 3 clauses of the
+            // chain gives 8 terms, 4 of them consistent
+            Assert.Equal(3, chain.Count);
+            List<Clause> clauses = ConvertToConjunctionOfClauses.apply(S("(A => B) & (B => C) & (C => ~A)")).getClauses().ToList();
+            Assert.Equal(3, clauses.Count);
+            var distributed = new List<List<Literal>> { new List<Literal>() };
+            foreach (Clause c in clauses)
+            {
+                distributed = distributed.SelectMany(t => c.getLiterals().Select(l => t.Concat(new[] { l }).ToList())).ToList();
+            }
+            Assert.Equal(8, distributed.Count);
+            Assert.Equal(4, distributed.Count(t => !t.Any(l => t.Any(o => o.getAtomicSentence().Equals(l.getAtomicSentence())
+                && o.isPositiveLiteral() != l.isPositiveLiteral()))));
         }
 
         // 7-Logical-Agents/ex_25
@@ -669,6 +834,33 @@ namespace aima.test
         public void Ch07Ex25ClausalFormIsEquivalentAndDPLLFindsAModel()
         {
             clausalFormAndModel(CLAUSAL_25);
+            // as in the community answer: 8 clauses, every model has A, B, E false, and DPLL
+            // finds A = B = E = false, D = true
+            string kb = string.Join(" & ", CLAUSAL_25.Select(s => "(" + s + ")"));
+            Assert.Equal(8, ConvertToConjunctionOfClauses.apply(S(kb)).getNumberOfClauses());
+            Assert.True(ttEntails(kbOf(CLAUSAL_25), "~A & ~B & ~E"));
+            Model model = new DPLL().solve(ConvertToConjunctionOfClauses.apply(S(kb)).getClauses());
+            Assert.Equal("False False False True", string.Join(" ", new[] { "A", "B", "E", "D" }
+                .Select(p => model.getValue(new PropositionSymbol(p)).ToString())));
+        }
+
+        // DPLL recording the model of each call, its true symbols in order and then
+        // its false ones, each preceded by ~
+        private class RecordingDPLL : DPLL
+        {
+            public readonly List<string> calls = new List<string>();
+
+            public Model getModel()
+            {
+                return satisfyingModel;
+            }
+
+            public override bool dpll(IReadOnlySet<Clause> clauses, List<PropositionSymbol> symbols, Model model)
+            {
+                calls.Add(string.Concat(model.getAssignedSymbols().OrderBy(p => p.ToString(), StringComparer.Ordinal)
+                    .Select(p => (model.isTrue(p) ? "" : "~") + p)));
+                return base.dpll(clauses, symbols, model);
+            }
         }
 
         // 7-Logical-Agents/ex_26
@@ -676,6 +868,17 @@ namespace aima.test
         public void Ch07Ex26ClausalFormIsEquivalentAndDPLLFindsAModel()
         {
             clausalFormAndModel(CLAUSAL_26);
+            // as in the community answer: the calls of DPLL, branching on the symbols in
+            // alphabetical order
+            Sentence sentence = S(string.Join(" & ", CLAUSAL_26.Select(s => "(" + s + ")")));
+            var recording = new RecordingDPLL();
+            Assert.True(recording.dpll(ConvertToConjunctionOfClauses.apply(sentence).getClauses(),
+                SymbolCollector.getSymbolsFrom(sentence).OrderBy(p => p.ToString(), StringComparer.Ordinal).ToList(), new Model()));
+            Assert.Equal("|D|AD|ABD|ABCD|ABCD~F|AB~CD|AB~CDE|A~BD|A~BDF|A~B~CDF|A~B~CDEF|~AD|~AD~E|~A~CD~E",
+                string.Join("|", recording.calls));
+            Model model = recording.getModel();
+            Assert.Equal("A=False C=False D=True E=False", string.Join(" ", model.getAssignedSymbols()
+                .OrderBy(p => p.ToString(), StringComparer.Ordinal).Select(p => p + "=" + model.isTrue(p))));
         }
 
         private static void clausalFormAndModel(string[] sentences)
@@ -751,6 +954,13 @@ namespace aima.test
             {
                 Assert.Equal(binomial(5, k), countModels(exactly(k, neighbours), symbols(neighbours.ToArray())));
             }
+            // C(n, k+1) + C(n, k-1) clauses: 4 for a corner showing 2, at most 112 for 8
+            // neighbours, as in the community answer
+            Assert.Equal(4, ConvertToConjunctionOfClauses.apply(exactly(2, new List<string> { "X0", "X1", "X2" })).getNumberOfClauses());
+            List<string> eight = Enumerable.Range(0, 8).Select(i => "X" + i).ToList();
+            List<int> counts = Enumerable.Range(0, 9).Select(k => ConvertToConjunctionOfClauses.apply(exactly(k, eight)).getNumberOfClauses()).ToList();
+            Assert.Equal(112, counts.Max());
+            Assert.Equal(112, counts[4]);
             // a 1 x 5 board: [1] and [3] probed, each showing 1
             Sentence kb = Sentence.newConjunction(S("~X1"), S("~X3"),
                 exactly(1, new List<string> { "X2" }), exactly(1, new List<string> { "X2", "X4" }));
@@ -821,6 +1031,81 @@ namespace aima.test
             // while b flips the state
             KnowledgeBase flip = kbOf("S1 <=> (S0 & A0) | (~S0 & B0)", "A0 | B0", "~(A0 & B0)", "~S0", "B0");
             Assert.True(resolutionEntails(flip, "S1"));
+            // as in the community answer: the five clauses of the axiom (plus a valid one),
+            // and the refutation
+            Assert.Equal("A0 B0 ~S1 | A0 ~S0 ~S1 | B0 S0 ~S1 | S0 S1 ~B0 | S0 ~S0 ~S1 | S1 ~A0 ~S0",
+                clauseSet("S1 <=> (S0 & A0) | (~S0 & B0)"));
+            Assert.Equal("B0 S0", resolvent("S1", "~S1 | S0 | B0"));
+            Assert.Equal("B0", resolvent("S0 | B0", "~S0"));
+            Assert.Equal("~A0", resolvent("B0", "~A0 | ~B0"));
+            Assert.Equal("", resolvent("~A0", "A0"));
+        }
+
+        // 7-Logical-Agents/ex_31
+        [Fact]
+        public void Ch07Ex31SuccessorStateAxiomOfTheLock()
+        {
+            // as in the community answer: Locked^1 <=> Lock^0 | (Locked^0 & ~Unlock^0)
+            string axiom = "Locked1 <=> Lock0 | (Locked0 & ~Unlock0)";
+            Assert.True(ttEntails(kbOf(axiom, "Lock0", "~Unlock0"), "Locked1"));
+            Assert.True(ttEntails(kbOf(axiom, "Unlock0", "~Lock0"), "~Locked1"));
+            Assert.True(ttEntails(kbOf(axiom, "Locked0", "~Lock0", "~Unlock0"), "Locked1"));
+            Assert.True(ttEntails(kbOf(axiom, "~Locked0", "~Lock0", "~Unlock0"), "~Locked1"));
+        }
+
+        // 7-Logical-Agents/ex_32
+        [Fact]
+        public void Ch07Ex32APitAfterABreezeInTheFirstSquare()
+        {
+            // as in the community answer: after a breeze in [1,1], P(pit in [2,1]) =
+            // 0.2 / (1 - 0.8^2) = 5/9, and moving there is worth at most 4/9 * 1000 -
+            // 5/9 * 1000, against -1 for climbing out
+            RandVar p12 = new RandVar("P12", new BooleanDomain());
+            RandVar p21 = new RandVar("P21", new BooleanDomain());
+            RandVar b11 = new RandVar("B11", new BooleanDomain());
+            FullCPTNode pit12 = new FullCPTNode(p12, new[] { 0.2, 0.8 });
+            FullCPTNode pit21 = new FullCPTNode(p21, new[] { 0.2, 0.8 });
+            new FullCPTNode(b11, new double[] { 1, 0, 1, 0, 1, 0, 0, 1 }, pit12, pit21);
+            BayesianNetwork bn = new BayesNet(pit12, pit21);
+            double p = new EnumerationAsk().ask(new RandomVariable[] { p21 },
+                new[] { new AssignmentProposition(b11, true) }, bn).getValues()[0];
+            Assert.Equal(5.0 / 9, p, 9);
+            Assert.True((1 - p) * 1000 - p * 1000 < -1);
+        }
+
+        // 7-Logical-Agents/ex_34
+        [Fact]
+        public void Ch07Ex34OrientationAxiomsKeepOneOrientation()
+        {
+            // as in the community answer: the orientation axioms keep exactly one
+            // orientation true; turning right from North gives East
+            string[] dirs = { "East", "North", "West", "South" };
+            var sentences = new List<string>();
+            for (int i = 0; i < 4; i++)
+            {
+                string d = dirs[i], rightOf = dirs[(i + 1) % 4], leftOf = dirs[(i + 3) % 4];
+                sentences.Add("Facing" + d + "1 <=> (Facing" + d + "0 & ~TurnLeft0 & ~TurnRight0) | (Facing" + rightOf
+                    + "0 & TurnRight0) | (Facing" + leftOf + "0 & TurnLeft0)");
+            }
+            Func<int, string> exactlyOne = t =>
+            {
+                List<string> syms = dirs.Select(d => "Facing" + d + t).ToList();
+                var pairs = new List<string>();
+                for (int i = 0; i < 4; i++)
+                {
+                    for (int j = i + 1; j < 4; j++)
+                    {
+                        pairs.Add("~(" + syms[i] + " & " + syms[j] + ")");
+                    }
+                }
+                return "(" + string.Join(" | ", syms) + ") & " + string.Join(" & ", pairs);
+            };
+            sentences.Add(exactlyOne(0));
+            sentences.Add("~(TurnLeft0 & TurnRight0)");
+            Assert.True(ttEntails(kbOf(sentences.ToArray()), exactlyOne(1)));
+            Assert.True(ttEntails(kbOf(sentences.Concat(new[] { "FacingNorth0", "TurnLeft0" }).ToArray()), "FacingWest1"));
+            Assert.True(ttEntails(kbOf(sentences.Concat(new[] { "FacingNorth0", "TurnRight0" }).ToArray()), "FacingEast1"));
+            Assert.True(ttEntails(kbOf(sentences.Concat(new[] { "FacingSouth0", "~TurnLeft0", "~TurnRight0" }).ToArray()), "FacingSouth1"));
         }
             /** What the whole history of percepts entails: the literals of every perceived square. */
         private static Dictionary<(char, int, int), bool> fullKB(OneCNFWumpusAgent agent)
