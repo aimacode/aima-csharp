@@ -223,6 +223,29 @@ namespace aima.test
             {
                 Assert.All(detector(image).Cast<double>(), v => Assert.Equal(0, v));
             }
+            // two flat regions of different gray levels, 50 and 100: a filter
+            // whose entries sum to 0 responds with 0 inside both, so they
+            // look the same after the normalization, while a filter which
+            // does not sum to 0 responds in proportion to the intensity
+            double[,] gray = new double[12, 12];
+            for (int r = 0; r < 12; r++)
+            {
+                for (int c = 0; c < 12; c++)
+                {
+                    gray[r, c] = c < 6 ? 50 : 100;
+                }
+            }
+            foreach (Func<double[,], double[,]> detector in new Func<double[,], double[,]>[]
+            {
+                ImageProcessing.gradientEdgeDetector, ImageProcessing.gaussianDerivativeEdgeDetector,
+                ImageProcessing.laplacianEdgeDetector
+            })
+            {
+                double[,] edges = detector(gray);
+                Assert.Equal(edges[5, 2], edges[5, 9], 9);
+                Assert.Equal(edges[5, 2], edges[6, 3], 9);
+                Assert.NotEqual(edges[5, 2], edges[5, 6], 9);
+            }
             // the 1 x 1 identity kernel leaves the image as it is
             double[,] picture = { { 1, 2 }, { 3, 4 } };
             Assert.Equal(picture.Cast<double>(), ImageProcessing.convolve2D(picture, new double[,] { { 1 } }).Cast<double>());

@@ -91,6 +91,30 @@ namespace aima.core.perception
             return result;
         }
 
+        // the full two-dimensional convolution, of size (M + P - 1) x (N + Q - 1)
+        private static double[,] convolveFull(double[,] image, double[,] kernel)
+        {
+            int M = image.GetLength(0);
+            int N = image.GetLength(1);
+            int P = kernel.GetLength(0);
+            int Q = kernel.GetLength(1);
+            double[,] result = new double[M + P - 1, N + Q - 1];
+            for (int i = 0; i < M; i++)
+            {
+                for (int j = 0; j < N; j++)
+                {
+                    for (int p = 0; p < P; p++)
+                    {
+                        for (int q = 0; q < Q; q++)
+                        {
+                            result[i + p, j + q] += image[i, j] * kernel[p, q];
+                        }
+                    }
+                }
+            }
+            return result;
+        }
+
         /**
          * @return the edges as the sum of the convolutions with the gradient
          *         filters [1, -1] and its transpose, normalized to [0, 255].
@@ -104,13 +128,16 @@ namespace aima.core.perception
 
         /**
          * @return the edges by convolution with the derivatives of a 3 x 3
-         *         Gaussian kernel of deviation 0.5, normalized to [0, 255].
+         *         Gaussian kernel of deviation 0.5, normalized to [0, 255]. The
+         *         derivatives are the full convolutions of the Gaussian with
+         *         [1, -1] and its transpose, whose entries sum to 0, so that a
+         *         region of constant intensity gives no response.
          */
         public static double[,] gaussianDerivativeEdgeDetector(double[,] image)
         {
             double[,] gaussian = gaussianKernel2D(3, 0.5);
-            double[,] xFilter = convolve2D(gaussian, new double[,] { { 1, -1 } });
-            double[,] yFilter = convolve2D(gaussian, new double[,] { { 1 }, { -1 } });
+            double[,] xFilter = convolveFull(gaussian, new double[,] { { 1, -1 } });
+            double[,] yFilter = convolveFull(gaussian, new double[,] { { 1 }, { -1 } });
             double[,] yEdges = convolve2D(image, xFilter);
             double[,] xEdges = convolve2D(image, yFilter);
             return arrayNormalization(add(xEdges, yEdges), 0, 255);
