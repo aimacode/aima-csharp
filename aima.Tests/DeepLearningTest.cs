@@ -248,5 +248,96 @@ namespace aima.test
                 new List<double[]> { new[] { 0.0 } }, out double loss);
             Assert.Equal(0, loss, 12);
         }
+
+        [Fact]
+        public void ConvolutionOfASingleElementOfAConstantAndWithALongKernel()
+        {
+            Assert.Equal(new[] { 6.0 }, ConvLayer1D.convolve(new[] { 2.0 }, new[] { 3.0 }));
+            // the kernel of a single 1 leaves the input as it is
+            Assert.Equal(new[] { 1.0, 5, 2 }, ConvLayer1D.convolve(new[] { 1.0, 5, 2 }, new[] { 1.0 }));
+            // an averaging kernel keeps a constant inside, the borders see the
+            // zero padding
+            Assert.Equal(new[] { 8.0 / 3, 4, 4, 4, 8.0 / 3 }.Select(v => Math.Round(v, 9)),
+                ConvLayer1D.convolve(new[] { 4.0, 4, 4, 4, 4 }, new[] { 1.0 / 3, 1.0 / 3, 1.0 / 3 }).Select(v => Math.Round(v, 9)));
+            // a kernel longer than the input fits nowhere (Figure 21.4)
+            Assert.Empty(ConvLayer1D.convolve(new[] { 1.0, 2 }, new[] { 1.0, 1, 1 }));
+            Assert.Empty(new ConvLayer1D(1, 3).forward(new[] { new[] { 1.0 } })[0]);
+        }
+
+        [Fact]
+        public void OptimizersOnASingleExample()
+        {
+            // a single example is fitted: the loss falls close to 0
+            foreach (Optimizer optimizer in new Optimizer[]
+            {
+                new StochasticGradientDescent(1.0, 500, 1, new Random(1)), new Adam(0.1, 300, 1, random: new Random(1))
+            })
+            {
+                DenseNetwork net = new DenseNetwork(new[] { new DenseLayer(2, 1, new Sigmoid(), new Random(1)) });
+                List<double> losses = optimizer.train(net, new List<double[]> { new[] { 1.0, 0 } },
+                    new List<double[]> { new[] { 1.0 } });
+                Assert.True(losses[losses.Count - 1] < losses[0]);
+                Assert.True(net.forward(new[] { 1.0, 0 })[0] > 0.9);
+            }
+            // and a dense network learner trained on one flower predicts its class
+            NumericDataSet iris = NumericDataSet.getIrisDataSet();
+            NumericDataSet one = new NumericDataSet();
+            one.add(iris.getInput(0), iris.getTarget(0));
+            DenseNetworkLearner learner = new DenseNetworkLearner(new[] { 3 },
+                new StochasticGradientDescent(0.1, 20, 1, new Random(1)), new Random(2));
+            learner.train(one);
+            Assert.Equal("setosa", learner.predict(iris.getInput(100)));
+        }
+
+        [Fact]
+        public void SimpleRNNOnAnEmptySequenceAndOnASingleStep()
+        {
+            var rnn = new SimpleRNN(2, 3, 2, new Random(1));
+            double[] w = rnn.getParameters();
+            // no input: the hidden state stays 0, and the output is sigmoid(b_y)
+            double[] y = rnn.forward(new List<double[]>());
+            for (int k = 0; k < 2; k++)
+            {
+                Assert.Equal(1 / (1 + Math.Exp(-w[w.Length - 2 + k])), y[k], 12);
+            }
+            // a sequence of one step: the gradient is still the numerical one
+            var sequence = new List<double[]> { new[] { 0.5, -1.0 } };
+            double[] target = { 0.0, 1.0 };
+            double[] g = rnn.gradient(sequence, target, out double loss);
+            double CrossEntropy()
+            {
+                double[] o = rnn.forward(sequence);
+                return -(Math.Log(1 - o[0]) + Math.Log(o[1]));
+            }
+            Assert.True(Math.Abs(CrossEntropy() - loss) < 1e-12);
+            double h = 1e-6;
+            for (int i = 0; i < w.Length; i++)
+            {
+                double saved = w[i];
+                w[i] = saved + h;
+                double plus = CrossEntropy();
+                w[i] = saved - h;
+                double minus = CrossEntropy();
+                w[i] = saved;
+                Assert.True(Math.Abs((plus - minus) / (2 * h) - g[i]) < 1e-6, "weight " + i);
+            }
+        }
+
+        [Fact]
+        public void AutoencoderOfASingleExampleAndAfterZeroEpochs()
+        {
+            double[] x = { 0.2, 0.9, 0.4 };
+            var single = new AutoencoderLearner(2, new Adam(0.05, 500, 1, random: new Random(1)), new Random(2));
+            single.train(new List<double[]> { x });
+            double error = single.predict(x).Select((v, i) => (v - x[i]) * (v - x[i])).Sum();
+            Assert.True(error < 0.01, error.ToString());
+            // no epochs: no loss is recorded, and the untrained network still
+            // encodes and decodes
+            var untrained = new AutoencoderLearner(2, new Adam(0.05, 0, 1, random: new Random(1)), new Random(2));
+            untrained.train(new List<double[]> { x });
+            Assert.Empty(untrained.getLosses());
+            Assert.Equal(2, untrained.encode(x).Length);
+            Assert.Equal(3, untrained.predict(x).Length);
+        }
     }
 }
