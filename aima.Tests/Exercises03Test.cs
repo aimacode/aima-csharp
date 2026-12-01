@@ -735,7 +735,9 @@ namespace aima.test
             foreach (AAction a in actions)
             {
                 Object s = states[states.Count - 1];
-                Assert.True(problem.getActionsFunction().actions(s).Contains(a));
+                // DynamicAction is compared by reference, so the action is looked up by name
+                String name = ((DynamicAction)a).getName();
+                Assert.Contains(problem.getActionsFunction().actions(s), b => ((DynamicAction)b).getName() == name);
                 states.Add(problem.getResultFunction().result(s, a));
             }
             Assert.Equal(new List<Object> { "ABBC", "AEC", "AC", "E" }, states);
