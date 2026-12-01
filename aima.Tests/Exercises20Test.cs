@@ -392,10 +392,34 @@ namespace aima.test
             return Math.Sqrt(2 * Math.PI) * Math.Pow(t, x + 0.5) * Math.Exp(-t) * a;
         }
 
+        // the integral of t^p (1 - t)^q on [0, 1], by the tanh-sinh rule t = 1 / (1 +
+        // exp(-pi sinh u)), which copes with the singularities at the ends for p, q > -1
+        private static double BetaIntegral(double p, double q)
+        {
+            const double h = 1.0 / 256;
+            double sum = 0;
+            for (double u = -4; u <= 4 + h / 2; u += h)
+            {
+                double s = Math.PI * Math.Sinh(u);
+                double t = 1 / (1 + Math.Exp(-s)), oneMinusT = 1 / (1 + Math.Exp(s));
+                // dt / du = t (1 - t) pi cosh u
+                sum += Math.Pow(t, p) * Math.Pow(oneMinusT, q) * t * oneMinusT * Math.PI * Math.Cosh(u);
+            }
+            return sum * h;
+        }
+
         // 20-Learning-Probabilistic-Models/ex_8
         [Fact]
         public void Ch20Ex8TheModeOfTheBetaDistribution()
         {
+            // parts (a) and (b): the integral of t^(a-1) (1-t)^(b-1) is B(a, b) =
+            // Gamma(a) Gamma(b) / Gamma(a + b), and the mean is a / (a + b)
+            foreach (var (a, b) in new[] { (1.0, 1.0), (2.0, 3.0), (0.5, 0.7), (4.5, 2.0), (7.0, 7.0) })
+            {
+                double B = BetaIntegral(a - 1, b - 1);
+                Assert.InRange(B / (Gamma(a) * Gamma(b) / Gamma(a + b)) - 1, -1e-6, 1e-6);
+                Assert.InRange(BetaIntegral(a, b - 1) / B / (a / (a + b)) - 1, -1e-6, 1e-6);
+            }
             // part (c): the interior mode (a - 1) / (a + b - 2)
             foreach (var (a, b) in new[] { (2.0, 3.0), (4.5, 2.0), (7.0, 7.0) })
             {
