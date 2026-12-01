@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using aima.core.nlp.parsing;
+using aima.core.nlp.text;
+using aima.core.util;
 using Xunit;
 
 namespace aima.test
@@ -195,6 +197,399 @@ namespace aima.test
                 Assert.True(isAnBn == (anbn.parses(words).Count > 0), s);
                 Assert.True(isPalindrome == (palindromes.parses(words).Count > 0), s);
             }
+        }
+
+        // the probability that the start symbol generates the words, for a
+        // PCFG given as lhs -> [(rhs, p)], by the inside algorithm extended
+        // to rules of any length, empty ones included (the grammars have no
+        // cycle of nullable symbols); the symbols without rules are words
+        private static double InsideProbability(Dictionary<string, List<(List<string> rhs, double p)>> rules,
+            string start, List<string> words)
+        {
+            HashSet<string> nullable = new HashSet<string>();
+            bool changed = true;
+            while (changed)
+            {
+                changed = false;
+                foreach (KeyValuePair<string, List<(List<string> rhs, double p)>> r in rules)
+                {
+                    if (!nullable.Contains(r.Key) && r.Value.Any(alt => alt.rhs.All(nullable.Contains)))
+                    {
+                        nullable.Add(r.Key);
+                        changed = true;
+                    }
+                }
+            }
+            Dictionary<(string, int, int), double> memo = new Dictionary<(string, int, int), double>();
+            Func<string, int, int, double> inside = null;
+            Func<List<string>, int, int, int, double> sequence = null;
+            inside = (symbol, i, j) =>
+            {
+                if (!rules.ContainsKey(symbol))
+                {
+                    return j == i + 1 && words[i] == symbol ? 1.0 : 0.0;
+                }
+                if (!memo.TryGetValue((symbol, i, j), out double p))
+                {
+                    p = rules[symbol].Sum(alt => alt.p * sequence(alt.rhs, 0, i, j));
+                    memo[(symbol, i, j)] = p;
+                }
+                return p;
+            };
+            // the probability that rhs[k..] generates words[i..j)
+            sequence = (rhs, k, i, j) =>
+            {
+                if (k == rhs.Count)
+                {
+                    return i == j ? 1.0 : 0.0;
+                }
+                double total = 0;
+                for (int m = i; m <= j; m++)
+                {
+                    if (m == i && !nullable.Contains(rhs[k]))
+                    {
+                        continue;
+                    }
+                    if (m == j && !rhs.Skip(k + 1).All(nullable.Contains))
+                    {
+                        continue;
+                    }
+                    double first = inside(rhs[k], i, m);
+                    if (first > 0)
+                    {
+                        total += first * sequence(rhs, k + 1, m, j);
+                    }
+                }
+                return total;
+            };
+            return inside(start, 0, words.Count);
+        }
+
+        // a grammar from lines "p: X -> Y Z", a lexical rule when the right
+        // side is a single lowercase word, with the probability of each rule
+        // "X -> Y Z" and the rules for the inside algorithm
+        private static Grammar Pcfg(string[] lines, out Dictionary<string, double> P,
+            out Dictionary<string, List<(List<string> rhs, double p)>> rules)
+        {
+            P = new Dictionary<string, double>();
+            rules = new Dictionary<string, List<(List<string>, double)>>();
+            List<(string lhs, string rhs)> syntax = new List<(string, string)>();
+            List<(string lhs, string word)> lexicon = new List<(string, string)>();
+            foreach (string line in lines)
+            {
+                string[] parts = line.Split(": ");
+                string[] rule = parts[1].Split("->");
+                string lhs = rule[0].Trim();
+                List<string> rhs = rule[1].Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+                double p = double.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture);
+                P[lhs + " -> " + string.Join(" ", rhs)] = p;
+                if (!rules.ContainsKey(lhs))
+                {
+                    rules[lhs] = new List<(List<string>, double)>();
+                }
+                rules[lhs].Add((rhs, p));
+                if (rhs.Count == 1 && char.IsLower(rhs[0][0]))
+                {
+                    lexicon.Add((lhs, rhs[0]));
+                }
+                else
+                {
+                    syntax.Add((lhs, string.Join(" ", rhs)));
+                }
+            }
+            // the alternatives of a category joined by |
+            return new Grammar("pcfg",
+                syntax.GroupBy(r => r.lhs).Select(g => (g.Key, string.Join(" | ", g.Select(r => r.rhs)))).ToArray(),
+                lexicon.GroupBy(r => r.lhs).Select(g => (g.Key, string.Join(" | ", g.Select(r => r.word)))).ToArray());
+        }
+
+        // the probability of the parse tree of a chart edge: the product of
+        // its rule and word probabilities
+        private static double TreeProbability(Chart.Edge edge, Dictionary<string, double> P)
+        {
+            double p = P[edge.lhs + " -> " + string.Join(" ", edge.found.Select(f => f is Chart.Edge e ? e.lhs
+                : (((string, string))f).Item1))];
+            foreach (object f in edge.found)
+            {
+                if (f is Chart.Edge e)
+                {
+                    p *= TreeProbability(e, P);
+                }
+                else
+                {
+                    (string category, string word) = ((string, string))f;
+                    p *= P[category + " -> " + word];
+                }
+            }
+            return p;
+        }
+
+        // 23-Natural-Language-For-Communication/ex_2
+        [Fact]
+        public void Ch23Ex2AnHmmAsAProbabilisticGrammar()
+        {
+            string[] S = { "A", "B" }, W = { "x", "y" };
+            Dictionary<string, double> prior = new Dictionary<string, double> { ["A"] = 0.6, ["B"] = 0.4 };
+            Dictionary<(string, string), double> T = new Dictionary<(string, string), double>
+            {
+                [("A", "A")] = 0.7, [("A", "B")] = 0.3, [("B", "A")] = 0.2, [("B", "B")] = 0.8
+            };
+            Dictionary<(string, string), double> O = new Dictionary<(string, string), double>
+            {
+                [("A", "x")] = 0.9, [("A", "y")] = 0.1, [("B", "x")] = 0.3, [("B", "y")] = 0.7
+            };
+            // S -> N_s with the prior of s; N_s -> w N_t emits w in s and
+            // moves to t; N_s -> w emits the last word
+            Dictionary<string, List<(List<string> rhs, double p)>> rules =
+                new Dictionary<string, List<(List<string>, double)>>
+                {
+                    ["S"] = S.Select(s => (new List<string> { "N_" + s }, prior[s])).ToList()
+                };
+            foreach (string s in S)
+            {
+                rules["N_" + s] = W.SelectMany(w => S.Select(t => (new List<string> { w, "N_" + t }, O[(s, w)] * T[(s, t)])))
+                    .Concat(W.Select(w => (new List<string> { w }, O[(s, w)]))).ToList();
+            }
+            List<List<string>> sentences = new List<List<string>> { new List<string>() };
+            for (int length = 1; length <= 4; length++)
+            {
+                sentences = sentences.SelectMany(x => W.Select(w => x.Append(w).ToList())).ToList();
+                foreach (List<string> sentence in sentences)
+                {
+                    // the forward algorithm of the HMM
+                    double[] f = S.Select(s => prior[s] * O[(s, sentence[0])]).ToArray();
+                    foreach (string w in sentence.Skip(1))
+                    {
+                        f = S.Select(t => S.Select((s, i) => f[i] * T[(s, t)]).Sum() * O[(t, w)]).ToArray();
+                    }
+                    Assert.Equal(f.Sum(), InsideProbability(rules, "S", sentence), 12);
+                }
+            }
+        }
+
+        // 23-Natural-Language-For-Communication/ex_3
+        [Fact]
+        public void Ch23Ex3TheVerbPhraseGrammar()
+        {
+            Grammar g = Pcfg(new[]
+            {
+                "0.1: VP -> Verb", "0.2: VP -> Copula Adjective", "0.5: VP -> Verb The Noun", "0.2: VP -> VP Adverb",
+                "1: The -> the", "0.5: Verb -> is", "0.5: Verb -> shoots", "0.8: Copula -> is", "0.2: Copula -> seems",
+                "0.5: Adjective -> unwell", "0.5: Adjective -> well", "0.5: Adverb -> well", "0.5: Adverb -> badly",
+                "0.6: Noun -> duck", "0.4: Noun -> well"
+            }, out Dictionary<string, double> P, out Dictionary<string, List<(List<string> rhs, double p)>> rules);
+            Chart chart = new Chart(g);
+            foreach ((string phrase, bool isVP) in new[]
+            {
+                ("shoots the duck well well well", true), ("seems the well well", false),
+                ("shoots the unwell well badly", false)
+            })
+            {
+                Assert.Equal(isVP, chart.parses(phrase, "VP").Count > 0);
+                Assert.Equal(isVP, InsideProbability(rules, "VP", phrase.Split(' ').ToList()) > 0);
+            }
+            List<Chart.Edge> parses = chart.parses("is well well", "VP");
+            Assert.Equal(2, parses.Count);
+            Assert.All(parses, e => Assert.Equal("is well well", string.Join(" ", Yield(e))));
+            double expected = 0.2 * 0.2 * 0.1 * 0.5 * 0.5 * 0.5 + 0.2 * 0.2 * 0.8 * 0.5 * 0.5;
+            Assert.Equal(expected, parses.Sum(e => TreeProbability(e, P)), 15);
+            Assert.Equal(expected, InsideProbability(rules, "VP", new List<string> { "is", "well", "well" }), 15);
+        }
+
+        // 23-Natural-Language-For-Communication/ex_4
+        [Fact]
+        public void Ch23Ex4TheNounPhraseGrammarWithAnEmptyRule()
+        {
+            Grammar g = Pcfg(new[]
+            {
+                "0.6: NP -> Det AdjString Noun", "0.4: NP -> Det NounNounCompound", "0.5: AdjString -> Adj AdjString",
+                "0.5: AdjString -> ", "1: NounNounCompound -> Noun Noun", "0.8: Det -> the", "0.2: Det -> a",
+                "0.5: Adj -> small", "0.5: Adj -> green", "0.6: Noun -> village", "0.4: Noun -> green"
+            }, out Dictionary<string, double> P, out Dictionary<string, List<(List<string> rhs, double p)>> rules);
+            Chart chart = new Chart(g);
+            foreach ((string phrase, bool isNP) in new[]
+            {
+                ("a small green village", true), ("a green green green", true), ("a small village green", false)
+            })
+            {
+                Assert.Equal(isNP, chart.parses(phrase, "NP").Count > 0);
+                Assert.Equal(isNP, InsideProbability(rules, "NP", phrase.Split(' ').ToList()) > 0);
+            }
+            List<Chart.Edge> parses = chart.parses("the green green", "NP");
+            Assert.Equal(2, parses.Count);
+            Assert.All(parses, e => Assert.Equal("the green green", string.Join(" ", Yield(e))));
+            double expected = 0.6 * 0.8 * (0.5 * 0.5 * 0.5) * 0.4 + 0.4 * 0.8 * 1 * 0.4 * 0.4;
+            Assert.Equal(expected, parses.Sum(e => TreeProbability(e, P)), 15);
+            Assert.Equal(expected, InsideProbability(rules, "NP", new List<string> { "the", "green", "green" }), 15);
+            // the empty AdjString also completes a second rule that expects it
+            // at the same position
+            Grammar two = new Grammar("two", new[]
+            {
+                ("NP", "Det AdjString Noun | Det AdjString Noun Noun"), ("AdjString", "Adj AdjString | ")
+            }, new[] { ("Det", "the"), ("Adj", "small"), ("Noun", "village | green") });
+            Assert.Single(new Chart(two).parses("the village green", "NP"));
+            Assert.Single(new Chart(two).parses("the small village green", "NP"));
+        }
+
+        // 23-Natural-Language-For-Communication/ex_12
+        [Fact]
+        public void Ch23Ex12SubjectVerbAgreement()
+        {
+            // the first-person and third-person forms as separate categories
+            Grammar g = new Grammar("agreement", new[]
+            {
+                ("S", "NP1 VP1 | NP3 VP3"), ("VP1", "Verb1 NP1 | Verb1 NP3"), ("VP3", "Verb3 NP1 | Verb3 NP3"),
+                ("NP3", "Article Noun")
+            }, new[]
+            {
+                ("NP1", "I"), ("Verb1", "smell"), ("Verb3", "smells"), ("Article", "the"), ("Noun", "wumpus")
+            });
+            Chart chart = new Chart(g);
+            Assert.Single(chart.parses("I smell the wumpus"));
+            Assert.Empty(chart.parses("I smells the wumpus"));
+            Assert.Single(chart.parses("the wumpus smells I"));
+            Assert.Empty(chart.parses("the wumpus smell I"));
+        }
+
+        // all the strings over the letters of length 1 to n, as words
+        // separated by blanks
+        private static List<List<string>> Strings(string[] letters, int n)
+        {
+            List<List<string>> all = new List<List<string>>();
+            List<List<string>> current = new List<List<string>> { new List<string>() };
+            for (int length = 1; length <= n; length++)
+            {
+                current = current.SelectMany(s => letters.Select(l => s.Append(l).ToList())).ToList();
+                all.AddRange(current);
+            }
+            return all;
+        }
+
+        // 23-Natural-Language-For-Communication/ex_14
+        [Fact]
+        public void Ch23Ex14AnAugmentedGrammarForAnBnCn()
+        {
+            // the augmentation S -> As(n) Bs(n) Cs(n), Xs(1) -> X,
+            // Xs(n + 1) -> X Xs(n), with the argument n instantiated up to
+            // the longest string tested
+            const int maxN = 6;
+            List<(string, string)> rules = new List<(string, string)>
+            {
+                ("S", string.Join(" | ", Enumerable.Range(1, maxN).Select(n => "As" + n + " Bs" + n + " Cs" + n)))
+            };
+            foreach (string x in new[] { "A", "B", "C" })
+            {
+                rules.Add((x + "s1", x));
+                for (int n = 2; n <= maxN; n++)
+                {
+                    rules.Add((x + "s" + n, x + " " + x + "s" + (n - 1)));
+                }
+            }
+            Chart chart = new Chart(new Grammar("abc", rules.ToArray(), new[] { ("A", "a"), ("B", "b"), ("C", "c") }));
+            Func<int, int, int, string> abc = (na, nb, nc) => string.Join(" ",
+                Enumerable.Repeat("a", na).Concat(Enumerable.Repeat("b", nb)).Concat(Enumerable.Repeat("c", nc)));
+            foreach (List<string> s in Strings(new[] { "a", "b", "c" }, 6))
+            {
+                int n = s.Count / 3;
+                bool expected = s.Count % 3 == 0 && string.Join(" ", s) == abc(n, n, n);
+                Assert.True(expected == (chart.parses(s).Count > 0), string.Join(" ", s));
+            }
+            for (int n = 3; n <= 5; n++)
+            {
+                Assert.Single(chart.parses(abc(n, n, n)));
+                Assert.Empty(chart.parses(abc(n + 1, n - 1, n)));
+                Assert.Empty(chart.parses(abc(n - 1, n, n + 1)));
+                Assert.Empty(chart.parses(string.Join(" ", Enumerable.Repeat("a", n).Concat(Enumerable.Repeat("c", n))
+                    .Concat(Enumerable.Repeat("b", n)))));
+            }
+        }
+
+        // 23-Natural-Language-For-Communication/ex_15
+        [Fact]
+        public void Ch23Ex15ArticleNounAgreement()
+        {
+            Grammar g = new Grammar("E1", new[]
+            {
+                ("NP", "NounPl | ArticleSg NounSg | ArticleAny NounSg | ArticleAny NounPl")
+            }, new[]
+            {
+                ("NounSg", "agent"), ("NounPl", "agents"), ("ArticleSg", "a | an"), ("ArticleAny", "the")
+            });
+            Chart chart = new Chart(g);
+            foreach ((string phrase, bool isNP) in new[]
+            {
+                ("agents", true), ("an agent", true), ("agent", false), ("an agents", false), ("the agent", true),
+                ("the agents", true)
+            })
+            {
+                Assert.True(isNP == (chart.parses(phrase, "NP").Count > 0), phrase);
+            }
+        }
+
+        // all the orders of the words
+        private static IEnumerable<List<string>> Permutations(List<string> words)
+        {
+            if (words.Count <= 1)
+            {
+                yield return new List<string>(words);
+                yield break;
+            }
+            for (int i = 0; i < words.Count; i++)
+            {
+                List<string> rest = new List<string>(words);
+                rest.RemoveAt(i);
+                foreach (List<string> p in Permutations(rest))
+                {
+                    p.Insert(0, words[i]);
+                    yield return p;
+                }
+            }
+        }
+
+        // 23-Natural-Language-For-Communication/ex_20
+        [Fact]
+        public void Ch23Ex20ABigramModelRecoversTheOrderOfShortPhrases()
+        {
+            List<string> text = TextUtils.words(AimaData.readText("EN-text", "pride.txt"));
+            List<string> train = text.Take(100000).ToList(), test = text.Skip(100000).ToList();
+            Dictionary<(string, string), int> bigrams = new Dictionary<(string, string), int>();
+            Dictionary<string, int> unigrams = new Dictionary<string, int>();
+            for (int i = 0; i < train.Count; i++)
+            {
+                unigrams[train[i]] = unigrams.GetValueOrDefault(train[i]) + 1;
+                if (i > 0)
+                {
+                    bigrams[(train[i - 1], train[i])] = bigrams.GetValueOrDefault((train[i - 1], train[i])) + 1;
+                }
+            }
+            int vocabulary = unigrams.Count + 1;
+            // the log probability of a word sequence, add-one smoothing
+            Func<List<string>, double> logP = s => Enumerable.Range(1, s.Count - 1).Sum(i =>
+                Math.Log((bigrams.GetValueOrDefault((s[i - 1], s[i])) + 1.0)
+                    / (unigrams.GetValueOrDefault(s[i - 1]) + vocabulary)));
+            Random random = new Random(20);
+            int recovered = 0, phrases = 200;
+            for (int k = 0; k < phrases; k++)
+            {
+                List<string> phrase = test.Skip(random.Next(test.Count - 4)).Take(4).ToList();
+                List<string> best = null;
+                double bestLogP = double.NegativeInfinity;
+                foreach (List<string> order in Permutations(phrase))
+                {
+                    double lp = logP(order);
+                    if (lp > bestLogP)
+                    {
+                        best = order;
+                        bestLogP = lp;
+                    }
+                }
+                if (best.SequenceEqual(phrase))
+                {
+                    recovered++;
+                }
+            }
+            // a random order is right once in 24
+            Assert.True(recovered >= 40, recovered + " of " + phrases);
         }
     }
 }

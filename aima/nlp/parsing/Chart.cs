@@ -162,6 +162,13 @@ namespace aima.core.nlp.parsing
             {
                 addEdge(new Edge(edge.end, edge.end, B, new List<object>(), rhs));
             }
+            // B already derived the empty string here, before this edge was
+            // added: the extender has run for it, so extend this edge too
+            foreach (Edge empty in chart[edge.end].Where(e => e.start == edge.end && e.lhs == B && e.isComplete()).ToList())
+            {
+                addEdge(new Edge(edge.start, edge.end, edge.lhs, new List<object>(edge.found) { empty },
+                    edge.expects.Skip(1).ToList()));
+            }
         }
 
         // extends the edges that expect the category of the complete edge

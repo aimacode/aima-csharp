@@ -20,6 +20,8 @@
     <None Include="..\aima-data\restaurant.csv" Link="aima-data\restaurant.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\aima-data\iris.csv" Link="aima-data\iris.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\aima-data\EN-text\flatland.txt" Link="aima-data\EN-text\flatland.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\aima-data\EN-text\zola.txt" Link="aima-data\EN-text\zola.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\aima-data\EN-text\pride.txt" Link="aima-data\EN-text\pride.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\aima-data\EN-text\wordlist.txt" Link="aima-data\EN-text\wordlist.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -545,5 +545,268 @@ namespace aima.test
             p.train(xor);
             Assert.True(xor.errorRatio(p) > 0);
         }
+
+        // the number of tests (internal nodes) of a decision tree over binary
+        // attributes
+        private static int Forks(DecisionTree tree)
+        {
+            if (tree is ConstantDecisionTree)
+            {
+                return 0;
+            }
+            return 1 + new[] { "0", "1" }.Select(v => tree.getNode(v)).Where(t => t != null).Sum(t => Forks(t));
+        }
+
+        // the fewest tests of a decision tree consistent with the examples
+        // (the target last), by exhaustive search over the attributes
+        private static int MinimalForks(List<int[]> examples, List<int> attributes)
+        {
+            int target = examples[0].Length - 1;
+            if (examples.All(e => e[target] == examples[0][target]))
+            {
+                return 0;
+            }
+            int best = int.MaxValue;
+            foreach (int a in attributes)
+            {
+                List<int[]> zero = examples.Where(e => e[a] == 0).ToList();
+                List<int[]> one = examples.Where(e => e[a] == 1).ToList();
+                if (zero.Count == 0 || one.Count == 0)
+                {
+                    continue;
+                }
+                List<int> rest = attributes.Where(b => b != a).ToList();
+                int left = MinimalForks(zero, rest), right = MinimalForks(one, rest);
+                if (left != int.MaxValue && right != int.MaxValue)
+                {
+                    best = Math.Min(best, 1 + left + right);
+                }
+            }
+            return best;
+        }
+
+        // 18-Learning-From-Examples/ex_9
+        [Fact]
+        public void Ch18Ex9TheGreedyTreeCanBeLargerThanTheSmallestConsistentTree()
+        {
+            int[][] rows =
+            {
+                new[] { 0, 1, 0, 0, 1 }, new[] { 1, 1, 0, 0, 1 }, new[] { 1, 1, 1, 0, 0 }, new[] { 1, 1, 0, 1, 0 }
+            };
+            DataSet ds = BinaryDataSet(rows);
+            DecisionTreeLearner learner = new DecisionTreeLearner();
+            learner.train(ds);
+            Assert.Equal(new[] { 4, 0 }, learner.test(ds));
+            // A3 and then A4 suffice, but the three attributes with the
+            // largest gain at the root tie and the first, A1, is taken
+            Assert.Equal(2, MinimalForks(rows.ToList(), new List<int> { 0, 1, 2, 3 }));
+            Assert.True(Forks(learner.getDecisionTree()) > 2, Forks(learner.getDecisionTree()) + " tests");
+        }
+
+        // a decision tree over integer attributes, the target last: a leaf
+        // when attribute is -1
+        private class IntTree
+        {
+            public int attribute = -1;
+            public int leaf;
+            public readonly Dictionary<int, IntTree> branches = new Dictionary<int, IntTree>();
+
+            public int Predict(int[] e)
+            {
+                return attribute < 0 ? leaf : branches[e[attribute]].Predict(e);
+            }
+
+            public int Depth()
+            {
+                return attribute < 0 ? 0 : 1 + branches.Values.Max(t => t.Depth());
+            }
+        }
+
+        private static double Entropy(IEnumerable<int[]> examples)
+        {
+            List<int[]> exs = examples.ToList();
+            return exs.GroupBy(e => e[e.Length - 1]).Select(g => (double)g.Count() / exs.Count)
+                .Sum(p => -p * Math.Log(p, 2));
+        }
+
+        private static double Gain(List<int[]> examples, int attribute)
+        {
+            return Entropy(examples) - examples.GroupBy(e => e[attribute])
+                .Sum(g => (double)g.Count() / examples.Count * Entropy(g));
+        }
+
+        private static IntTree Majority(List<int[]> examples)
+        {
+            int target = examples[0].Length - 1;
+            return new IntTree
+            {
+                leaf = examples.GroupBy(e => e[target]).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key
+            };
+        }
+
+        // the chi-squared deviation of the split of the examples on the
+        // attribute from the class proportions
+        private static double Deviation(List<int[]> examples, int attribute)
+        {
+            int target = examples[0].Length - 1;
+            List<int> classes = examples.Select(e => e[target]).Distinct().ToList();
+            double d = 0;
+            foreach (IGrouping<int, int[]> part in examples.GroupBy(e => e[attribute]))
+            {
+                foreach (int c in classes)
+                {
+                    double expected = examples.Count(e => e[target] == c) * (double)part.Count() / examples.Count;
+                    double observed = part.Count(e => e[target] == c);
+                    d += (observed - expected) * (observed - expected) / expected;
+                }
+            }
+            return d;
+        }
+
+        // decision-tree learning with chi-squared pruning at the 5% level (1
+        // degree of freedom), either refusing an insignificant split (top
+        // down) or growing the full tree and then cutting the insignificant
+        // splits whose children are all leaves (bottom up)
+        private static IntTree Chi2Tree(List<int[]> examples, List<int> attributes, bool topDown)
+        {
+            const double critical = 3.841;
+            int target = examples[0].Length - 1;
+            if (examples.All(e => e[target] == examples[0][target]) || attributes.Count == 0)
+            {
+                return Majority(examples);
+            }
+            int a = attributes.OrderByDescending(x => Gain(examples, x)).First();
+            if (topDown && Deviation(examples, a) < critical)
+            {
+                return Majority(examples);
+            }
+            IntTree fork = new IntTree { attribute = a };
+            foreach (IGrouping<int, int[]> part in examples.GroupBy(e => e[a]))
+            {
+                fork.branches[part.Key] = Chi2Tree(part.ToList(), attributes.Where(b => b != a).ToList(), topDown);
+            }
+            if (!topDown && fork.branches.Values.All(t => t.attribute < 0) && Deviation(examples, a) < critical)
+            {
+                return Majority(examples);
+            }
+            return fork;
+        }
+
+        // 18-Learning-From-Examples/ex_11
+        [Fact]
+        public void Ch18Ex11ChiSquaredPruningOfXor()
+        {
+            List<int[]> examples = new List<int[]>();
+            for (int k = 0; k < 10; k++)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    int a = i >> 1, b = i & 1;
+                    examples.Add(new[] { a, b, a ^ b });
+                }
+            }
+            // no attribute alone tells anything about XOR
+            Assert.Equal(0, Gain(examples, 0), 12);
+            Assert.Equal(0, Gain(examples, 1), 12);
+            List<int> attributes = new List<int> { 0, 1 };
+            // pruning while growing stops at the root
+            Assert.Equal(-1, Chi2Tree(examples, attributes, true).attribute);
+            // pruning after growing keeps the significant splits below
+            IntTree bottomUp = Chi2Tree(examples, attributes, false);
+            Assert.Equal(2, bottomUp.Depth());
+            Assert.All(examples, e => Assert.Equal(e[2], bottomUp.Predict(e)));
+        }
+
+        // the class weights of an example whose missing attributes are
+        // absent: at a test on a missing attribute every branch is followed,
+        // weighted by the frequency of its value among the training examples
+        // that reach the node
+        private static Dictionary<string, double> ClassifyWithMissing(DecisionTree tree,
+            Dictionary<string, string> example, List<Example> reaching, DataSet ds)
+        {
+            if (tree is ConstantDecisionTree leaf)
+            {
+                return new Dictionary<string, double> { [leaf.getValue()] = 1.0 };
+            }
+            string attribute = tree.getAttributeName();
+            if (example.TryGetValue(attribute, out string value))
+            {
+                return ClassifyWithMissing(tree.getNode(value), example,
+                    reaching.Where(e => e.getAttributeValueAsString(attribute) == value).ToList(), ds);
+            }
+            Dictionary<string, double> weights = new Dictionary<string, double>();
+            foreach (string v in ds.getPossibleAttributeValues(attribute))
+            {
+                List<Example> sub = reaching.Where(e => e.getAttributeValueAsString(attribute) == v).ToList();
+                if (sub.Count > 0)
+                {
+                    foreach (KeyValuePair<string, double> w in ClassifyWithMissing(tree.getNode(v), example, sub, ds))
+                    {
+                        weights[w.Key] = weights.GetValueOrDefault(w.Key) + w.Value * sub.Count / reaching.Count;
+                    }
+                }
+            }
+            return weights;
+        }
+
+        // 18-Learning-From-Examples/ex_12
+        [Fact]
+        public void Ch18Ex12ClassifyingExamplesWithMissingValues()
+        {
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            DecisionTreeLearner learner = new DecisionTreeLearner();
+            learner.train(ds);
+            DecisionTree tree = learner.getDecisionTree();
+            List<string> inputs = ds.getNonTargetAttributes();
+            Random random = new Random(12);
+            foreach (Example e in ds.examples)
+            {
+                Dictionary<string, string> full = inputs.ToDictionary(a => a, a => e.getAttributeValueAsString(a));
+                Dictionary<string, double> weights = ClassifyWithMissing(tree, full, ds.examples, ds);
+                // with every value known, all the weight on the prediction
+                Assert.Single(weights);
+                Assert.Equal(1.0, weights[learner.predict(e)]);
+                // three values missing: the weights still sum to 1
+                Dictionary<string, string> damaged = new Dictionary<string, string>(full);
+                foreach (string a in inputs.OrderBy(a => random.Next()).Take(3).ToList())
+                {
+                    damaged.Remove(a);
+                }
+                weights = ClassifyWithMissing(tree, damaged, ds.examples, ds);
+                Assert.Equal(1.0, weights.Values.Sum(), 9);
+                Assert.All(weights.Keys, c => Assert.Contains(c, new[] { "Yes", "No" }));
+            }
+            // an example with nothing known gets the class frequencies of the
+            // training examples, which reach the leaves that predict them
+            Dictionary<string, double> blind = ClassifyWithMissing(tree, new Dictionary<string, string>(), ds.examples, ds);
+            Assert.Equal(0.5, blind["Yes"], 9);
+            Assert.Equal(0.5, blind["No"], 9);
+        }
+
+        private static double IntrinsicInformation(List<int[]> examples, int attribute)
+        {
+            return examples.GroupBy(e => e[attribute]).Select(g => (double)g.Count() / examples.Count)
+                .Sum(p => -p * Math.Log(p, 2));
+        }
+
+        // 18-Learning-From-Examples/ex_13
+        [Fact]
+        public void Ch18Ex13GainRatioDoesNotSplitOnAUniqueIdentifier()
+        {
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            List<string> attributes = ds.getAttributeNames();
+            // attribute 0 is a unique identifier, the others the restaurant
+            // values as their indices, the target last
+            List<int[]> examples = ds.examples.Select((e, i) => new[] { i }.Concat(attributes.Select(a =>
+                ds.getPossibleAttributeValues(a).IndexOf(e.getAttributeValueAsString(a)))).ToArray()).ToList();
+            List<int> inputs = Enumerable.Range(0, attributes.Count).ToList();
+            int byGain = inputs.OrderByDescending(a => Gain(examples, a)).First();
+            int byRatio = inputs.OrderByDescending(a => Gain(examples, a) / IntrinsicInformation(examples, a)).First();
+            // the identifier splits the examples into pure singletons
+            Assert.Equal(0, byGain);
+            Assert.Equal(1.0, Gain(examples, 0), 12);
+            Assert.NotEqual(0, byRatio);
+            Assert.Equal(attributes.IndexOf("patrons") + 1, byRatio);
+        }
     }
 }
