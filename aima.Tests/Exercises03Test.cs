@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Numerics;
 using aima.core.agent.impl;
 using aima.core.environment.eightpuzzle;
 using aima.core.environment.grid;
@@ -315,6 +317,16 @@ namespace aima.test
                 Assert.Equal(pathCost(astar), rbfs.getMetrics().getDouble(RecursiveBestFirstSearch.METRIC_PATH_COST));
                 assertSolves(eightPuzzle(board), rbfsActions);
             }
+            // as in the community answer, on its 5 cities
+            var tsp = new TravelingSalesmanProblem(CITIES_26);
+            var tspAstar = new AStarSearch(new GraphSearch(), tsp);
+            tspAstar.search(tsp);
+            var tspRbfs = new RecursiveBestFirstSearch(new AStarEvaluationFunction(tsp));
+            tspRbfs.search(tsp);
+            Assert.Equal(2.173, Math.Round(pathCost(tspAstar), 3));
+            Assert.Equal(pathCost(tspAstar), tspRbfs.getMetrics().getDouble(RecursiveBestFirstSearch.METRIC_PATH_COST), 9);
+            Assert.Equal("136 42", tspRbfs.getMetrics().getInt(RecursiveBestFirstSearch.METRIC_NODES_EXPANDED) + " "
+                + tspAstar.getMetrics().getInt(QueueSearch.METRIC_NODES_EXPANDED));
         }
 
         // 3-Solving-Problems-By-Searching/ex_27
@@ -335,6 +347,11 @@ namespace aima.test
             {
                 Assert.True(f[i] >= f[i - 1] - 1e-9);
             }
+            // as in the community answer: the order of expansion (the goal is tested, not
+            // expanded), and the cost
+            Assert.Equal("Lugoj, Mehadia, Dobreta, Craiova, Timisoara, Pitesti",
+                string.Join(", ", recorder.expanded.Select(n => (String)n.State)));
+            Assert.Equal(504.0, pathCost(astar));
         }
 
         // 3-Solving-Problems-By-Searching/ex_29
@@ -364,6 +381,60 @@ namespace aima.test
             var astar = new AStarSearch(new GraphSearch(), h);
             Assert.Equal("B, C, G", locations(astar.search(mapProblem(map, "S", "G"))));
             Assert.Equal(7.0, pathCost(astar));
+            // the graph of the community answer, where h(A) = 11 is the true cost from A
+            var answer = new ExtendableMap();
+            answer.addUnidirectionalLink("S", "A", 1.0);
+            answer.addUnidirectionalLink("S", "B", 1.0);
+            answer.addUnidirectionalLink("A", "C", 1.0);
+            answer.addUnidirectionalLink("B", "C", 3.0);
+            answer.addUnidirectionalLink("C", "G", 10.0);
+            var answerValues = new Dictionary<String, double> { { "S", 0 }, { "A", 11 }, { "B", 0 }, { "C", 0 }, { "G", 0 } };
+            var answerH = new FnHeuristic(s => answerValues[(String)s]);
+            foreach (String node in answerValues.Keys)
+            {
+                var ucs = new UniformCostSearch();
+                ucs.search(mapProblem(answer, node, "G"));
+                Assert.True(answerH.h(node) <= pathCost(ucs));
+            }
+            Assert.True(answerH.h("A") > answer.getDistance("A", "C").Value + answerH.h("C"));
+            // as in the community answer
+            var answerOptimal = new UniformCostSearch();
+            answerOptimal.search(mapProblem(answer, "S", "G"));
+            Assert.Equal(12.0, pathCost(answerOptimal));
+            var answerAstar = new AStarSearch(new GraphSearch(), answerH);
+            Assert.Equal("B, C, G", locations(answerAstar.search(mapProblem(answer, "S", "G"))));
+            Assert.Equal(14.0, pathCost(answerAstar));
+        }
+
+        private static readonly AAction ZERO = new DynamicAction("0");
+        private static readonly AAction ONE = new DynamicAction("1");
+
+        // 3-Solving-Problems-By-Searching/ex_30
+        [Fact]
+        public void Ch03Ex30AStarExpandsTheWholeTreeWithAnErrorOfOne()
+        {
+            // as in the community answer: a binary tree of depth d with steps of cost 2 and
+            // every leaf a goal; with h = h* - 1 off the goals, A* expands all the 2^d - 1
+            // nodes above them
+            for (int d = 1; d < 8; d++)
+            {
+                int depth = d;
+                var problem = new Problem("",
+                    new FnActions(s => ((String)s).Length < depth ? new[] { ZERO, ONE } : new AAction[0]),
+                    new FnResult((s, a) => (String)s + ((DynamicAction)a).getName()),
+                    new FnGoal(s => ((String)s).Length == depth),
+                    new FnStepCost((s, a, t) => 2.0));
+                // h* - 1 off the goals and 0 on them; the error 1 is within log2 h*
+                var h = new FnHeuristic(s => Math.Max(2 * (depth - ((String)s).Length) - 1, 0));
+                for (int k = 0; k < depth; k++)
+                {
+                    Assert.True(Math.Log(2 * (depth - k), 2) >= 1);
+                }
+                var astar = new AStarSearch(new GraphSearch(), h);
+                astar.search(problem);
+                Assert.Equal(2.0 * depth, pathCost(astar));
+                Assert.Equal((1 << depth) - 1, astar.getMetrics().getInt(QueueSearch.METRIC_NODES_EXPANDED));
+            }
         }
 
         // 3-Solving-Problems-By-Searching/ex_32
@@ -405,6 +476,8 @@ namespace aima.test
             greedy.search(mapProblem(romania, R.IASI, R.FAGARAS));
             Assert.Contains(R.NEAMT, forward.expanded.Select(n => (String)n.State));
             Assert.Equal(optimal, pathCost(greedy));
+            // as in the community answer: graph search still finds the optimal 530
+            Assert.Equal(530.0, optimal);
 
             // from Fagaras it expands only the states on the path
             var backward = new Recorder();
@@ -449,6 +522,15 @@ namespace aima.test
                 }
             }
             Assert.True(suboptimal > 0);
+            // as in the community answer, on its board 4 3 _ / 5 2 8 / 7 6 1 turned by
+            // 180 degrees, with each tile t renamed 9 - t, so that the goal has the blank
+            // in the corner as in the library
+            var answer = new EightPuzzleBoard(new[] { 8, 3, 2, 1, 7, 4, 0, 6, 5 });
+            Assert.Equal(12.0, manhattan(answer));
+            Assert.Equal(16, table.distance[answer]);
+            var misled = new AStarSearch(new GraphSearch(), twice);
+            misled.search(eightPuzzle(answer));
+            Assert.Equal(18.0, pathCost(misled));
         }
 
         // 3-Solving-Problems-By-Searching/ex_37
@@ -488,6 +570,16 @@ namespace aima.test
             Assert.Equal(3, actions.Count);
             var levels = (JugLevels)apply(problem, actions);
             Assert.Contains(1, levels.toArray());
+            // 468 states and a 3-action solution, as in the community answer
+            Assert.True(reachable(problem, problem.getInitialState()).Count <= 13 * 9 * 4);
+            Object jugs = problem.getInitialState();
+            var visited = new List<String> { string.Join(",", ((JugLevels)jugs).toArray()) };
+            foreach (AAction a in actions)
+            {
+                jugs = problem.getResultFunction().result(jugs, a);
+                visited.Add(string.Join(",", ((JugLevels)jugs).toArray()));
+            }
+            Assert.Equal(new List<String> { "0,0,0", "12,0,0", "4,8,0", "1,8,3" }, visited);
         }
 
         // missionaries and cannibals: the state is (missionaries, cannibals, boat) on the starting bank
@@ -536,6 +628,25 @@ namespace aima.test
             }
             Assert.Equal("0,0,0", state);
             Assert.Equal(11, new UniformCostSearch().search(problem).Count);
+            // as in the community answer: 20 safe states, 16 reachable, and this optimal path
+            int safeStates = 0;
+            for (int m = 0; m <= 3; m++)
+            {
+                for (int c = 0; c <= 3; c++)
+                {
+                    safeStates += safe(m, c) ? 2 : 0;
+                }
+            }
+            Assert.Equal(20, safeStates);
+            Assert.Equal(16, reachable(problem, problem.getInitialState()).Count);
+            Object crossing = problem.getInitialState();
+            var path = new List<Object> { crossing };
+            foreach (AAction a in actions)
+            {
+                crossing = problem.getResultFunction().result(crossing, a);
+                path.Add(crossing);
+            }
+            Assert.Equal("3,3,1 3,1,0 3,2,1 3,0,0 3,1,1 1,1,0 2,2,1 0,2,0 0,3,1 0,1,0 1,1,1 0,0,0", string.Join(" ", path));
         }
 
         // 3-Solving-Problems-By-Searching/ex_17
@@ -639,6 +750,11 @@ namespace aima.test
                 }
             }
             Assert.True(better > 0);
+            // as in the community answer, on its board 1 5 6 / 4 2 3 / 7 _ 8 turned by
+            // 180 degrees, with each tile t renamed 9 - t
+            var answer = new EightPuzzleBoard(new[] { 1, 0, 2, 6, 7, 5, 3, 4, 8 });
+            Assert.Equal("5 5 7 13", misplaced.h(answer) + " " + manhattan(answer) + " "
+                + gaschnig(answer.getState()) + " " + table.distance[answer]);
         }
 
         private class FnStepCost : StepCostFunction
@@ -691,7 +807,7 @@ namespace aima.test
             new[] { "AC", "E" }, new[] { "AB", "BC" }, new[] { "BB", "E" }, new[] { "BC", "AB" }
         };
 
-        private static Problem rewriting(String start)
+        private static Problem rewriting(String start, bool bothWays = true)
         {
             var actions = new FnActions(s =>
             {
@@ -699,6 +815,10 @@ namespace aima.test
                 var acts = new List<AAction>();
                 foreach (String[] rule in REWRITINGS)
                 {
+                    if (!bothWays && rule[0] == "BC")
+                    {
+                        continue;
+                    }
                     for (int i = str.IndexOf(rule[0], StringComparison.Ordinal); i >= 0;
                         i = str.IndexOf(rule[0], i + 1, StringComparison.Ordinal))
                     {
@@ -747,6 +867,58 @@ namespace aima.test
             Assert.Equal(64, space.Count);
             Assert.False(space.ContainsKey("E"));
             Assert.Empty(new BreadthFirstSearch().search(hard));
+            // as in the community answer, with the equalities used only left to right:
+            // 58 strings are reachable, and E is still not among them
+            Dictionary<Object, int> leftToRight = reachable(rewriting("ABABAECCEC", false), "ABABAECCEC");
+            Assert.Equal(58, leftToRight.Count);
+            Assert.False(leftToRight.ContainsKey("E"));
+            // painting a row of 3 floor squares: from an end the squares are painted
+            // along a Hamiltonian path (2|F| - 1 = 5 actions); from the middle there is
+            // none, and the optimal solution enters the middle square twice (6 actions),
+            // as in the community answer; a disconnected floor has no solution
+            Assert.Equal(5, painting(0, new[] { 0, 1, 2 }));
+            Assert.Equal(6, painting(1, new[] { 0, 1, 2 }));
+            Assert.Equal(-1, painting(0, new[] { 0, 2 }));
+        }
+
+        /**
+         * The fewest actions that paint a row of floor squares from the given
+         * square, or -1 if there are none: one paints the square under oneself or
+         * moves to an adjacent unpainted floor square; the state is "square:painted",
+         * the painted squares a bit mask.
+         */
+        private static int painting(int start, int[] floor)
+        {
+            int all = floor.Sum(q => 1 << q);
+            var paint = new DynamicAction("Paint");
+            var problem = new Problem(start + ":0",
+                new FnActions(s =>
+                {
+                    int[] st = ((String)s).Split(':').Select(int.Parse).ToArray();
+                    var acts = new List<AAction>();
+                    if ((st[1] & (1 << st[0])) == 0)
+                    {
+                        acts.Add(paint);
+                    }
+                    foreach (int q in new[] { st[0] - 1, st[0] + 1 })
+                    {
+                        if (floor.Contains(q) && (st[1] & (1 << q)) == 0)
+                        {
+                            acts.Add(new DynamicAction(q.ToString()));
+                        }
+                    }
+                    return acts;
+                }),
+                new FnResult((s, a) =>
+                {
+                    int[] st = ((String)s).Split(':').Select(int.Parse).ToArray();
+                    String name = ((DynamicAction)a).getName();
+                    return name == "Paint" ? st[0] + ":" + (st[1] | (1 << st[0])) : name + ":" + st[1];
+                }),
+                new FnGoal(s => int.Parse(((String)s).Split(':')[1]) == all));
+            Dictionary<Object, int> depth = reachable(problem, problem.getInitialState());
+            var goals = depth.Where(e => problem.isGoalState(e.Key)).Select(e => e.Value).ToList();
+            return goals.Count == 0 ? -1 : goals.Min();
         }
 
         // a maze, with the exit at (8, 4) on the border
@@ -890,6 +1062,9 @@ namespace aima.test
             Assert.Equal(1023, states);
             solutions.Sort(StringComparer.Ordinal);
             Assert.Equal(new List<String> { "BRBRBRBRB", "RBRBRBRBR" }, solutions);
+            // the two checkerboards, with 5 and 4 red sub-squares (45 and 36 recolourings
+            // of the all-blue grid), as in the community answer
+            Assert.Equal(new List<int> { 36, 45 }, solutions.Select(sol => 9 * sol.Count(ch => ch == 'R')).OrderBy(x => x).ToList());
             var actions = new BreadthFirstSearch(new TreeSearch()).search(problem);
             Assert.Equal(9, actions.Count);
             Assert.True(colored((String)apply(problem, actions)));
@@ -934,6 +1109,117 @@ namespace aima.test
             var aradOradea = new UniformCostSearch();
             aradOradea.search(meeting(R.ARAD, R.ORADEA));
             Assert.True(D(R.ARAD, R.ORADEA) > pathCost(aradOradea));
+            // a chain A-B-C-D and a triangle D-E-F, friends in D and A: they meet after
+            // 3 turns, and only if some friend visits a city twice, as in the community
+            // answer; the state is "i|j|cities seen by i|cities seen by j"
+            var roads = new Dictionary<char, String>
+            {
+                ['A'] = "B", ['B'] = "AC", ['C'] = "BD", ['D'] = "CEF", ['E'] = "DF", ['F'] = "DE"
+            };
+            Func<bool, Problem> chainTriangle = noRevisits => new Problem("D|A|D|A",
+                new FnActions(s =>
+                {
+                    String[] w = ((String)s).Split('|');
+                    return roads[w[0][0]].SelectMany(x => roads[w[1][0]]
+                        .Where(y => !noRevisits || (!w[2].Contains(x) && !w[3].Contains(y)))
+                        .Select(y => (AAction)new DynamicAction(x + "|" + y)));
+                }),
+                new FnResult((s, a) =>
+                {
+                    String[] w = ((String)s).Split('|');
+                    String[] m = ((DynamicAction)a).getName().Split('|');
+                    return m[0] + "|" + m[1] + "|" + String.Concat((w[2] + m[0]).Distinct().OrderBy(ch => ch))
+                        + "|" + String.Concat((w[3] + m[1]).Distinct().OrderBy(ch => ch));
+                }),
+                new FnGoal(s => ((String)s)[0] == ((String)s)[2]));
+            Assert.Equal(3, new BreadthFirstSearch().search(chainTriangle(false)).Count);
+            Assert.Empty(new BreadthFirstSearch().search(chainTriangle(true)));
+        }
+
+        /** The states of the n-queens formulation that adds a queen to the leftmost empty column, in a row not attacked. */
+        private static int queenStates(int n, List<int> rows)
+        {
+            int count = 1;
+            if (rows.Count < n)
+            {
+                for (int row = 0; row < n; row++)
+                {
+                    int column = rows.Count;
+                    if (!rows.Where((r, c) => r == row || Math.Abs(r - row) == column - c).Any())
+                    {
+                        rows.Add(row);
+                        count += queenStates(n, rows);
+                        rows.RemoveAt(rows.Count - 1);
+                    }
+                }
+            }
+            return count;
+        }
+
+        private static BigInteger factorial(int n)
+        {
+            BigInteger f = 1;
+            for (int i = 2; i <= n; i++)
+            {
+                f *= i;
+            }
+            return f;
+        }
+
+        private static String scientific(double x, String format)
+        {
+            return x.ToString(format, CultureInfo.InvariantCulture);
+        }
+
+        // 3-Solving-Problems-By-Searching/ex_7
+        [Fact]
+        public void Ch03Ex7StatesOfTheIncrementalNQueensFormulation()
+        {
+            Assert.Equal(2057, queenStates(8, new List<int>())); // as in the community answer
+            Assert.Equal(35539, queenStates(10, new List<int>())); // as in the community answer
+            Assert.Equal(34.0, Math.Round(Math.Pow((double)factorial(8), 1.0 / 3))); // as in the community answer
+            Assert.Equal(154.0, Math.Round(Math.Pow((double)factorial(10), 1.0 / 3))); // as in the community answer
+            // a queen attacks at most 3 squares of the next column, so the product of
+            // n - 3i over the queens placed bounds from below the number of states, and its
+            // cube is at least n!
+            for (int n = 1; n < 40; n++)
+            {
+                BigInteger bound = 1;
+                for (int i = 0; i < (n + 2) / 3; i++)
+                {
+                    bound *= n - 3 * i;
+                }
+                Assert.True(BigInteger.Pow(bound, 3) >= factorial(n));
+            }
+            Assert.Equal("6.7e+09", scientific(Math.Pow((double)factorial(28), 1.0 / 3), "0.0e+00")); // as in the community answer
+            Assert.Equal("6.4e+10", scientific(Math.Pow((double)factorial(30), 1.0 / 3), "0.0e+00")); // as in the community answer
+            Assert.Equal("6.4e+11", scientific(Math.Pow((double)factorial(32), 1.0 / 3), "0.0e+00")); // as in the community answer
+        }
+
+        // 3-Solving-Problems-By-Searching/ex_19
+        [Fact]
+        public void Ch03Ex19WoodenRailwayPiecesAndTheSizeOfTheStateSpace()
+        {
+            // the count, the pegs and the holes of the straight pieces, the curved
+            // pieces, and the forks with two pegs and with two holes
+            int[][] pieces = { new[] { 12, 1, 1 }, new[] { 16, 1, 1 }, new[] { 2, 2, 1 }, new[] { 2, 1, 2 } };
+            int pegs = pieces.Sum(p => p[0] * p[1]);
+            int holes = pieces.Sum(p => p[0] * p[2]);
+            Assert.Equal((34, 34), (pegs, holes)); // as in the community answer
+            Assert.Equal((32, 33), (pegs - 2, holes - 1)); // as in the community answer
+            Assert.Equal((33, 32), (pegs - 1, holes - 2)); // as in the community answer
+            int openConnectors = 2 + pieces[2][0] + pieces[3][0];
+            Assert.Equal(6, openConnectors); // as in the community answer
+            BigInteger bound = 1;
+            for (int k = 1; k < 32; k++)
+            {
+                bound *= openConnectors * 4 * (32 - k);
+            }
+            Assert.Equal(BigInteger.Pow(24, 31) * factorial(31), bound);
+            Assert.Equal("5e+76", scientific((double)bound, "0e+00")); // as in the community answer
+            BigInteger identical = factorial(12) * factorial(16) * 2 * 2;
+            Assert.Equal("4e+22", scientific((double)identical, "0e+00")); // as in the community answer
+            Assert.Equal("1e+54", scientific((double)bound / (double)identical, "0e+00")); // as in the community answer
         }
 
         // convex polygonal obstacles, counterclockwise
@@ -1071,9 +1357,16 @@ namespace aima.test
          */
         private static double iterativeLengthening(Problem p)
         {
+            return iterativeLengthening(p, out int iterations);
+        }
+
+        private static double iterativeLengthening(Problem p, out int iterations)
+        {
             double limit = 0;
+            iterations = 0;
             while (true)
             {
+                iterations++;
                 double next = double.PositiveInfinity;
                 double found = costLimited(p, p.getInitialState(), 0, limit, ref next, new List<Object>());
                 if (!double.IsNaN(found))
@@ -1130,7 +1423,35 @@ namespace aima.test
             var tspUcs = new UniformCostSearch();
             assertSolves(tsp, tspUcs.search(tsp));
             Assert.Equal(pathCost(tspUcs), iterativeLengthening(tsp), 9);
+            // as in the community answer: d + 1 iterations with unit costs, and about one
+            // iteration per node with real-valued costs, on the 5 cities of the answer
+            foreach (EightPuzzleBoard board in table.order.Where(b => table.distance[b] == 8).Take(2))
+            {
+                iterativeLengthening(eightPuzzle(board), out int unitIterations);
+                Assert.Equal(9, unitIterations);
+            }
+            var answer = new TravelingSalesmanProblem(CITIES_21);
+            var answerUcs = new UniformCostSearch();
+            answerUcs.search(answer);
+            Assert.Equal(1.788, Math.Round(pathCost(answerUcs), 3));
+            Assert.Equal(pathCost(answerUcs), iterativeLengthening(answer, out int realIterations), 9);
+            Assert.Equal("49 48", realIterations + " " + answerUcs.getMetrics().getInt(QueueSearch.METRIC_NODES_EXPANDED));
         }
+
+        // the cities of the community answers of exercises 3.21 and 3.26
+        private static readonly double[,] CITIES_21 =
+        {
+            { 0.16494947983319797, 0.6897669242175674 }, { 0.6349999404047206, 0.4791004720574512 },
+            { 0.21601434789390284, 0.7926333582002464 }, { 0.8078543019534277, 0.5124562396375931 },
+            { 0.5050841534700117, 0.2360563634962105 }
+        };
+
+        private static readonly double[,] CITIES_26 =
+        {
+            { 0.7472912662232836, 0.20275263234590968 }, { 0.20515865409715361, 0.6007571260930179 },
+            { 0.056757287143710644, 0.7763286005792798 }, { 0.7644111475143869, 0.04173628039785637 },
+            { 0.6833949433521145, 0.5027374637992491 }
+        };
 
         // 3-Solving-Problems-By-Searching/ex_24
         [Fact]
@@ -1139,24 +1460,28 @@ namespace aima.test
             // the state is "x,y,dirt", dirt a bit mask of the squares y * 3 + x, y = 0 the top row
             var moves = new Dictionary<String, int[]>
             {
-                ["Left"] = new[] { -1, 0 }, ["Right"] = new[] { 1, 0 }, ["Up"] = new[] { 0, -1 }, ["Down"] = new[] { 0, 1 }
+                ["Up"] = new[] { 0, -1 }, ["Down"] = new[] { 0, 1 }, ["Left"] = new[] { -1, 0 }, ["Right"] = new[] { 1, 0 }
             };
             var suck = new DynamicAction("Suck");
+            // the states generated, counted by the result function
+            var generated = new int[1];
             var problem = new Problem("1,1,7",
                 new FnActions(s =>
                 {
                     int[] st = xy(s);
-                    var acts = moves.Where(m => st[0] + m.Value[0] >= 0 && st[0] + m.Value[0] < 3
-                            && st[1] + m.Value[1] >= 0 && st[1] + m.Value[1] < 3)
-                        .Select(m => (AAction)new DynamicAction(m.Key)).ToList();
+                    var acts = new List<AAction>();
                     if ((st[2] & (1 << (st[1] * 3 + st[0]))) != 0)
                     {
                         acts.Add(suck);
                     }
+                    acts.AddRange(moves.Where(m => st[0] + m.Value[0] >= 0 && st[0] + m.Value[0] < 3
+                            && st[1] + m.Value[1] >= 0 && st[1] + m.Value[1] < 3)
+                        .Select(m => (AAction)new DynamicAction(m.Key)));
                     return acts;
                 }),
                 new FnResult((s, a) =>
                 {
+                    generated[0]++;
                     int[] st = xy(s);
                     String name = ((DynamicAction)a).getName();
                     if (name == "Suck")
@@ -1168,20 +1493,36 @@ namespace aima.test
                 new FnGoal(s => xy(s)[2] == 0));
             var ucs = new UniformCostSearch();
             assertSolves(problem, ucs.search(problem));
-            // the number of dirty squares is admissible, as each needs a Suck
-            var astar = new AStarSearch(new GraphSearch(), new FnHeuristic(s =>
+            // the number of dirty squares, each needing a Suck, plus the distance to the
+            // farthest of them is admissible
+            var h = new FnHeuristic(s =>
             {
-                int dirt = xy(s)[2], count = 0;
-                for (; dirt != 0; dirt &= dirt - 1)
+                int[] st = xy(s);
+                int count = 0, farthest = 0;
+                for (int square = 0; square < 9; square++)
                 {
-                    count++;
+                    if ((st[2] & (1 << square)) != 0)
+                    {
+                        count++;
+                        farthest = Math.Max(farthest, Math.Abs(square % 3 - st[0]) + Math.Abs(square / 3 - st[1]));
+                    }
                 }
-                return count;
-            }));
-            assertSolves(problem, astar.search(problem));
-            // up, suck, left, suck, right, right, suck
+                return count + farthest;
+            });
+            var astar = new AStarSearch(new GraphSearch(), h);
+            var plan = astar.search(problem);
+            assertSolves(problem, plan);
             Assert.Equal(7.0, pathCost(ucs));
             Assert.Equal(7.0, pathCost(astar));
+            // as in the community answer: the plan, and the states generated by each search
+            var counts = new List<int>();
+            foreach (Search search in new Search[] { new AStarSearch(new GraphSearch(), h), new BreadthFirstSearch(), new UniformCostSearch() })
+            {
+                generated[0] = 0;
+                search.search(problem);
+                counts.Add(generated[0]);
+            }
+            Assert.Equal("Up, Suck, Left, Suck, Right, Right, Suck | 64 114 145", names(plan) + " | " + string.Join(" ", counts));
         }
 
         // n vehicles on an n x n grid: the state is "x,y;x,y;...", vehicle i in position i
@@ -1295,6 +1636,14 @@ namespace aima.test
                     // the sum, and with hops even the maximum, overestimate some states
                     Assert.True(cost.Any(e => single(e.Key).Sum() > e.Value));
                     Assert.True(cost.Any(e => single(e.Key).Max() > e.Value));
+                    // the maximum overestimates 126 states; the community answer counts
+                    // 130, as it lets two adjacent vehicles swap squares
+                    Assert.Equal(126, cost.Count(e => single(e.Key).Max() > e.Value));
+                    // as in the community answer: with vehicle 2 on its goal, vehicle 1
+                    // hops over it while vehicle 3 moves up, so the true cost 1 is below
+                    // the maximum 2 of the single distances
+                    Assert.Contains(string.Join(";", goal.Select(g => g[0] + "," + g[1])), vehicleMoves(n, positions("0,2;1,2;0,1")));
+                    Assert.Equal(new List<int> { 2, 0, 1 }, single("0,2;1,2;0,1"));
                 }
             }
         }
@@ -1374,6 +1723,11 @@ namespace aima.test
                 Assert.Equal((double)apart.Count, pathCost(sumSearch));
                 Assert.Equal(h(c[0]).Sum(), apart.Count);
             }
+            // as in the community answer: both take 4 actions, and the sum of the
+            // single-knight costs overestimates
+            Assert.Equal(4, new BreadthFirstSearch().search(knights("0,0;1,0", "4,4;3,4", true)).Count);
+            Assert.Equal(4, new BreadthFirstSearch().search(knights("0,0;4,4", "4,4;0,0", true)).Count);
+            Assert.Equal(6, single("0,0", "4,4") + single("1,0", "3,4"));
         }
 
         // 3-Solving-Problems-By-Searching/ex_38
@@ -1478,6 +1832,13 @@ namespace aima.test
             Assert.True(total["linearConflict"] <= total["manhattan"]);
             Assert.True(total["manhattan"] <= total["misplaced"]);
             Assert.True(total["gaschnig"] <= total["misplaced"]);
+            // with the goal of Nilsson's sequence score (blank in the centre), 181440
+            // states are reachable and the farthest are 30 moves away, as in the
+            // community answer
+            var centre = new EightPuzzleBoard(new[] { 1, 2, 3, 8, 0, 4, 7, 6, 5 });
+            Dictionary<Object, int> fromCentre = reachable(eightPuzzle(centre), centre);
+            Assert.Equal(181440, fromCentre.Count);
+            Assert.Equal(30, fromCentre.Values.Max());
         }
     }
 }
