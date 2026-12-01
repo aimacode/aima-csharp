@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using aima.core.environment.wumpusworld;
 using aima.core.logic.propositional.inference;
 using aima.core.logic.propositional.kb;
 using aima.core.logic.propositional.kb.data;
@@ -820,6 +821,104 @@ namespace aima.test
             // while b flips the state
             KnowledgeBase flip = kbOf("S1 <=> (S0 & A0) | (~S0 & B0)", "A0 | B0", "~(A0 & B0)", "~S0", "B0");
             Assert.True(resolutionEntails(flip, "S1"));
+        }
+            /** What the whole history of percepts entails: the literals of every perceived square. */
+        private static Dictionary<(char, int, int), bool> fullKB(OneCNFWumpusAgent agent)
+        {
+            Dictionary<(char, int, int), bool> literals = new Dictionary<(char, int, int), bool>();
+            foreach (KeyValuePair<(int, int), (bool, bool)> o in agent.getObservations())
+            {
+                (int x, int y) = o.Key;
+                literals[('B', x, y)] = o.Value.Item1;
+                literals[('S', x, y)] = o.Value.Item2;
+                literals[('P', x, y)] = false;
+                literals[('W', x, y)] = false;
+            }
+            return WumpusBeliefs.entailedLiterals(4, literals);
+        }
+
+        private static (int, int) squareOf(WumpusEnvironment env, OneCNFWumpusAgent agent)
+        {
+            Room room = env.getAgentPosition(agent).getRoom();
+            return (room.getX(), room.getY());
+        }
+
+        private static bool isTrue(Dictionary<(char, int, int), bool> literals, char kind, (int, int) square)
+        {
+            return literals.TryGetValue((kind, square.Item1, square.Item2), out bool v) && v;
+        }
+
+        // 7-Logical-Agents/ex_35
+        [Fact]
+        public void Ch07Ex35HybridAgentWithAOneCnfBeliefState()
+        {
+            // the world of Figure 7.2: [2,1] is breezy, [1,2] is not, so only the full KB knows P(3,1)
+            Dictionary<bool, Dictionary<(char, int, int), bool>> beliefs =
+                new Dictionary<bool, Dictionary<(char, int, int), bool>>();
+            foreach (bool extra in new[] { false, true })
+            {
+                WumpusCave cave = new WumpusCave(4, 4);
+                cave.setWumpus(new Room(1, 3));
+                cave.setGold(new Room(2, 3));
+                foreach (Room pit in new[] { new Room(3, 1), new Room(3, 3), new Room(4, 4) })
+                {
+                    cave.setPit(pit, true);
+                }
+                OneCNFWumpusAgent agent = new OneCNFWumpusAgent(4, extra);
+                WumpusEnvironment env = new WumpusEnvironment(cave);
+                env.addAgent(agent);
+                HashSet<(int, int)> firstSquares = new HashSet<(int, int)> { (1, 1), (2, 1), (1, 2) };
+                for (int step = 0; step < 50 && !agent.getObservations().Keys.ToHashSet().SetEquals(firstSquares); step++)
+                {
+                    env.step();
+                }
+                Assert.True(agent.getObservations().Keys.ToHashSet().SetEquals(firstSquares));
+                beliefs[extra] = agent.getBelief();
+                Assert.True(isTrue(fullKB(agent), 'P', (3, 1)));
+                Assert.True(isTrue(fullKB(agent), 'W', (1, 3)));
+            }
+            Assert.False(beliefs[false].ContainsKey(('P', 3, 1)));
+            Assert.True(isTrue(beliefs[false], 'W', (1, 3)));
+            Assert.True(isTrue(beliefs[true], 'P', (3, 1)));
+            // on random caves the 1-CNF belief state is sound, and with B and S it is complete
+            Dictionary<bool, int> unsafeEntries = new Dictionary<bool, int> { [false] = 0, [true] = 0 };
+            for (int seed = 0; seed < 120; seed++)
+            {
+                foreach (bool extra in new[] { false, true })
+                {
+                    OneCNFWumpusAgent agent = new OneCNFWumpusAgent(4, extra);
+                    WumpusEnvironment env = new WumpusEnvironment(WumpusCave.random(4, 0.2, new Random(seed)));
+                    env.addAgent(agent);
+                    for (int step = 0; step < 200 && !env.isDone(); step++)
+                    {
+                        Dictionary<(char, int, int), bool> known = fullKB(agent);
+                        (int, int) before = squareOf(env, agent);
+                        env.step();
+                        (int, int) square = squareOf(env, agent);
+                        if (!square.Equals(before) && (isTrue(known, 'P', square) || isTrue(known, 'W', square)))
+                        {
+                            unsafeEntries[extra]++;
+                        }
+                        if (!agent.isAlive())
+                        {
+                            continue;
+                        }
+                        Assert.Equal(square, agent.getLocation());
+                        Dictionary<(char, int, int), bool> full = fullKB(agent);
+                        Dictionary<(char, int, int), bool> belief = agent.getBelief()
+                            .Where(l => l.Key.Item1 == 'P' || l.Key.Item1 == 'W')
+                            .ToDictionary(l => l.Key, l => l.Value);
+                        Assert.All(belief, l => Assert.True(full.TryGetValue(l.Key, out bool v) && v == l.Value));
+                        if (extra)
+                        {
+                            Assert.Equal(full.Count, belief.Count);
+                        }
+                    }
+                }
+            }
+            // only the agent without the extra symbols walks into squares the full KB proves unsafe
+            Assert.Equal(0, unsafeEntries[true]);
+            Assert.True(unsafeEntries[false] > 0);
         }
     }
 }
