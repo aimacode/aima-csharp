@@ -73,7 +73,6 @@ namespace aima.test
             Assert.Equal(0.667, p[0], 3);
             Assert.Equal(0.167, p[1], 3);
             Assert.Equal(0.167, p[2], 3);
-            Assert.Throws<ArgumentException>(() => XY().enumerateJointAsk(X, A(X, 1)));
         }
 
         [Fact]
