@@ -19,7 +19,8 @@ namespace aima.core.logic.planning
      * constraints that F_t = F_t+1 unless action_t is one of the actions which
      * have F or its negation among their effects. The CSP is built and solved for
      * T = 1, 2, ... up to the given solution length, and the first solution gives
-     * the plan.<br>
+     * the plan; a goal which holds in the initial state gives the empty plan (of
+     * length T = 0) for any solution length, as SATPLAN does.<br>
      * <br>
      * The predicates which appear in no effect are static: the ground actions
      * whose static preconditions do not hold in the initial state are dropped, as
@@ -57,6 +58,11 @@ namespace aima.core.logic.planning
             if (!initialState.satisfies(problem.getGoal().Where(l => !isFluent(l)).ToList()))
             {
                 return null;
+            }
+            // the plan of length 0 comes first, as in SATPLAN (for t = 0 to T_max)
+            if (initialState.satisfies(problem.getGoal()))
+            {
+                return new List<ActionSchema>();
             }
             List<ActionSchema> actions = problem.getPropositionalisedActions()
                 .Where(a => initialState.satisfies(a.getPrecondition().Where(l => !isFluent(l)).ToList()))
