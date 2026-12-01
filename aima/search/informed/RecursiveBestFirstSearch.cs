@@ -143,8 +143,10 @@ namespace aima.core.search.informed
             {
                 // best <- the lowest f-value node in successors
                 int bestIndex = getBestFValueIndex(f);
-                // if best.f > f_limit then return failure, best.f
-                if (f[bestIndex] > fLimit)
+                // if best.f > f_limit then return failure, best.f; a best.f of
+                // infinity means that every successor failed, which would
+                // otherwise loop forever under the infinite limit of the root
+                if (f[bestIndex] > fLimit || f[bestIndex] == INFINITY)
                 {
                     return getResult(node, null, f[bestIndex]);
                 }

@@ -19,10 +19,7 @@ namespace aima.core.environment.eightpuzzle
         private int getNumberOfMisplacedTiles(EightPuzzleBoard board)
         {
             int numberOfMisplacedTiles = 0;
-            if (!(board.getLocationOf(0).Equals(new XYLocation(0, 0))))
-            {
-                numberOfMisplacedTiles++;
-            }
+            // the blank is not a tile: counting it would overestimate the cost
             if (!(board.getLocationOf(1).Equals(new XYLocation(0, 1))))
             {
                 numberOfMisplacedTiles++;
