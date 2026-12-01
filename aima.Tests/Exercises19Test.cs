@@ -32,7 +32,7 @@ namespace aima.test
             }
             domain.addPredicate("Nationality");
             domain.addPredicate("Language");
-            FOLKnowledgeBase kb = new FOLKnowledgeBase(domain, new FOLTFMResolution(10 * 1000));
+            FOLKnowledgeBase kb = new FOLKnowledgeBase(domain, new FOLOTTERLikeTheoremProver(10 * 1000, false));
             // the determination: the nationality determines the language
             string determination = "(((Nationality(x,n) AND Nationality(y,n)) AND Language(x,l)) => Language(y,l))";
             Assert.Single(kb.convertToClauses(kb.tell(determination)));
