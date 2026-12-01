@@ -223,5 +223,50 @@ namespace aima.test
                 Assert.Contains(clause(expected), remaining);
             }
         }
+
+        // Edge cases
+
+        [Fact]
+        public void ChainingOnAnEmptyKnowledgeBaseAndOnAFact()
+        {
+            foreach (Func<InferenceProcedure> infp in new Func<InferenceProcedure>[] { () => new FOLFCAsk(), () => new FOLBCAsk() })
+            {
+                FOLKnowledgeBase empty = new FOLKnowledgeBase(DomainFactory.kingsDomain(), infp());
+                assertFalse(empty.ask(query("King", new Constant("John"))));
+                assertFalse(empty.ask(query("King", new Variable("x"))));
+                // a ground fact is proved with no bindings
+                InferenceResult answer = FOLKnowledgeBaseFactory.createKingsKnowledgeBase(infp())
+                    .ask(query("King", new Constant("John")));
+                assertTrue(answer, 1);
+                Assert.Empty(answer.getProofs()[0].getAnswerBindings());
+            }
+        }
+
+        [Fact]
+        public void SubstAndCNFOfTheSimplestSentences()
+        {
+            // the empty substitution changes nothing
+            Assert.Equal(crusades.parse("King(x)"), subst(new Dictionary<Variable, Term>(), "King(x)"));
+            FOLParser parser = new FOLParser(DomainFactory.kingsDomain());
+            CNFConverter converter = new CNFConverter(parser);
+            // an atom is a single unit clause
+            Assert.Equal("[King(John)]", converter.convertToCNF(parser.parse("King(John)")).ToString());
+            Assert.Equal(1, converter.convertToCNF(parser.parse("NOT(King(John))")).getNumberOfClauses());
+        }
+
+        [Fact]
+        public void SubsumptionOfNoClausesAndOfASingleClause()
+        {
+            Assert.Empty(SubsumptionElimination.findSubsumedClauses(new List<Clause>()));
+            FOLParser parser = new FOLParser(DomainFactory.kingsDomain());
+            List<Clause> one = new CNFConverter(parser).convertToCNF(parser.parse("(King(x) OR Evil(x))")).getConjunctionOfClauses();
+            Assert.Empty(SubsumptionElimination.findSubsumedClauses(one));
+            // a unit clause subsumes a longer instance of it
+            List<Clause> two = new CNFConverter(parser).convertToCNF(parser.parse("King(x)")).getConjunctionOfClauses();
+            two.AddRange(new CNFConverter(parser).convertToCNF(parser.parse("(King(John) OR Evil(John))")).getConjunctionOfClauses());
+            List<Clause> subsumed = SubsumptionElimination.findSubsumedClauses(two);
+            Assert.Single(subsumed);
+            Assert.Equal(two[1], subsumed[0]);
+        }
     }
 }

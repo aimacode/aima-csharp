@@ -253,5 +253,34 @@ namespace aima.test
             // the middle variable links the two literals
             Assert.Equal(body[0].getTerms()[1], body[1].getTerms()[0]);
         }
+
+        [Fact]
+        public void LearnersOnNoExamplesAndOnASingleExample()
+        {
+            // no examples leave the hypothesis as it is
+            Hypothesis pizza = new Hypothesis(D(("Pizza", "Yes")));
+            Assert.Equal(pizza, CurrentBestLearning.learn(new List<KnowledgeExample>(), pizza, new Random(1)));
+            // a single positive example generalizes the empty hypothesis
+            List<KnowledgeExample> one = PARTY.Take(1).ToList();
+            Hypothesis h = CurrentBestLearning.learn(one, new Hypothesis(), new Random(1));
+            Assert.NotNull(h);
+            Assert.True(h.isConsistent(one));
+            List<Hypothesis> V = aima.core.learning.knowledge.VersionSpaceLearning.learn(one);
+            Assert.NotEmpty(V);
+            Assert.All(V, v => Assert.True(v.isConsistent(one)));
+
+            // no examples and a single one are determined by no attribute
+            Assert.Empty(MinimalConsistentDet.find(new List<KnowledgeExample>(), new List<string> { "Pizza", "Soda" }));
+            Assert.Empty(MinimalConsistentDet.find(one, new List<string> { "Pizza", "Soda" }));
+            // contradictory examples are determined by no set of attributes
+            List<KnowledgeExample> contradictory = new List<KnowledgeExample>
+            {
+                E(true, ("Pizza", "Yes")), E(false, ("Pizza", "Yes"))
+            };
+            Assert.Null(MinimalConsistentDet.find(contradictory, new List<string> { "Pizza" }));
+
+            // FOIL with no positive examples learns no clause
+            Assert.Empty(SmallFamily().foil(new List<Dictionary<string, string>>(), ParentNegative(), PARENT));
+        }
     }
 }
