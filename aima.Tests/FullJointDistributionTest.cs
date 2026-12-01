@@ -115,5 +115,23 @@ namespace aima.test
             Assert.Equal(Toothache().GetHashCode(), Toothache().GetHashCode());
             Assert.NotEqual(XY(), Toothache());
         }
+
+        [Fact]
+        public void EdgeCases()
+        {
+            FullJointDistribution P = XY();
+            // no evidence: the sum of all the entries
+            Assert.Equal(1.0, P.enumerateJoint(), 9);
+            // evidence of probability zero: P(X = 1 | Y = 0) is 0, not NaN
+            Assert.Equal(0.0, P.enumerateJoint(A(X, 1), A(Y, 0)), 9);
+            Assert.Equal(0.0, P.probabilityOf(new[] { A(X, 0) }, new[] { A(X, 1), A(Y, 0) }), 9);
+            // a single variable: the query with no evidence is the table itself
+            FullJointDistribution single = new FullJointDistribution(new double[] { 0.25, 0.75 }, Y);
+            Assert.Equal(new[] { 0.25, 0.75 }, single.enumerateJointAsk(Y).getValues());
+            Assert.True(single.isIndependent(Y));
+            // a probability of one: the other value is impossible
+            FullJointDistribution certain = new FullJointDistribution(new double[] { 1, 0 }, Y);
+            Assert.Equal(new[] { 1.0, 0.0 }, certain.enumerateJointAsk(Y).getValues());
+        }
     }
 }

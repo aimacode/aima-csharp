@@ -277,5 +277,52 @@ namespace aima.test
                 new BayesNet(new FullCPTNode(ExampleRV.RAIN_tm1_RV, new double[] { 0.5, 0.5 })),
                 X_0_to_X_1, new List<RandomVariable>(), rain_tm1));
         }
+
+        [Fact]
+        public void ForwardBackwardWithoutEvidence()
+        {
+            HMMForwardBackward uw = new HMMForwardBackward(HMMExampleFactory.getUmbrellaWorldModel());
+            CategoricalDistribution prior = new ProbabilityTable(new double[] { 0.5, 0.5 }, ExampleRV.RAIN_t_RV);
+            Assert.Empty(uw.forwardBackward(new List<List<AssignmentProposition>>(), prior));
+        }
+
+        [Fact]
+        public void FixedLagSmoothingWithLag0IsFiltering()
+        {
+            FixedLagSmoothing fls = new FixedLagSmoothing(HMMExampleFactory.getUmbrellaWorldModel(), 0);
+            HMMForwardBackward uw = new HMMForwardBackward(HMMExampleFactory.getUmbrellaWorldModel());
+            CategoricalDistribution f = new ProbabilityTable(new double[] { 0.5, 0.5 }, ExampleRV.RAIN_t_RV);
+            foreach (bool u in new[] { true, true, false, true })
+            {
+                f = uw.forward(f, Umbrella(u));
+                CategoricalDistribution smoothed = fls.fixedLagSmoothing(Umbrella(u));
+                Assert.NotNull(smoothed);
+                AssertClose(f.getValues(), smoothed.getValues(), 1e-9);
+            }
+        }
+
+        [Fact]
+        public void ParticleFilteringWithASingleParticle()
+        {
+            ParticleFiltering pf = new ParticleFiltering(1, DynamicBayesNetExampleFactory.getUmbrellaWorldNetwork(),
+                new CSharpRandomizer(new Random(12)));
+            AssignmentProposition[][] S = pf.particleFiltering(new AssignmentProposition[] { new AssignmentProposition(ExampleRV.UMBRELLA_t_RV, true) });
+            Assert.Single(S);
+            Assert.Single(S[0]);
+            Assert.Equal(ExampleRV.RAIN_t_RV, S[0][0].getTermVariable());
+        }
+
+        [Fact]
+        public void NormalizingAProbabilityTable()
+        {
+            // all zeros are left as they are, a table that sums to one too,
+            // and a single entry becomes 1
+            ProbabilityTable zeros = new ProbabilityTable(new double[] { 0.0, 0.0 }, ExampleRV.RAIN_t_RV);
+            Assert.Equal(new[] { 0.0, 0.0 }, zeros.normalize().getValues());
+            ProbabilityTable one = new ProbabilityTable(new double[] { 0.25, 0.75 }, ExampleRV.RAIN_t_RV);
+            Assert.Equal(new[] { 0.25, 0.75 }, one.normalize().getValues());
+            ProbabilityTable certain = new ProbabilityTable(new double[] { 0.0, 3.0 }, ExampleRV.RAIN_t_RV);
+            Assert.Equal(new[] { 0.0, 1.0 }, certain.normalize().getValues());
+        }
     }
 }
