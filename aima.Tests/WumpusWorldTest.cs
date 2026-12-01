@@ -476,5 +476,18 @@ namespace aima.test
             agent.execute(breeze);
             Assert.True(agent.getBelief()[('B', 2, 1)]);
         }
+
+        [Fact]
+        public void PlanRouteAndShotWithoutAPath()
+        {
+            // the goal is cut off from the agent by the rooms not allowed: no
+            // route and no shot, the empty plan for both
+            HybridWumpusAgent hwa = new HybridWumpusAgent(4, 4, new AgentPosition(1, 1, AgentPosition.Orientation.FACING_EAST));
+            LinkedHashSet<Room> allowed = rooms(1, 1, 3, 3);
+            Assert.Empty(hwa.planRouteToRooms(rooms(3, 3), allowed));
+            // no square in line with the wumpus can be reached either, so
+            // there is no shot to plan (a SHOOT from (1, 1) would miss it)
+            Assert.Empty(hwa.planShot(rooms(3, 3), allowed));
+        }
     }
 }
