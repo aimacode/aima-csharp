@@ -554,5 +554,245 @@ namespace aima.test
             // politicians expand, the Fed contracts
             Assert.Equal((2, 0), (survivors.rows[0], survivors.cols[0]));
         }
+
+        // 17-Making-Complex-Decision/ex_6
+        [Fact]
+        public void Ch17Ex6RewardFormulationsShareTheOptimalPolicy()
+        {
+            Random random = new Random(6);
+            string[] S = { "a", "b", "c" }, A = { "x", "y" };
+            double gamma = 0.9;
+            for (int trial = 0; trial < 5; trial++)
+            {
+                // T[s][a][s1] and R3[s][a][s1] = R(s, a, s1)
+                double[][][] T = new double[3][][], R3 = new double[3][][];
+                for (int s = 0; s < 3; s++)
+                {
+                    T[s] = new double[2][];
+                    R3[s] = new double[2][];
+                    for (int a = 0; a < 2; a++)
+                    {
+                        double[] w = S.Select(x => random.NextDouble() + 0.05).ToArray();
+                        T[s][a] = w.Select(x => x / w.Sum()).ToArray();
+                        R3[s][a] = S.Select(x => random.NextDouble() * 2 - 1).ToArray();
+                    }
+                }
+                double R2(int s, int a) => Enumerable.Range(0, 3).Sum(s1 => T[s][a][s1] * R3[s][a][s1]);
+                string Solve(Func<int, int, double[], double> q)
+                {
+                    double[] V = new double[3];
+                    for (int i = 0; i < 2000; i++)
+                    {
+                        V = Enumerable.Range(0, 3).Select(s => Math.Max(q(s, 0, V), q(s, 1, V))).ToArray();
+                    }
+                    return string.Join(" ", Enumerable.Range(0, 3).Select(s => S[s] + ":" + (q(s, 1, V) > q(s, 0, V) ? A[1] : A[0])));
+                }
+                // R(s, a, s') and R(s, a) give the same policy
+                string pi3 = Solve((s, a, V) => Enumerable.Range(0, 3).Sum(s1 => T[s][a][s1] * (R3[s][a][s1] + gamma * V[s1])));
+                string pi2 = Solve((s, a, V) => R2(s, a) + gamma * Enumerable.Range(0, 3).Sum(s1 => T[s][a][s1] * V[s1]));
+                Assert.Equal(pi3, pi2);
+
+                // R(s): a post-decision state s|a carries R(s, a), and every
+                // step is split in two of discount sqrt(gamma)
+                HashSet<string> states = new HashSet<string>(S);
+                foreach (string s in S)
+                {
+                    foreach (string a in A)
+                    {
+                        states.Add(s + "|" + a);
+                    }
+                }
+                MarkovDecisionProcess<string, string> mdp = new MDP<string, string>(states, "a",
+                    s => s.Contains("|") ? new HashSet<string> { "go" } : new HashSet<string>(A),
+                    (s1, s, a) =>
+                    {
+                        if (!s.Contains("|"))
+                        {
+                            return s1 == s + "|" + a ? 1.0 : 0.0;
+                        }
+                        int from = Array.IndexOf(S, s.Split('|')[0]), act = Array.IndexOf(A, s.Split('|')[1]);
+                        int to = Array.IndexOf(S, s1);
+                        return to < 0 ? 0.0 : T[from][act][to];
+                    },
+                    s => s.Contains("|") ? R2(Array.IndexOf(S, s.Split('|')[0]), Array.IndexOf(A, s.Split('|')[1])) : 0.0);
+                Dictionary<string, double> U = new ValueIteration<string, string>(Math.Sqrt(gamma)).valueIteration(mdp, 1e-9);
+                string pi1 = string.Join(" ", S.Select(s => s + ":" + Greedy(mdp, s, U)));
+                Assert.Equal(pi3, pi1);
+            }
+        }
+
+        // 17-Making-Complex-Decision/ex_9
+        [Fact]
+        public void Ch17Ex9TwoPlayerValueIterationOnTheLineGame()
+        {
+            for (int n = 3; n <= 6; n++)
+            {
+                // a state is (position of A, position of B, A to move); a
+                // player moves one square left or right, jumping over the
+                // other one when it is adjacent
+                List<(int a, int b, bool aMoves)> states = new List<(int, int, bool)>();
+                for (int a = 1; a <= n; a++)
+                {
+                    for (int b = 1; b <= n; b++)
+                    {
+                        if (a != b)
+                        {
+                            states.Add((a, b, true));
+                            states.Add((a, b, false));
+                        }
+                    }
+                }
+                int size = n;
+                List<(int a, int b, bool aMoves)> Moves((int a, int b, bool aMoves) s)
+                {
+                    List<(int, int, bool)> next = new List<(int, int, bool)>();
+                    if (s.a == size || s.b == 1)
+                    {
+                        return next;
+                    }
+                    int me = s.aMoves ? s.a : s.b, other = s.aMoves ? s.b : s.a;
+                    foreach (int d in new[] { -1, 1 })
+                    {
+                        int to = me + d;
+                        if (to == other)
+                        {
+                            to += d;
+                        }
+                        if (to >= 1 && to <= size)
+                        {
+                            next.Add(s.aMoves ? (to, s.b, false) : (s.a, to, true));
+                        }
+                    }
+                    return next;
+                }
+                double R((int a, int b, bool aMoves) s) => s.a == size ? 1 : s.b == 1 ? -1 : 0;
+                Dictionary<(int, int, bool), double> U = states.ToDictionary(s => s, s => R(s));
+                for (int it = 0; ; it++)
+                {
+                    Assert.True(it < 1000);
+                    Dictionary<(int, int, bool), double> U1 = new Dictionary<(int, int, bool), double>();
+                    foreach (var s in states)
+                    {
+                        List<double> next = Moves(s).Select(t => U[t]).ToList();
+                        U1[s] = next.Count == 0 ? R(s) : s.aMoves ? next.Max() : next.Min();
+                    }
+                    double delta = states.Max(s => Math.Abs(U1[s] - U[s]));
+                    U = U1;
+                    if (delta == 0)
+                    {
+                        break;
+                    }
+                }
+                var start = (1, n, true);
+                Assert.Equal(n % 2 == 0 ? 1.0 : -1.0, U[start]);
+                // the greedy move at the start keeps that value
+                Assert.Equal(U[start], Moves(start).Max(t => U[t]));
+            }
+        }
+
+        // 17-Making-Complex-Decision/ex_15
+        [Fact]
+        public void Ch17Ex15BeliefUpdateWithTheWallSensor()
+        {
+            CellWorld<double> cw = World4x3(-0.04);
+            MarkovDecisionProcess<Cell<double>, CellWorldAction> mdp = MDP4x3(cw);
+            List<Cell<double>> states = mdp.states().ToList();
+            int n = states.Count;
+            bool Terminal(Cell<double> s) => mdp.actions(s).Count == 0;
+            int Walls(Cell<double> s) => MOVES.Count(a => cw.result(s, a).Equals(s));
+            double[,] Transition(CellWorldAction a)
+            {
+                double[,] T = new double[n, n];
+                for (int i = 0; i < n; i++)
+                {
+                    for (int j = 0; j < n; j++)
+                    {
+                        T[i, j] = Terminal(states[i]) ? (i == j ? 1 : 0) : mdp.transitionProbability(states[j], states[i], a);
+                    }
+                }
+                return T;
+            }
+            // the percept is the number of adjacent walls, 0 to 4
+            double[,] sensor = new double[n, 5];
+            for (int i = 0; i < n; i++)
+            {
+                sensor[i, Walls(states[i])] = 1;
+            }
+            POMDP<Cell<double>, CellWorldAction> pomdp = new POMDP<Cell<double>, CellWorldAction>(MOVES,
+                MOVES.Select(Transition).ToList(), MOVES.Select(a => sensor).ToList(),
+                MOVES.Select(a => states.Select(s => s.getContent()).ToArray()).ToList(), states, 0.95);
+            int left = Array.IndexOf(MOVES, CellWorldAction.Left);
+            double[] b0 = states.Select(s => Terminal(s) ? 0.0 : 1.0 / 9).ToArray();
+            // Bayes by hand: predict with Left, weigh by the sensor, normalize
+            double[] Bayes(double[] b)
+            {
+                double[] w = new double[n];
+                for (int i = 0; i < n; i++)
+                {
+                    for (int j = 0; j < n; j++)
+                    {
+                        double t = Terminal(states[i]) ? (i == j ? 1 : 0)
+                            : mdp.transitionProbability(states[j], states[i], CellWorldAction.Left);
+                        w[j] += t * b[i];
+                    }
+                }
+                for (int j = 0; j < n; j++)
+                {
+                    w[j] = Walls(states[j]) == 1 ? w[j] : 0;
+                }
+                return aima.core.util.Util.normalize(w);
+            }
+            double[] b1 = pomdp.updateBelief(b0, left, 1);
+            double[] b2 = pomdp.updateBelief(b1, left, 1);
+            foreach (double[][] pair in new[] { new[] { b1, Bayes(b0) }, new[] { b2, Bayes(Bayes(b0)) } })
+            {
+                AssertClose(1.0, pair[0].Sum(), 1e-12);
+                for (int i = 0; i < n; i++)
+                {
+                    AssertClose(pair[1][i], pair[0][i], 1e-12);
+                    // the belief lives on the squares with one wall
+                    if (Walls(states[i]) != 1)
+                    {
+                        Assert.Equal(0.0, pair[0][i]);
+                    }
+                }
+            }
+            // a percept that is impossible after the action
+            Assert.Null(pomdp.updateBelief(b0, left, 4));
+        }
+
+        // 17-Making-Complex-Decision/ex_17
+        [Fact]
+        public void Ch17Ex17TwoStatePOMDPWithAnAsymmetricSensor()
+        {
+            double[][,] T = { new double[,] { { 0.9, 0.1 }, { 0.1, 0.9 } }, new double[,] { { 0.1, 0.9 }, { 0.9, 0.1 } } };
+            double[,] E = { { 0.9, 0.1 }, { 0.5, 0.5 } };
+            POMDP<string, string> pomdp = new POMDP<string, string>(new[] { "stay", "go" }, T, new[] { E, E },
+                new[] { new double[] { 0, 1 }, new double[] { 0, 1 } }, new[] { "0", "1" }, 0.8);
+            Dictionary<string, List<double[]>> U = new POMDPValueIteration<string, string>().pomdpValueIteration(pomdp, 0.1);
+            List<double[]> alphas = U.Values.SelectMany(v => v).ToList();
+            double Envelope(double x) => alphas.Max(alpha => (1 - x) * alpha[0] + x * alpha[1]);
+            // the upper envelope is convex
+            for (int i = 1; i < 100; i++)
+            {
+                Assert.True(Envelope(i / 100.0) <= (Envelope((i - 1) / 100.0) + Envelope((i + 1) / 100.0)) / 2 + 1e-9);
+            }
+            // and it is at least the value of always doing the same action
+            for (int a = 0; a < 2; a++)
+            {
+                double[] alpha = { 0, 0 };
+                for (int k = 0; k < 2000; k++)
+                {
+                    alpha = new[] { 0, 1 }.Select(s => pomdp.getReward(a)[s]
+                        + pomdp.getDiscount() * (T[a][s, 0] * alpha[0] + T[a][s, 1] * alpha[1])).ToArray();
+                }
+                for (int i = 0; i <= 10; i++)
+                {
+                    double x = i / 10.0;
+                    Assert.True(Envelope(x) >= (1 - x) * alpha[0] + x * alpha[1] - 0.1);
+                }
+            }
+            Assert.Equal(POMDPValueIteration<string, string>.utility(U, new[] { 0.3, 0.7 }), Envelope(0.7), 9);
+        }
     }
 }

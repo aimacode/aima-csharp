@@ -558,5 +558,330 @@ namespace aima.test
                 Is(ExampleRV.SPRINKLER_RV, true), Is(ExampleRV.WET_GRASS_RV, true));
             AssertClose(cloudyPosterior[0], pi[0] + pi[1], 1e-9);
         }
+
+        // the values of a CPT over Boolean parents and a Boolean child, as
+        // FullCPTNode takes them: the parent rows with the first parent most
+        // significant and true first, each row P(true), P(false)
+        private static double[] BooleanCPT(int parents, Func<bool[], double> pTrue)
+        {
+            List<double> values = new List<double>();
+            for (int m = 0; m < 1 << parents; m++)
+            {
+                bool[] row = new bool[parents];
+                for (int i = 0; i < parents; i++)
+                {
+                    row[i] = ((m >> (parents - 1 - i)) & 1) == 0;
+                }
+                double p = pTrue(row);
+                values.Add(p);
+                values.Add(1 - p);
+            }
+            return values.ToArray();
+        }
+
+        // the probability of a complete assignment: the product of the CPT
+        // entries
+        private static double Joint(BayesianNetwork bn, Dictionary<RandomVariable, object> world)
+        {
+            double p = 1;
+            foreach (RandomVariable v in bn.getVariablesInTopologicalOrder())
+            {
+                ConditionalProbabilityDistribution cpd = bn.getNode(v).getCPD();
+                p *= cpd.getValue(cpd.getFor().Select(u => new AssignmentProposition(u, world[u])).ToArray());
+            }
+            return p;
+        }
+
+        private static int Parameters(BayesianNetwork bn)
+        {
+            return bn.getVariablesInTopologicalOrder().Sum(v => ((FiniteNode)bn.getNode(v)).getCPT().getFactorFor().getValues().Length);
+        }
+
+        // 14-Probabilistic-Reasoning/ex_4
+        [Fact]
+        public void Ch14Ex4ArcReversalKeepsTheJoint()
+        {
+            Random random = new Random(4);
+            RandVar U = new RandVar("U", new BooleanDomain()), V = new RandVar("V", new BooleanDomain());
+            RandVar W = new RandVar("W", new BooleanDomain()), X = new RandVar("X", new BooleanDomain());
+            RandVar Y = new RandVar("Y", new BooleanDomain());
+            for (int trial = 0; trial < 5; trial++)
+            {
+                double r() => 0.05 + 0.9 * random.NextDouble();
+                double pu = r(), pv = r(), pw = r();
+                // U -> X, V -> X, V -> Y, W -> Y, X -> Y
+                double[] pX = BooleanCPT(2, row => r());
+                double[] pY = BooleanCPT(3, row => r());
+                double px(bool x, bool u, bool v)
+                {
+                    double t = pX[((u ? 0 : 1) * 2 + (v ? 0 : 1)) * 2];
+                    return x ? t : 1 - t;
+                }
+                double py(bool y, bool x, bool v, bool w)
+                {
+                    double t = pY[((x ? 0 : 1) * 4 + (v ? 0 : 1) * 2 + (w ? 0 : 1)) * 2];
+                    return y ? t : 1 - t;
+                }
+                FullCPTNode u0 = new FullCPTNode(U, new[] { pu, 1 - pu });
+                FullCPTNode v0 = new FullCPTNode(V, new[] { pv, 1 - pv });
+                FullCPTNode w0 = new FullCPTNode(W, new[] { pw, 1 - pw });
+                FullCPTNode x0 = new FullCPTNode(X, pX, u0, v0);
+                new FullCPTNode(Y, pY, x0, v0, w0);
+                BayesianNetwork net = new BayesNet(u0, v0, w0);
+
+                // the arc X -> Y reversed: Y gets the parents of X, and X those
+                // of Y, with P(Y | U, V, W) = sum_x P(Y | x, V, W) P(x | U, V)
+                // and P(X | U, V, W, Y) by Bayes' rule
+                double pyuvw(bool y, bool u, bool v, bool w) => py(y, true, v, w) * px(true, u, v) + py(y, false, v, w) * px(false, u, v);
+                FullCPTNode u1 = new FullCPTNode(U, new[] { pu, 1 - pu });
+                FullCPTNode v1 = new FullCPTNode(V, new[] { pv, 1 - pv });
+                FullCPTNode w1 = new FullCPTNode(W, new[] { pw, 1 - pw });
+                FullCPTNode y1 = new FullCPTNode(Y, BooleanCPT(3, row => pyuvw(true, row[0], row[1], row[2])), u1, v1, w1);
+                new FullCPTNode(X, BooleanCPT(4, row => py(row[3], true, row[1], row[2]) * px(true, row[0], row[1])
+                    / pyuvw(row[3], row[0], row[1], row[2])), u1, v1, w1, y1);
+                BayesianNetwork reversed = new BayesNet(u1, v1, w1);
+
+                for (int m = 0; m < 32; m++)
+                {
+                    Dictionary<RandomVariable, object> world = new Dictionary<RandomVariable, object>
+                    {
+                        [U] = (m & 1) == 0, [V] = (m & 2) == 0, [W] = (m & 4) == 0, [X] = (m & 8) == 0, [Y] = (m & 16) == 0
+                    };
+                    AssertClose(Joint(net, world), Joint(reversed, world), 1e-12);
+                }
+                Assert.True(Parameters(reversed) >= Parameters(net));
+            }
+        }
+
+        // 14-Probabilistic-Reasoning/ex_11
+        [Fact]
+        public void Ch14Ex11LinearGaussianNetworkCovariance()
+        {
+            double mu1 = 1, s1 = 2, a = 0.5, b = -1, s2 = 1;
+            var root = new aima.core.probability.bayes.hybrid.LinearGaussianDistribution(s1, mu1, new Dictionary<string, double>());
+            var child = new aima.core.probability.bayes.hybrid.LinearGaussianDistribution(s2, b,
+                new Dictionary<string, double> { { "X1", a } });
+            // p(x1) p(x2 | x1) is the bivariate normal density with the
+            // covariance matrix of the exercise
+            double c11 = s1 * s1, c12 = a * s1 * s1, c22 = a * a * s1 * s1 + s2 * s2;
+            double det = c11 * c22 - c12 * c12;
+            foreach (double[] x in new[] { new[] { 0.7, 0.1 }, new[] { -1.0, 2.0 }, new[] { 3.0, -0.5 }, new[] { 1.0, -0.5 } })
+            {
+                double d1 = x[0] - mu1, d2 = x[1] - (a * mu1 + b);
+                double q = (c22 * d1 * d1 - 2 * c12 * d1 * d2 + c11 * d2 * d2) / det;
+                double bivariate = Math.Exp(-q / 2) / (2 * Math.PI * Math.Sqrt(det));
+                double product = root.p(x[0], new Dictionary<string, double>())
+                    * child.p(x[1], new Dictionary<string, double> { { "X1", x[0] } });
+                AssertClose(bivariate, product, 1e-12);
+            }
+            // and the samples of the network have that covariance
+            Random random = new Random(11);
+            double Normal(double mean, double sd) =>
+                mean + sd * Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+            int n = 40000;
+            double[] xs = new double[n], ys = new double[n];
+            for (int i = 0; i < n; i++)
+            {
+                xs[i] = Normal(mu1, s1);
+                ys[i] = Normal(a * xs[i] + b, s2);
+            }
+            double Cov(double[] u, double[] v)
+            {
+                double mu = u.Average(), mv = v.Average();
+                return Enumerable.Range(0, u.Length).Sum(i => (u[i] - mu) * (v[i] - mv)) / (u.Length - 1);
+            }
+            AssertClose(c11, Cov(xs, xs), 0.15);
+            AssertClose(c12, Cov(xs, ys), 0.1);
+            AssertClose(c22, Cov(ys, ys), 0.1);
+        }
+
+        // 14-Probabilistic-Reasoning/ex_19
+        [Fact]
+        public void Ch14Ex19ThreeSatAsABayesianNetwork()
+        {
+            string[][][] instances =
+            {
+                new[] { new[] { "A", "B", "~C" }, new[] { "~A", "C", "D" }, new[] { "B", "~D", "C" } },
+                new[] { new[] { "A", "A", "A" }, new[] { "~A", "~A", "~A" }, new[] { "B", "C", "D" } },
+                new[] { new[] { "A", "B", "C" }, new[] { "~A", "~B", "C" }, new[] { "A", "~B", "~C" }, new[] { "~A", "B", "~C" } }
+            };
+            foreach (string[][] clauses in instances)
+            {
+                List<string> symbols = clauses.SelectMany(c => c).Select(l => l.TrimStart('~')).Distinct()
+                    .OrderBy(s => s, StringComparer.Ordinal).ToList();
+                Dictionary<string, FullCPTNode> nodes = symbols.ToDictionary(s => s,
+                    s => new FullCPTNode(new RandVar(s, new BooleanDomain()), new[] { 0.5, 0.5 }));
+                List<FullCPTNode> clauseNodes = new List<FullCPTNode>();
+                for (int j = 0; j < clauses.Length; j++)
+                {
+                    string[] clause = clauses[j];
+                    List<string> vars = clause.Select(l => l.TrimStart('~')).Distinct().ToList();
+                    // C_j is true exactly when a literal of the clause is
+                    double[] cpt = BooleanCPT(vars.Count, row => clause.Any(l =>
+                        row[vars.IndexOf(l.TrimStart('~'))] == !l.StartsWith("~")) ? 1 : 0);
+                    clauseNodes.Add(new FullCPTNode(new RandVar("C" + j, new BooleanDomain()), cpt,
+                        vars.Select(v => (Node)nodes[v]).ToArray()));
+                }
+                RandVar S = new RandVar("S", new BooleanDomain());
+                new FullCPTNode(S, BooleanCPT(clauses.Length, row => row.All(x => x) ? 1 : 0), clauseNodes.ToArray());
+                BayesianNetwork bn = new BayesNet(symbols.Select(s => (Node)nodes[s]).ToArray());
+                double pS = Ask(new EnumerationAsk(), bn, S)[0];
+
+                int models = 0;
+                for (int m = 0; m < 1 << symbols.Count; m++)
+                {
+                    bool Value(string s) => ((m >> symbols.IndexOf(s)) & 1) == 1;
+                    if (clauses.All(c => c.Any(l => Value(l.TrimStart('~')) == !l.StartsWith("~"))))
+                    {
+                        models++;
+                    }
+                }
+                AssertClose(models, pS * (1 << symbols.Count), 1e-9);
+                string sentence = string.Join(" & ", clauses.Select(c => "(" + string.Join(" | ", c) + ")"));
+                bool satisfiable = new aima.core.logic.propositional.inference.DPLL().isSatisfiable(
+                    new aima.core.logic.propositional.parsing.PLParser().parse(sentence));
+                Assert.Equal(pS > 0, satisfiable);
+            }
+        }
+
+        // 14-Probabilistic-Reasoning/ex_20
+        [Fact]
+        public void Ch14Ex20CumulativeAndAliasSamplers()
+        {
+            double[] p = { 0.1, 0.25, 0.05, 0.4, 0.2 };
+            int k = p.Length, N = 40000;
+            Random random = new Random(20);
+            // by binary search on the cumulative distribution, O(log k) per
+            // sample
+            double[] cdf = new double[k];
+            for (int i = 0; i < k; i++)
+            {
+                cdf[i] = (i > 0 ? cdf[i - 1] : 0) + p[i];
+            }
+            int SampleCdf()
+            {
+                double u = random.NextDouble();
+                int lo = 0, hi = k - 1;
+                while (lo < hi)
+                {
+                    int mid = (lo + hi) / 2;
+                    if (cdf[mid] > u)
+                    {
+                        hi = mid;
+                    }
+                    else
+                    {
+                        lo = mid + 1;
+                    }
+                }
+                return lo;
+            }
+            // Vose's alias method, O(1) per sample
+            double[] prob = new double[k], scaled = p.Select(x => x * k).ToArray();
+            int[] alias = new int[k];
+            Stack<int> small = new Stack<int>(), large = new Stack<int>();
+            for (int i = 0; i < k; i++)
+            {
+                (scaled[i] < 1 ? small : large).Push(i);
+            }
+            while (small.Count > 0 && large.Count > 0)
+            {
+                int s = small.Pop(), l = large.Pop();
+                prob[s] = scaled[s];
+                alias[s] = l;
+                scaled[l] -= 1 - scaled[s];
+                (scaled[l] < 1 ? small : large).Push(l);
+            }
+            foreach (int i in small.Concat(large))
+            {
+                prob[i] = 1;
+            }
+            int SampleAlias()
+            {
+                int i = random.Next(k);
+                return random.NextDouble() < prob[i] ? i : alias[i];
+            }
+            // the alias table gives each value its probability exactly
+            for (int j = 0; j < k; j++)
+            {
+                double mass = prob[j] / k;
+                for (int i = 0; i < k; i++)
+                {
+                    if (alias[i] == j && prob[i] < 1)
+                    {
+                        mass += (1 - prob[i]) / k;
+                    }
+                }
+                AssertClose(p[j], mass, 1e-12);
+            }
+            foreach (Func<int> sample in new Func<int>[] { SampleCdf, SampleAlias })
+            {
+                int[] counts = new int[k];
+                for (int n = 0; n < N; n++)
+                {
+                    counts[sample()]++;
+                }
+                for (int i = 0; i < k; i++)
+                {
+                    AssertClose(p[i], (double)counts[i] / N, 0.015);
+                }
+            }
+        }
+
+        // 14-Probabilistic-Reasoning/ex_24
+        [Fact]
+        public void Ch14Ex24ThirdMatchGivenTheOtherTwo()
+        {
+            double[] match = new double[4 * 4 * 3];
+            for (int x = 0; x < 4; x++)
+            {
+                for (int y = 0; y < 4; y++)
+                {
+                    int d = x - y;
+                    double pw = 0.3 + 0.1 * d, pl = 0.3 - 0.1 * d;
+                    int at = (x * 4 + y) * 3;
+                    match[at] = pw;
+                    match[at + 1] = 1 - pw - pl;
+                    match[at + 2] = pl;
+                }
+            }
+            double[] prior = { 0.25, 0.25, 0.25, 0.25 };
+            FullCPTNode A = new FullCPTNode(new RandVar("A", new FiniteIntegerDomain(0, 1, 2, 3)), prior);
+            FullCPTNode B = new FullCPTNode(new RandVar("B", new FiniteIntegerDomain(0, 1, 2, 3)), prior);
+            FullCPTNode C = new FullCPTNode(new RandVar("C", new FiniteIntegerDomain(0, 1, 2, 3)), prior);
+            RandVar AB = new RandVar("AB", new ArbitraryTokenDomain("win", "draw", "loss"));
+            RandVar AC = new RandVar("AC", new ArbitraryTokenDomain("win", "draw", "loss"));
+            RandVar BC = new RandVar("BC", new ArbitraryTokenDomain("win", "draw", "loss"));
+            new FullCPTNode(AB, match, A, B);
+            new FullCPTNode(AC, match, A, C);
+            new FullCPTNode(BC, match, B, C);
+            BayesianNetwork bn = new BayesNet(A, B, C);
+            AssignmentProposition[] e = { Is(AB, "win"), Is(AC, "draw") };
+            double[] exact = Ask(new EnumerationAsk(), bn, BC, e);
+            AssertClose(1.0, exact.Sum());
+            AssertClose(exact, Ask(new EliminationAsk(), bn, BC, e));
+            // by enumeration over the qualities
+            double[] expected = new double[3];
+            for (int a = 0; a < 4; a++)
+            {
+                for (int b = 0; b < 4; b++)
+                {
+                    for (int c = 0; c < 4; c++)
+                    {
+                        double w = match[(a * 4 + b) * 3] * match[(a * 4 + c) * 3 + 1];
+                        for (int o = 0; o < 3; o++)
+                        {
+                            expected[o] += w * match[(b * 4 + c) * 3 + o];
+                        }
+                    }
+                }
+            }
+            AssertClose(aima.core.util.Util.normalize(expected), exact);
+            // B is more likely to lose against C than to win
+            Assert.True(exact[2] > exact[0]);
+            double[] gibbs = new aima.core.probability.bayes.approx.GibbsAsk(
+                new aima.core.util.CSharpRandomizer(new Random(24))).ask(new RandomVariable[] { BC }, e, bn, 20000).getValues();
+            AssertClose(exact, gibbs, 0.03);
+        }
     }
 }
