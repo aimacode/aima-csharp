@@ -45,6 +45,28 @@ namespace aima.test
             }
         }
 
+        private class FnProgram : AgentProgram
+        {
+            private readonly Func<Percept, AAction> f;
+
+            public FnProgram(Func<Percept, AAction> f)
+            {
+                this.f = f;
+            }
+
+            public AAction execute(Percept percept)
+            {
+                return f(percept);
+            }
+        }
+
+        private class ProgramAgent : AbstractAgent
+        {
+            public ProgramAgent(AgentProgram program) : base(program)
+            {
+            }
+        }
+
         private static CleanSquareVacuumEnvironment run(Agent agent, LocState a, LocState b, String location, int steps)
         {
             var env = new CleanSquareVacuumEnvironment(a, b);
@@ -108,6 +130,33 @@ namespace aima.test
                     }
                 }
             }
+            // over 1000 steps, starting in A, as in the community answer
+            Assert.Equal(2000.0, run(new ReflexVacuumAgent(), LocState.Clean, LocState.Clean, VacuumEnvironment.LOCATION_A, 1000).points);
+            Assert.Equal(2000.0, run(new ReflexVacuumAgent(), LocState.Dirty, LocState.Clean, VacuumEnvironment.LOCATION_A, 1000).points);
+            Assert.Equal(1999.0, run(new ReflexVacuumAgent(), LocState.Clean, LocState.Dirty, VacuumEnvironment.LOCATION_A, 1000).points);
+            Assert.Equal(1998.0, run(new ReflexVacuumAgent(), LocState.Dirty, LocState.Dirty, VacuumEnvironment.LOCATION_A, 1000).points);
+            // going to B first when both are dirty scores 1996, as in the community answer
+            var plan = new Queue<AAction>(new[] { VacuumEnvironment.ACTION_MOVE_RIGHT, VacuumEnvironment.ACTION_SUCK,
+                VacuumEnvironment.ACTION_MOVE_LEFT, VacuumEnvironment.ACTION_SUCK });
+            var planned = new ProgramAgent(new FnProgram(p => plan.Count > 0 ? plan.Dequeue() : NoOpAction.NO_OP));
+            Assert.Equal(1996.0, run(planned, LocState.Dirty, LocState.Dirty, VacuumEnvironment.LOCATION_A, 1000).points);
+        }
+
+        /** The reflex agent over 1000 steps from each of the 8 configurations, in the order of the answers. */
+        private static List<double> reflexScoresOver1000Steps()
+        {
+            var scores = new List<double>();
+            foreach (LocState a in STATES)
+            {
+                foreach (LocState b in STATES)
+                {
+                    foreach (String location in LOCATIONS)
+                    {
+                        scores.Add(run(new ReflexVacuumAgent(), a, b, location, 1000).points);
+                    }
+                }
+            }
+            return scores;
         }
 
         // 2-Intelligent-Agent/ex_11
@@ -139,6 +188,8 @@ namespace aima.test
                 previous = env.cleanSquares[i];
             }
             Assert.Equal(10.0 * sucked - moves, env.getPerformanceMeasure(agent));
+            // the reflex agent averages 1999.25 over the 8 configurations, as in the community answer
+            Assert.Equal(1999.25, reflexScoresOver1000Steps().Average());
         }
 
         // 2-Intelligent-Agent/ex_12
@@ -169,6 +220,10 @@ namespace aima.test
             // step the agent needs to reach it
             Assert.Equal(20.0, scores.Max());
             Assert.True(scores.Min() >= 17.0);
+            // as in the community answer
+            var longRun = reflexScoresOver1000Steps();
+            Assert.Equal(new List<double> { 2000, 2000, 1999, 2000, 2000, 1999, 1998, 1998 }, longRun);
+            Assert.Equal(1999.25, longRun.Average());
         }
 
         // 2-Intelligent-Agent/ex_13
@@ -229,23 +284,28 @@ namespace aima.test
          */
         private class Room
         {
-            private readonly int size;
+            private readonly int width, height;
             private readonly HashSet<(int, int)> obstacles;
             public readonly HashSet<(int, int)> dirt;
             public int x = 1, y = 1;
             private int dx = 1, dy = 0;
             private bool bump;
 
-            public Room(int size, (int, int)[] obstacles, (int, int)[] dirt)
+            public Room(int size, (int, int)[] obstacles, (int, int)[] dirt) : this(size, size, obstacles, dirt)
             {
-                this.size = size;
+            }
+
+            public Room(int width, int height, (int, int)[] obstacles, (int, int)[] dirt)
+            {
+                this.width = width;
+                this.height = height;
                 this.obstacles = new HashSet<(int, int)>(obstacles);
                 this.dirt = new HashSet<(int, int)>(dirt);
             }
 
             public bool blocked(int cx, int cy)
             {
-                return cx <= 0 || cy <= 0 || cx >= size - 1 || cy >= size - 1 || obstacles.Contains((cx, cy));
+                return cx <= 0 || cy <= 0 || cx >= width - 1 || cy >= height - 1 || obstacles.Contains((cx, cy));
             }
 
             public void step(Func<bool, bool, String> program)
@@ -367,6 +427,147 @@ namespace aima.test
                 visited.Add((room.x, room.y));
             }
             Assert.True(reachable.SetEquals(visited));
+            // the agent of the community answer keeps its position relative to
+            // the start by dead reckoning and explores depth first
+            var finished = new List<(int, int)>();
+            foreach (var (width, height, walls, dirt) in LAYOUTS)
+            {
+                var r = new Room(width, height, walls, dirt);
+                var cells = new HashSet<(int, int)>();
+                for (int x = 0; x < width; x++)
+                {
+                    for (int y = 0; y < height; y++)
+                    {
+                        if (!r.blocked(x, y))
+                        {
+                            cells.Add((x, y));
+                        }
+                    }
+                }
+                var explorer = new BumpOnlyExplorer();
+                var seen = new HashSet<(int, int)> { (r.x, r.y) };
+                int done = -1;
+                for (int t = 1; t <= 16 * cells.Count; t++)
+                {
+                    r.step(explorer.program);
+                    seen.Add((r.x, r.y));
+                    if (done < 0 && seen.SetEquals(cells) && r.dirt.Count == 0)
+                    {
+                        done = t;
+                    }
+                }
+                Assert.True(seen.SetEquals(cells));
+                Assert.Empty(r.dirt);
+                finished.Add((cells.Count, done));
+            }
+            // as in the community answer
+            Assert.Equal(new List<(int, int)> { (16, 36), (13, 35), (20, 79) }, finished);
+        }
+
+        // the rooms of the community answer: width, height, inner walls and dirt; all their squares are connected
+        private static readonly (int, int, (int, int)[], (int, int)[])[] LAYOUTS =
+        {
+            (6, 6, new (int, int)[0], new[] { (2, 2), (3, 3), (1, 4) }),
+            (7, 5, new[] { (3, 1), (3, 2) }, new[] { (4, 1), (2, 3), (5, 3) }),
+            (8, 6, new[] { (2, 2), (3, 2), (5, 3), (5, 4) }, new[] { (4, 3), (6, 1), (1, 4) })
+        };
+
+        /**
+         * A reflex agent with state that uses only the dirt and bump percepts:
+         * it keeps its position relative to the start by dead reckoning, with y
+         * growing downwards, and explores depth first.
+         */
+        private class BumpOnlyExplorer
+        {
+            private static readonly (char, int, int)[] MOVES = { ('R', 1, 0), ('L', -1, 0), ('U', 0, -1), ('D', 0, 1) };
+            // the headings in clockwise order
+            private const String ORDER = "URDL";
+            private (int, int) pos = (0, 0);
+            private char heading = 'R';
+            private readonly HashSet<(int, int)> visited = new HashSet<(int, int)> { (0, 0) };
+            private readonly HashSet<(int, int)> blockedSquares = new HashSet<(int, int)>();
+            private readonly List<(int, int)> path = new List<(int, int)>();
+            private char pendingDirection;
+            private bool pendingBacktracking;
+            private bool pending;
+            private readonly List<String> plan = new List<String>();
+
+            private void go(char direction, bool backtracking)
+            {
+                plan.Clear();
+                int k = ((ORDER.IndexOf(direction) - ORDER.IndexOf(heading)) % 4 + 4) % 4;
+                if (k == 3)
+                {
+                    plan.Add("TurnLeft");
+                }
+                else
+                {
+                    plan.AddRange(Enumerable.Repeat("TurnRight", k));
+                }
+                plan.Add("Forward");
+                pendingDirection = direction;
+                pendingBacktracking = backtracking;
+                pending = true;
+            }
+
+            public String program(bool dirty, bool bump)
+            {
+                if (dirty)
+                {
+                    return "Suck";
+                }
+                if (plan.Count > 0)
+                {
+                    String action = plan[0];
+                    plan.RemoveAt(0);
+                    if (action == "TurnRight")
+                    {
+                        heading = ORDER[(ORDER.IndexOf(heading) + 1) % 4];
+                    }
+                    else if (action == "TurnLeft")
+                    {
+                        heading = ORDER[(ORDER.IndexOf(heading) + 3) % 4];
+                    }
+                    return action;
+                }
+                if (pending)
+                {
+                    pending = false;
+                    var (_, dx, dy) = MOVES.First(m => m.Item1 == pendingDirection);
+                    var target = (pos.Item1 + dx, pos.Item2 + dy);
+                    if (bump)
+                    {
+                        blockedSquares.Add(target);
+                    }
+                    else
+                    {
+                        if (!pendingBacktracking)
+                        {
+                            path.Add(pos);
+                        }
+                        pos = target;
+                        visited.Add(target);
+                    }
+                }
+                var (x, y) = pos;
+                foreach (var (direction, dx, dy) in MOVES)
+                {
+                    var n = (x + dx, y + dy);
+                    if (!visited.Contains(n) && !blockedSquares.Contains(n))
+                    {
+                        go(direction, false);
+                        return program(dirty, bump);
+                    }
+                }
+                if (path.Count == 0)
+                {
+                    return "NoOp";
+                }
+                var (px, py) = path[path.Count - 1];
+                path.RemoveAt(path.Count - 1);
+                go(MOVES.First(m => m.Item2 == px - x && m.Item3 == py - y).Item1, true);
+                return program(dirty, bump);
+            }
         }
     }
 }
