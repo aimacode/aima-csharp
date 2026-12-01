@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using aima.core.learning.framework;
+using aima.core.learning.learners;
 using aima.core.nlp.text;
+using aima.core.probability.util;
 using aima.core.util;
 using Xunit;
 
@@ -74,6 +77,121 @@ namespace aima.test
                 "the", "longest", "list", "of", "the", "longest", "stuff", "at", "the", "longest", "domain", "name", "at",
                 "long", "last"
             }, segmentation);
+        }
+
+        // 22-Natural-Language-Processing/ex_3
+        [Fact]
+        public void Ch22Ex3RankFrequencyFollowsZipfsLaw()
+        {
+            List<double> top = new UnigramWordModel(FLATLAND).top(200).Select(p => p.count).ToList();
+            for (int i = 1; i < top.Count; i++)
+            {
+                Assert.True(top[i] <= top[i - 1]);
+            }
+            // log f = c - alpha log r by least squares
+            List<double> xs = Enumerable.Range(1, top.Count).Select(r => Math.Log(r)).ToList();
+            List<double> ys = top.Select(c => Math.Log(c)).ToList();
+            double mx = xs.Average(), my = ys.Average();
+            double alpha = -xs.Select((x, i) => (x - mx) * (ys[i] - my)).Sum() / xs.Sum(x => (x - mx) * (x - mx));
+            // the squared error of the best fit with slope -a
+            Func<double, double> sse = a => xs.Select((x, i) => Math.Pow(ys[i] - (my + a * mx - a * x), 2)).Sum();
+            Assert.InRange(alpha, 0.5, 1.5);
+            foreach (double d in new[] { -0.2, -0.05, 0.05, 0.2 })
+            {
+                Assert.True(sse(alpha) < sse(alpha + d), "alpha " + alpha + " + " + d);
+            }
+        }
+
+        // the log probability of the words under a letter-bigram model, with
+        // add-one smoothing over an alphabet of 37 symbols
+        private static double LetterLogProbability(NgramCharModel model, List<string> words)
+        {
+            double logP = 0;
+            foreach (string w in words)
+            {
+                string text = " " + w;
+                for (int i = 1; i < text.Length; i++)
+                {
+                    CountingProbDist<string> next = model.getCondProb(text[i - 1].ToString());
+                    double count = next == null ? 0 : next.count(text[i].ToString());
+                    double total = next == null ? 0 : next.getTotal();
+                    logP += Math.Log((count + 1) / (total + 37));
+                }
+            }
+            return logP;
+        }
+
+        // 22-Natural-Language-Processing/ex_4
+        [Fact]
+        public void Ch22Ex4LetterBigramModelsTellTwoAuthorsApart()
+        {
+            List<string> zola = TextUtils.words(AimaData.readText("EN-text", "zola.txt")).Skip(500).ToList();
+            List<List<string>> authors = new List<List<string>> { FLATLAND, zola };
+            List<NgramCharModel> models = authors.Select(ws => new NgramCharModel(2, ws.Take(10000))).ToList();
+            for (int a = 0; a < authors.Count; a++)
+            {
+                for (int k = 0; k < 3; k++)
+                {
+                    // held-out text of 500 words, after the training words
+                    List<string> held = authors[a].Skip(12000 + 1000 * k).Take(500).ToList();
+                    double[] scores = models.Select(m => LetterLogProbability(m, held)).ToArray();
+                    Assert.True(scores[a] > scores[1 - a], "author " + a + ", text " + k);
+                }
+            }
+        }
+
+        // 22-Natural-Language-Processing/ex_5
+        [Fact]
+        public void Ch22Ex5NaiveBayesSpamFilteringBeatsTheMajorityBaseline()
+        {
+            string[] spam =
+            {
+                "win money now", "cheap money offer", "win a free prize now", "free offer click now", "cheap prize win",
+                "click for free money", "limited offer win cash", "cash prize click"
+            };
+            string[] ham =
+            {
+                "meeting at noon tomorrow", "lunch with the team", "project report attached", "see you at the meeting",
+                "notes from the project meeting", "the report is ready", "team lunch at noon", "call me about the report",
+                "agenda for tomorrow", "draft of the project notes"
+            };
+            // a binary feature for each word of the messages
+            List<string> vocabulary = spam.Concat(ham).SelectMany(t => TextUtils.words(t)).Distinct().OrderBy(w => w, StringComparer.Ordinal)
+                .ToList();
+            DataSetSpecification spec = new DataSetSpecification();
+            foreach (string w in vocabulary)
+            {
+                spec.defineStringAttribute(w, new[] { "0", "1" });
+            }
+            spec.defineStringAttribute("class", new[] { "spam", "ham" });
+            Func<string, string, Example> row = (text, label) => DataSetFactory.exampleFromString(string.Join(",",
+                vocabulary.Select(w => TextUtils.words(text).Contains(w) ? "1" : "0").Append(label)), spec, ",");
+            DataSet train = new DataSet(spec);
+            DataSet test = new DataSet(spec);
+            foreach (string t in spam.Take(6))
+            {
+                train.add(row(t, "spam"));
+            }
+            foreach (string t in ham.Take(8))
+            {
+                train.add(row(t, "ham"));
+            }
+            foreach (string t in spam.Skip(6).Append("free cash now"))
+            {
+                test.add(row(t, "spam"));
+            }
+            foreach (string t in ham.Skip(8).Append("report for the team meeting"))
+            {
+                test.add(row(t, "ham"));
+            }
+            NaiveBayesLearner nb = new NaiveBayesLearner();
+            nb.train(train);
+            MajorityLearner majority = new MajorityLearner();
+            majority.train(train);
+            int nbErrors = nb.test(test)[1], baselineErrors = majority.test(test)[1];
+            // the majority class, ham, misses all three spam messages
+            Assert.Equal(3, baselineErrors);
+            Assert.True(nbErrors < baselineErrors, nbErrors + " vs " + baselineErrors);
         }
     }
 }
