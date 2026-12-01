@@ -4,6 +4,8 @@ namespace aima.core.logic.propositional.inference
      * The restart policy of {@link CDCL}: after each conflict it decides
      * whether the solver abandons its current assignments (keeping the learnt
      * clauses and the VSIDS scores) and starts again from decision level 0.
+     *
+     * @author Donato Meoli
      */
     public interface RestartStrategy
     {

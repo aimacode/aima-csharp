@@ -12,6 +12,7 @@ namespace aima.core.environment.wumpusworld
      * is killed; an agent dies if it enters a room with a pit or with the
      * living wumpus, and leaves the cave when it climbs out.
      *
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class WumpusEnvironment : AbstractEnvironment

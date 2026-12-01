@@ -8,6 +8,8 @@ namespace aima.core.logic.propositional.inference
      * The branching rule of DPLL (Figure 7.17): the symbol on which DPLL
      * branches, once neither a pure symbol nor a unit clause is left, and the
      * value it tries first.
+     *
+     * @author Donato Meoli
      */
     public interface BranchingHeuristic
     {

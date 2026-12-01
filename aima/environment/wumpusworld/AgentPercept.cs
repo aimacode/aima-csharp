@@ -17,6 +17,7 @@ namespace aima.core.environment.wumpusworld
      * anywhere in the cave.</li>
      * </ul>
      * 
+     * @author Shobhit Lamba
      * @author Federico Baron
      * @author Alessandro Daniele
      * @author Ciaran O'Reilly

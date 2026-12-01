@@ -12,6 +12,7 @@ namespace aima.core.robotics.datatypes
      * @param <M>
      *            a movement (or sequence of movements) of the robot.
      *
+     * @author Donato Meoli
      * @author Arno von Borries
      * @author Jan Phillip Kretzschmar
      * @author Andreas Walscheid

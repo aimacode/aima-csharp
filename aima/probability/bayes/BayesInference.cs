@@ -6,6 +6,7 @@ namespace aima.core.probability.bayes
      * Exact inference in Bayesian networks: the posterior distribution of the
      * query variables given the observed evidence.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public interface BayesInference

@@ -34,6 +34,7 @@ namespace aima.core.probability.bayes.approx
      * once per cycle (step k samples all of <b>Z</b>), which weights rare
      * events correctly also with several query variables.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class GibbsAsk : BayesSampleInference

@@ -32,6 +32,7 @@ namespace aima.core.search.uninformed
      * pseudocode). Just provide an instance of the desired QueueSearch
      * implementation to the constructor!
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      * @author Ciaran O'Reilly
      */

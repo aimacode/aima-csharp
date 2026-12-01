@@ -7,6 +7,7 @@ namespace aima.core.logic.propositional.transformations
     /**
      * Utility class for collecting clauses from CNF Sentences.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      */

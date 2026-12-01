@@ -26,6 +26,7 @@ namespace aima.core.search.adversarial
     /// <typeparam name="A">Type which is used for actions in the game.</typeparam>
     /// <typeparam name="P">Type which is used for players in the game.</typeparam>
     /// <typeparam name="C">Type which is used for the chance outcomes in the game.</typeparam>
+    /// @author Donato Meoli
     public class ExpectiminimaxSearch<S, A, P, C> : AdversarialSearch<S, A>
     {
         public const string METRICS_NODES_EXPANDED = "nodesExpanded";

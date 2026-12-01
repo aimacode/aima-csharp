@@ -11,6 +11,7 @@ namespace aima.core.logic.propositional.transformations
      * ~(&alpha; & &beta;) &equiv; (~&alpha; | ~&beta;) (De Morgan)<br>
      * ~(&alpha; | &beta;) &equiv; (~&alpha; & ~&beta;) (De Morgan)<br>
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ruediger Lunde
      */

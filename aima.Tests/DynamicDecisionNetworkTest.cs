@@ -6,6 +6,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class DynamicDecisionNetworkTest
     {
         // action 2 keeps the state and senses it through [[0.8, 0.2], [0.3, 0.7]]

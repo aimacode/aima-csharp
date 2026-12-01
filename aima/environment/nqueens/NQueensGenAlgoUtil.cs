@@ -10,6 +10,7 @@ namespace aima.core.environment.nqueens
      * translating between an NQueensBoard representation and the integer list
      * representation used by the GeneticAlgorithm.
      * 
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ruediger Lunde
      */

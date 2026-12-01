@@ -16,6 +16,7 @@ namespace aima.core.logic.fol
      * href="http://logic.stanford.edu/classes/cs157/2008/lectures/lecture09.pdf"
      * >INSEADO Rules</a>
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Mike Stampone
      */

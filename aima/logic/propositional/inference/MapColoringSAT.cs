@@ -9,6 +9,8 @@ namespace aima.core.logic.propositional.inference
      * MapColoringSAT of aima-python: the symbol R_c says that the region R has
      * the color c, every region has at least one color and at most one, and two
      * adjacent regions never have the same color.
+     *
+     * @author Donato Meoli
      */
     public static class MapColoringSAT
     {

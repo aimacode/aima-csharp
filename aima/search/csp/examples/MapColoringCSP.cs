@@ -9,6 +9,8 @@ namespace aima.core.search.csp.examples
      * neighbors, the regions separated by semicolons; "X: Y" makes Y a neighbor of
      * X and X a neighbor of Y. {@link #AUSTRALIA}, {@link #USA} and {@link #FRANCE}
      * are the maps of aima-python.
+     *
+     * @author Donato Meoli
      */
     public class MapColoringCSP : CSP<Variable, String>
     {

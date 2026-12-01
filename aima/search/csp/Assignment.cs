@@ -6,6 +6,7 @@ namespace aima.core.search.csp
      * An assignment assigns values to some or all variables of a CSP; the
      * variables are kept in the order in which they were assigned.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class Assignment<VAR, VAL> where VAR : Variable

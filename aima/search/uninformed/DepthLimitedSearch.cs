@@ -35,6 +35,7 @@ namespace aima.core.search.uninformed
      * IS-CYCLE(node) checks whether the state of the node appears among its
      * ancestors.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      * @author Ravi Mohan
      * @author Ciaran O'Reilly

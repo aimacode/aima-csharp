@@ -6,6 +6,7 @@ namespace aima.core.robotics.datatypes
      * in the environment, and is passed from an {@link IMclRangeReading} to an
      * {@link IMclPose}.
      *
+     * @author Donato Meoli
      * @author Arno von Borries
      * @author Jan Phillip Kretzschmar
      * @author Andreas Walscheid

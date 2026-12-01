@@ -5,6 +5,7 @@ using aima.core.logic.fol.domain;
 namespace aima.core.logic.fol.parsing
 {
     /**
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      * 

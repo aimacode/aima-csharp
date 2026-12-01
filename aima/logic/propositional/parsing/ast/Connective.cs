@@ -20,6 +20,7 @@ namespace aima.core.logic.propositional.parsing.ast
     * OPERATOR PRECEDENCE: ~, &, |, =>, <=>
     * </pre>
     * 
+    * @author manu4rhyme
     * @author Ciaran O'Reilly
     * @author Avinash Agarwal
     * 

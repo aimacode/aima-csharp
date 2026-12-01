@@ -8,6 +8,7 @@ namespace aima.core.search.framework
      * compute path costs, support progress tracing, and count the number of
      * {@link #expand(Node, Problem)} calls.
      * 
+     * @author Shobhit Lamba
      * @author Ruediger Lunde
      *
      */

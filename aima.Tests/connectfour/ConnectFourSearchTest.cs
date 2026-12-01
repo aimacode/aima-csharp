@@ -13,6 +13,7 @@ namespace aima.test.connectfour
     ///     depth or time limit and the default EVAL; the complete searches are checked on the
     ///     small 4x4 board.
     /// </summary>
+    /// @author Federico Stella
     public class ConnectFourSearchTest
     {
         private const string ITERATIVE_DEEPENING_MINIMAX = "IterativeDeepeningMinimaxSearch";

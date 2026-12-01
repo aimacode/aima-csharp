@@ -7,6 +7,7 @@ namespace aima.core.search.framework.problem
      * The <b>step cost</b> of taking action a in state s to reach state s' is
      * denoted by c(s, a, s').
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      */

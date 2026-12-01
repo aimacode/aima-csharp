@@ -11,6 +11,7 @@ namespace aima.core.logic.propositional.transformations
      * &equiv;<br>
      * ((&alpha; | &beta;) & (&alpha; | &gamma;))<br>
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class DistributeOrOverAnd : AbstractPLVisitor<object>

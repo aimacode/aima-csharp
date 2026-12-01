@@ -15,6 +15,7 @@ namespace aima.core.learning.reinforcement.example
      * content, -0.04 in the nonterminal cells, +1 and -1 in the terminal
      * ones.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class CellWorldEnvironment

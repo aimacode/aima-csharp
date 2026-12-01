@@ -8,6 +8,8 @@ namespace aima.core.probability.programming
      * The random choices of the generative programs of chapter 15 (4th
      * Edition), each drawn from an explicit System.Random so that a run can
      * be repeated.
+     *
+     * @author Donato Meoli
      */
     public static class Distributions
     {

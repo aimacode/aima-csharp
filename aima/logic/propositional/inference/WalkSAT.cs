@@ -30,6 +30,7 @@ namespace aima.core.logic.propositional.inference
      * Figure 7.18 The WALKSAT algorithm for checking satisfiability by randomly
      * flipping the values of variables. Many versions of the algorithm exist.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      * @author Mike Stampone

@@ -31,6 +31,7 @@ namespace aima.core.logic.planning.hierarchicalsearch
      * of its first step. Like the pseudocode, the search may not terminate on a
      * recursive hierarchy whose goal is unreachable.
      *
+     * @author Donato Meoli
      * @author samagra
      */
     public class HierarchicalSearchAlgorithm

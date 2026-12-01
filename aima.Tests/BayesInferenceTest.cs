@@ -15,6 +15,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class BayesInferenceTest
     {
         private const double EXACT = ProbUtil.DEFAULT_ROUNDING_THRESHOLD;

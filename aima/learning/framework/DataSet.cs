@@ -6,6 +6,7 @@ namespace aima.core.learning.framework
     /**
      * A set of examples, with the specification of their attributes.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      */
     public class DataSet : IEnumerable<Example>

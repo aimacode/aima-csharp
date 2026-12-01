@@ -6,6 +6,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class PerceptionTest
     {
         private static double[] Row(double[,] image, int r)

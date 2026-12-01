@@ -44,6 +44,7 @@ namespace aima.core.logic.propositional.inference
      * to the agenda again. This avoids redundant work and prevents loops caused
      * by implications such as P &rArr; Q and Q &rArr; P.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      * @author Mike Stampone

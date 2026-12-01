@@ -13,6 +13,7 @@ namespace aima.core.search.framework
      * sense to continue with a search once an initial goal is found, for example if
      * using a heuristic targeted at a single goal.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      */
     public interface SolutionChecker : GoalTest

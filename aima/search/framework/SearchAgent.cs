@@ -5,6 +5,7 @@ using aima.core.search.framework.problem;
 namespace aima.core.search.framework
 {
     /**
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * 
      */

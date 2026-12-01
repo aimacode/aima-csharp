@@ -5,6 +5,7 @@ namespace aima.core.nlp.parsing
      * of CYK-PARSE: its rules are either lexical rules X &rarr; word [p] or
      * grammar rules X &rarr; Y Z [p].
      *
+     * @author Donato Meoli
      * @author Jonathon Belotti (thundergolfer)
      */
     public class ProbCNFGrammar

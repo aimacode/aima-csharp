@@ -15,6 +15,7 @@ namespace aima.core.environment.connectfour
     ///     <para />
     ///     @author Federico Stella
     /// </remarks>
+    /// @author Federico Stella
     public class ConnectFourGame : Game<ConnectFourState, int, string>
     {
         public const double UTILITY_WIN = 1;

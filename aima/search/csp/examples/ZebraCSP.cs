@@ -12,6 +12,8 @@ namespace aima.core.search.csp.examples
      * binary constraints (the Norwegian lives in the first house and milk is drunk
      * in the middle one, which restricts their domains). Who owns the zebra, and
      * who drinks water?
+     *
+     * @author Donato Meoli
      */
     public class ZebraCSP : CSP<Variable, int>
     {

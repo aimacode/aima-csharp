@@ -6,6 +6,7 @@ namespace aima.core.environment.map
     /**
      * Represents the environment a MapAgent can navigate.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

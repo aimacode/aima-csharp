@@ -25,6 +25,7 @@ namespace aima.core.logic.fol.inference
      * 1. Unit Equations Only.<br>
      * 2. Variables substituted in Equation Only.<br>
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

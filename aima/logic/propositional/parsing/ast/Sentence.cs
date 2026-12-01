@@ -10,6 +10,7 @@ namespace aima.core.logic.propositional.parsing.ast
     * Note: this class hierarchy defines the abstract syntax representation used
     * for representing propositional logic.
     * 
+    * @author manu4rhyme
     * @author Ciaran O'Reilly
     * @author Ravi Mohan
     * @author Avinash Agarwal

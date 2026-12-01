@@ -5,6 +5,7 @@ namespace aima.core.util
     /**
      * Iterates efficiently through an array.
      * 
+     * @author Shobhit Lamba
      * @author Ruediger Lunde
      */
     public class ArrayIterator<T> : IEnumerator<T>

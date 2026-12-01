@@ -29,6 +29,7 @@ namespace aima.core.search.csp.solver
      * the given random number generator, so that a seeded one gives reproducible
      * runs.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      * @author Mike Stampone
      */

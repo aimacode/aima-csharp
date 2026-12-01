@@ -36,6 +36,7 @@ namespace aima.core.learning.learners
      * {@link ParameterizedLearner} for MODEL-SELECTION: train(size, examples)
      * stops the recursion at depth size, returning PLURALITY-VALUE(examples).
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      * @author Mike Stampone
      */

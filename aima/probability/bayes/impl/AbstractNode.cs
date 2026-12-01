@@ -7,6 +7,7 @@ namespace aima.core.probability.bayes.impl
      * Base implementation of the Node interface: creating a node with its
      * parents also makes it a child of each of them.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      */

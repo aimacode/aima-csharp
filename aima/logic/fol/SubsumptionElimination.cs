@@ -21,6 +21,7 @@ namespace aima.core.logic.fol
      * substitution &delta; that, when applied to &Phi;, produces a clause &Phi;'
      * that is a subset of &Psi;.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Mike Stampone
      */

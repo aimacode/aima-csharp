@@ -9,6 +9,8 @@ namespace aima.core.search.csp.examples
      * and '*' a blocked one; each writable cell is a variable, named "p&lt;column&gt;_&lt;row&gt;",
      * whose domain holds the 26 lowercase letters, and each maximal run of two or
      * more cells, across or down, must spell one of the words.
+     *
+     * @author Donato Meoli
      */
     public class CrosswordCSP : NaryCSP<String>
     {

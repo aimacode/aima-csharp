@@ -11,6 +11,8 @@ namespace aima.core.environment.vacuum
      * RandomVacuumAgent of aima-python. Unlike in aima-python, NoOp is not among
      * the choices, since the {@link VacuumEnvironment} of this library ends the
      * run as soon as an agent does nothing.
+     *
+     * @author Donato Meoli
      */
     public class RandomVacuumAgent : AbstractAgent
     {

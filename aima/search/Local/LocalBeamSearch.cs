@@ -18,6 +18,8 @@ namespace aima.core.search.local
      * problem. As in {@link HillClimbingSearch}, the VALUE of a state is minus its
      * heuristic cost estimate h; ties among the successors are broken in favour of
      * the first generated.
+     *
+     * @author Donato Meoli
      */
     public class LocalBeamSearch : Search
     {

@@ -8,6 +8,9 @@ namespace aima.test
 {
     // Ported from aima-python's tests/test_planning.py: the planning graph,
     // GraphPlan and Linearize.
+    /**
+     * @author Donato Meoli
+     */
     public class GraphPlanTest
     {
         private static List<string> names(List<ActionSchema> plan)

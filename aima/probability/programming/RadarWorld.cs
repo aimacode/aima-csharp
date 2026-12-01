@@ -31,6 +31,8 @@ namespace aima.core.probability.programming
      * The state of an aircraft is (x, y, vx, vy); it enters at a uniform
      * position of the region with zero velocity, and the blips observe its
      * position.
+     *
+     * @author Donato Meoli
      */
     public class RadarWorld
     {

@@ -10,6 +10,7 @@ namespace aima.core.probability.hmm.impl
     /**
      * Default implementation of the HiddenMarkovModel interface.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      */

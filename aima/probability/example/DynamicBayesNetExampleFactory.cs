@@ -7,6 +7,7 @@ namespace aima.core.probability.example
     /**
      * The dynamic Bayesian networks of the examples of the book.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class DynamicBayesNetExampleFactory

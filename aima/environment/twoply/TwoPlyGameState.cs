@@ -4,6 +4,7 @@ namespace aima.core.environment.twoply
      * A state of the two-ply game of Figure 5.2: the name of a node of the game
      * tree.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class TwoPlyGameState

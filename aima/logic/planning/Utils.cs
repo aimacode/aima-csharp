@@ -6,6 +6,7 @@ namespace aima.core.logic.planning
     /**
      * Utils for parsing planning problems.
      *
+     * @author Donato Meoli
      * @author samagra
      */
     public class Utils

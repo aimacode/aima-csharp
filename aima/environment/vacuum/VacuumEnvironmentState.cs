@@ -6,6 +6,7 @@ namespace aima.core.environment.vacuum
     /**
      * Represents a state in the Vacuum World.
      * 
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Andrew Brown
      * @author Ruediger Lunde

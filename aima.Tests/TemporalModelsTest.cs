@@ -14,6 +14,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class TemporalModelsTest
     {
         private static List<List<AssignmentProposition>> Umbrellas(params bool[] values)

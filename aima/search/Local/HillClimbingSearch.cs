@@ -25,6 +25,7 @@ namespace aima.core.search.local
      * actions which lead to the local maximum if it is a goal state, and failure
      * otherwise; the local maximum itself is given by {@link #getLastSearchState()}.
      * 
+     * @author Donato Meoli
      * @author Ravi Mohan
      * @author Mike Stampone
      * @author Ruediger Lunde

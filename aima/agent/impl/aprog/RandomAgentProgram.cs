@@ -7,6 +7,8 @@ namespace aima.core.agent.impl.aprog
      * ignoring all percepts, the RandomAgentProgram of aima-python. The book uses
      * randomization as an escape from the infinite loops of simple reflex agents
      * (Section 2.4.2).
+     *
+     * @author Donato Meoli
      */
     public class RandomAgentProgram : AgentProgram
     {

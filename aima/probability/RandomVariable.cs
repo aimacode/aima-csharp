@@ -10,6 +10,7 @@ namespace aima.core.probability
      * names begin with an uppercase letter. Every random variable has a domain,
      * the set of possible values it can take on.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public interface RandomVariable

@@ -12,6 +12,7 @@ namespace aima.core.environment.vacuum
      * adjacent square too; 2) when applied to a clean square the action
      * sometimes deposits dirt on the carpet.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      * @author Andrew Brown
      */

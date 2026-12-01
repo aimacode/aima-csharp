@@ -7,6 +7,7 @@ namespace aima.core.logic.propositional.transformations
      * Utility class for collecting propositional symbols from sentences. Will
      * exclude the always false and true symbols.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      */

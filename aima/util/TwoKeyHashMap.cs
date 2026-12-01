@@ -12,6 +12,7 @@ namespace aima.core.util
      * @param <V>
      *            Result value
      * 
+     * @author Shobhit Lamba
      * @author Ruediger Lunde
      * @author Mike Stampone
      */

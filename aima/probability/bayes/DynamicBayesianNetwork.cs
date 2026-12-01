@@ -13,6 +13,7 @@ namespace aima.core.probability.bayes
      * model <b>P</b>(<b>E</b><sub>1</sub> | <b>X</b><sub>1</sub>), i.e. by its
      * first two slices.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public interface DynamicBayesianNetwork : BayesianNetwork

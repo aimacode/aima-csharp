@@ -8,6 +8,7 @@ namespace aima.core.probability.domain
      * domain of <i>Age</i> to be {<i>juvenile, teen, adult</i>} and the domain
      * of <i>Weather</i> might be {<i>sun, rain, cloud, snow</i>}.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class ArbitraryTokenDomain : AbstractFiniteDomain

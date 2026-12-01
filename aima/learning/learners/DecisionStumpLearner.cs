@@ -9,6 +9,8 @@ namespace aima.core.learning.learners
      * tree with a single test attribute = value, that has the least weighted
      * error on the examples. Each branch of the stump predicts the plurality
      * value, weighted, of the examples it receives.
+     *
+     * @author Donato Meoli
      */
     public class DecisionStumpLearner : WeightedLearner
     {

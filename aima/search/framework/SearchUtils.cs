@@ -7,6 +7,7 @@ namespace aima.core.search.framework
     /**
      * Provides several useful static methods for implementing search.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Ruediger Lunde
      * 

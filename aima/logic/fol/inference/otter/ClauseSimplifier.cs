@@ -3,6 +3,7 @@ using aima.core.logic.fol.kb.data;
 namespace aima.core.logic.fol.inference.otter
 {
     /**
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

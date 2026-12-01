@@ -17,6 +17,8 @@ namespace aima.core.search.local
      * actions which lead to it from {@link #getLastInitialState()}, otherwise it
      * returns failure. The best state found is given by
      * {@link #getLastSearchState()}.
+     *
+     * @author Donato Meoli
      */
     public class RandomRestartHillClimbingSearch : Search
     {

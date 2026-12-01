@@ -6,6 +6,7 @@ namespace aima.core.util
      * {@code aima.util.Table}. This version is more dynamic, it requires no
      * initialization and can add new items whenever needed.
      * 
+     * @author Shobhit Lamba
      * @author R. Lunde
      * @author Mike Stampone
      */

@@ -9,6 +9,7 @@ namespace aima.test.adversarial
     /// <summary>
     ///     Helpers shared by the adversarial search tests.
     /// </summary>
+    /// @author Federico Stella
     public static class TestSearches
     {
         public const string MINIMAX = "MinimaxSearch";

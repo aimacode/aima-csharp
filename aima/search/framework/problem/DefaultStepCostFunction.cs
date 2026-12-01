@@ -5,6 +5,7 @@ namespace aima.core.search.framework.problem
     /**
      * Returns one for every action.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      */
     public class DefaultStepCostFunction : StepCostFunction

@@ -18,6 +18,7 @@ namespace aima.core.environment.vacuum
      * vacuum environment. This program implements the agent function tabulated in
      * Figure 2.3.
      * 
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ruediger Lunde
      */

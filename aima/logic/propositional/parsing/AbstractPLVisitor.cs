@@ -6,6 +6,7 @@ namespace aima.core.logic.propositional.parsing
      * Abstract implementation of the PLVisitor interface that provides default
      * behavior for each of the methods.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      *

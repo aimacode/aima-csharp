@@ -13,6 +13,9 @@ using R = aima.core.environment.map.SimplifiedRoadMapOfPartOfRomania;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class UninformedSearchTest
     {
         private readonly Map romania = new R();

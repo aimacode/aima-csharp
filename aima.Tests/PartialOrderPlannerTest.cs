@@ -8,6 +8,9 @@ namespace aima.test
 {
     // Ported from aima-python's tests/test_planning.py: the partial-order
     // planner.
+    /**
+     * @author Donato Meoli
+     */
     public class PartialOrderPlannerTest
     {
         [Fact]

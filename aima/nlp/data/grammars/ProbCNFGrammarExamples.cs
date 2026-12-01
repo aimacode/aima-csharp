@@ -6,6 +6,7 @@ namespace aima.core.nlp.data.grammars
      * Example probabilistic grammars in Chomsky Normal Form, for testing and
      * demonstrating CYK-PARSE.
      *
+     * @author Donato Meoli
      * @author Jonathon
      */
     public class ProbCNFGrammarExamples

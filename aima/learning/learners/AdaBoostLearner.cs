@@ -44,6 +44,7 @@ namespace aima.core.learning.learners
      * when h[k] makes no error; ties of the weighted majority go to the first
      * target value in the specification.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      */
     public class AdaBoostLearner : Learner

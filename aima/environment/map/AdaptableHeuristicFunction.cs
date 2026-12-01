@@ -7,6 +7,7 @@ namespace aima.core.environment.map
      * map to estimate distance to goal for states in route planning problems, and
      * it provides a method to adapt to different goals.
      * 
+     * @author Shobhit Lamba
      * @author Ruediger Lunde
      */
     public abstract class AdaptableHeuristicFunction : HeuristicFunction

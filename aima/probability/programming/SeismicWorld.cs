@@ -37,6 +37,8 @@ namespace aima.core.probability.programming
      * further simplifications: one phase, a constant wave speed in place of
      * the travel-time model GeoTT, a fixed logistic detection model, and no
      * azimuth or slowness.
+     *
+     * @author Donato Meoli
      */
     public class SeismicWorld
     {

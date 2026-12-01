@@ -26,6 +26,7 @@ namespace aima.core.learning.learners
      * same target value o. If the learning fails, the learner predicts
      * {@link #FAILURE} for every example.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      * @author Mike Stampone
      */

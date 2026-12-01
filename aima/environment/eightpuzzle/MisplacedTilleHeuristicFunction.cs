@@ -4,6 +4,7 @@ using aima.core.util;
 namespace aima.core.environment.eightpuzzle
 {
     /**
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * 
      */

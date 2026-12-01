@@ -3,6 +3,7 @@ namespace aima.core.search.csp.solver.inference
     /**
      * Defines a common interface for backtracking inference strategies.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public interface InferenceStrategy<VAR, VAL> where VAR : Variable

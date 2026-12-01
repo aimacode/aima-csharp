@@ -10,6 +10,7 @@ namespace aima.core.environment.map
      * EnvironmentState attributes are attached to the EnvironmentState of the
      * Environment.
      * 
+     * @author Shobhit Lamba
      * @author Ruediger Lunde
      */
     public class DynAttributeNames

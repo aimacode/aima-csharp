@@ -32,6 +32,7 @@ namespace aima.core.probability
      * percept provides the value of E<sub>j</sub>, and the values of the
      * decision node of D are the actions of the agent.
      *
+     * @author Donato Meoli
      * @author samagra
      */
     public abstract class InformationGatheringAgent : AbstractAgent

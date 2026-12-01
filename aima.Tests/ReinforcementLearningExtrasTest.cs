@@ -8,6 +8,9 @@ using ActionEnum = aima.core.environment.cellworld.CellWorldAction.ActionEnum;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class ReinforcementLearningExtrasTest
     {
         [Fact]

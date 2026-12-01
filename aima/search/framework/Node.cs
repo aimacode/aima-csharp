@@ -15,6 +15,8 @@ namespace aima.core.search.framework
     ///     @author Ciaran O'Reilly
     ///     @author Mike Stampone
     /// </remarks>
+    /// @author bugged84
+    /// @author Shobhit Lamba
     public class Node
     {
         /// <summary>

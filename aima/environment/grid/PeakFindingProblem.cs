@@ -14,6 +14,8 @@ namespace aima.core.environment.grid
      * maximum it reaches. As a heuristic function it gives h = -value, so that
      * the local search algorithms of this library, which climb towards a lower
      * h, climb towards a higher value.
+     *
+     * @author Donato Meoli
      */
     public class PeakFindingProblem : Problem, ActionsFunction, ResultFunction, HeuristicFunction
     {

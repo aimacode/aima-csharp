@@ -5,6 +5,7 @@ namespace aima.core.environment.wumpusworld
     /**
      * Heuristic for calculating the Manhattan distance between two rooms within a Wumpus World cave.
      * 
+     * @author Shobhit Lamba
      * @author Federico Baron
      * @author Alessandro Daniele
      * @author Ciaran O'Reilly

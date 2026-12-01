@@ -11,6 +11,8 @@ namespace aima.core.environment.vacuum
      * {@link ReflexVacuumAgent}, but it keeps a model of the status of both
      * locations, updated with each percept, and does nothing (NoOp) once it
      * knows that both are clean.
+     *
+     * @author Donato Meoli
      */
     public class ModelBasedVacuumAgent : AbstractAgent
     {

@@ -16,6 +16,7 @@ namespace aima.core.probability.util
      * (true, true), (true, false), (false, true), (false, false), as in the
      * tables of the book.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class ProbabilityTable : CategoricalDistribution, Factor

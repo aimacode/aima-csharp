@@ -10,6 +10,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class LearningFromExamplesTest
     {
         private static readonly (double[] x, string y)[] IRIS_TESTS =

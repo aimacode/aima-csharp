@@ -2,6 +2,10 @@ using System.Collections;
 
 namespace aima.core.util
 {
+    /**
+     * @author Shobhit Lamba
+     * @author Donato Meoli
+     */
     public class LinkedHashSet<T> : ISet<T>, IReadOnlySet<T>
     {
 

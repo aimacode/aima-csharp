@@ -9,6 +9,7 @@ namespace aima.core.learning.inductive
      * branches is labelled with a value of the attribute. The leaves are
      * {@link ConstantDecisionTree}s.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      */
     public class DecisionTree

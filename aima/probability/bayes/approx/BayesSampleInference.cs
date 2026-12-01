@@ -6,6 +6,7 @@ namespace aima.core.probability.bayes.approx
      * Approximate inference in Bayesian networks by sampling: an estimate of
      * the posterior distribution of the query variables given the evidence.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public interface BayesSampleInference

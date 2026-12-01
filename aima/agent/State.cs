@@ -8,6 +8,7 @@ namespace aima.core.agent
      * state that depends on the percept history and thereby reflects at least some of the unobserved
      * aspects of the current state.
      *
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      */
     public interface State

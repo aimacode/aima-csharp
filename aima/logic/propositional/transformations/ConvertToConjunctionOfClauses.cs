@@ -24,6 +24,7 @@ namespace aima.core.logic.propositional.transformations
      * implementation we allow any identifier made of letters, digits and
      * underscores to stand in for a proposition symbol.<br>
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      * @author Mike Stampone

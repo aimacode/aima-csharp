@@ -20,6 +20,8 @@ namespace aima.core.logic.fol
      * </ul>
      * The solved form, returned as a substitution, is idempotent: no variable
      * it binds occurs in a term it binds.
+     *
+     * @author Donato Meoli
      */
     public class MartelliMontanariUnifier
     {

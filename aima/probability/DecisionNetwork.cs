@@ -27,6 +27,7 @@ namespace aima.core.probability
      * <br>
      * where x ranges over the values of the utility parents.
      *
+     * @author Donato Meoli
      * @author samagra
      */
     public abstract class DecisionNetwork

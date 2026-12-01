@@ -9,6 +9,7 @@ namespace aima.core.search.adversarial
     ///     <see cref="Game{S, A, P}.getPlayers" />; the player to move in a state
     ///     chooses the move, until a terminal state is reached.
     /// </remarks>
+    /// @author Donato Meoli
     public static class GamePlay
     {
         /// <summary>

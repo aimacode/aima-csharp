@@ -11,6 +11,8 @@ namespace aima.core.search.csp
      * unassigned. This is the Constraint class of aima-python's csp.py, which comes
      * from the n-ary CSPs of Poole and Mackworth, Artificial Intelligence:
      * Foundations of Computational Agents, chapter 4.
+     *
+     * @author Donato Meoli
      */
     public class NaryConstraint<VAR, VAL> : Constraint<VAR, VAL> where VAR : Variable
     {

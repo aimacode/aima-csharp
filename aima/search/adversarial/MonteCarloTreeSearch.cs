@@ -34,8 +34,8 @@ namespace aima.core.search.adversarial
      * usual choice. The random choices are drawn from the given random number
      * generator, so that a seeded one gives reproducible decisions.
      * 
-     * @author Suyash Jain
      * @author Donato Meoli
+     * @author Suyash Jain
      * 
      * @param <S>
      *            Type which is used for states in the game.

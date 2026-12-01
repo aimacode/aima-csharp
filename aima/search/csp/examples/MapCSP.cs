@@ -7,6 +7,7 @@ namespace aima.core.search.csp.examples
      * viewed as a constraint satisfaction problem (CSP). The goal is to assign
      * colors to each region so that no neighboring regions have the same color.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      * @author Mike Stampone
      */

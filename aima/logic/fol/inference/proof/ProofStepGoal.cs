@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 namespace aima.core.logic.fol.inference.proof
 {
     /**
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

@@ -4,6 +4,7 @@ namespace aima.core.search.csp.examples
      * Represents a binary constraint which forbids two integer values to have
      * the specified absolute difference.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class DiffNotEqualConstraint : Constraint<Variable, int>

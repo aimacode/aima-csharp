@@ -13,6 +13,7 @@ namespace aima.core.environment.twoply
      * value, and MIN's best reply is b1, because it leads to the state with the
      * lowest minimax value.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class TwoPlyGame : Game<TwoPlyGameState, MoveToAction, String>

@@ -6,6 +6,8 @@ namespace aima.core.search.csp.examples
      * of Artificial Intelligence A Modern Approach (4th Edition): Figure 6.2
      * (two_two_four) and SEND + MORE = MONEY (send_more_money), where C1, C2, ...
      * are the carry digits of the columns.
+     *
+     * @author Donato Meoli
      */
     public static class NaryCSPExamples
     {

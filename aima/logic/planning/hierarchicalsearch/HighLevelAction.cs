@@ -39,6 +39,7 @@ namespace aima.core.logic.planning.hierarchicalsearch
      * {@link aima.core.logic.planning.PlanningProblemFactory#getHlaGoHomeToSFO}
      * for the refinements of Go(Home, SFO).
      *
+     * @author Donato Meoli
      * @author samagra
      * @author Ruediger Lunde
      */

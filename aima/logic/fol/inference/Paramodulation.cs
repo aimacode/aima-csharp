@@ -19,6 +19,7 @@ namespace aima.core.logic.fol.inference
      * Paramodulation yields a complete inference procedure for first-order logic
      * with equality.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

@@ -6,6 +6,7 @@ namespace aima.core.search.framework
      * A NoOp action that indicates a CutOff has occurred in a search. Used
      * primarily by DepthLimited and IterativeDeepening search routines.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      */
     public class CutOffIndicatorAction : DynamicAction

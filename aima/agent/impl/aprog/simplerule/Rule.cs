@@ -6,6 +6,7 @@ namespace aima.core.agent.impl.aprog.simplerule
     /**
      * A simple implementation of a "condition-action rule".
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Mike Stampone
      */

@@ -11,6 +11,7 @@ namespace aima.core.logic.propositional.kb.data
      * sentences consist of a single proposition symbol. In addition, a literal
      * as implemented is immutable.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class Literal

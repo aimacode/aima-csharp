@@ -9,6 +9,7 @@ namespace aima.core.search.informed
      * The evaluation function of A* search, f(n) = g(n) + h(n): the estimated
      * cost of the cheapest solution through n.
      * 
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class AStarEvaluationFunction : EvaluationFunction

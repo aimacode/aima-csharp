@@ -1,6 +1,7 @@
 namespace aima.core.logic.fol
 {
     /**
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * 
      */

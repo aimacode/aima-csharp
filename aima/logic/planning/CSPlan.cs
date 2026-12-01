@@ -25,6 +25,8 @@ namespace aima.core.logic.planning
      * whose static preconditions do not hold in the initial state are dropped, as
      * aima-python does with the domain of the actions, and the static literals
      * are left out of the CSP.
+     *
+     * @author Donato Meoli
      */
     public class CSPlan
     {

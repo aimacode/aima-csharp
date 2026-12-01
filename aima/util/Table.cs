@@ -3,6 +3,7 @@ using System.Text;
 namespace aima.core.util
 {
     /**
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Mike Stampone
      * 

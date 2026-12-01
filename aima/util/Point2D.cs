@@ -4,6 +4,7 @@ namespace aima.core.util
      * Simplified version of <code>java.awt.geom.Point2D</code>. We do not want
      * dependencies to presentation layer packages here.
      * 
+     * @author Shobhit Lamba
      * @author R. Lunde
      * @author Mike Stampone
      */

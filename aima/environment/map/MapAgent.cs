@@ -6,6 +6,7 @@ using aima.core.search.framework.problem;
 namespace aima.core.environment.map
 {
     /**
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

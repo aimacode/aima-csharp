@@ -3,6 +3,7 @@ using aima.core.logic.fol.inference.proof;
 namespace aima.core.logic.fol.inference
 {
     /**
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

@@ -40,6 +40,7 @@ namespace aima.core.search.csp.solver
      * consistency of a value is checked after adding it to the assignment, on the
      * constraints of var.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public abstract class AbstractBacktrackingSolver<VAR, VAL> : CspSolver<VAR, VAL> where VAR : Variable

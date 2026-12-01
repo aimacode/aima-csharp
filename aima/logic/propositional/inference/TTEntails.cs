@@ -41,6 +41,7 @@ namespace aima.core.logic.propositional.inference
      * language, not an operator in proposition logic; it takes two arguments
      * and returns true or false.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      * @author Mike Stampone

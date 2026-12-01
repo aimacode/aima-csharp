@@ -71,6 +71,7 @@ namespace aima.core.environment.wumpusworld
      * risky route of the last but one step is planned through the not unsafe
      * rooms.
      *
+     * @author Donato Meoli
      * @author Federico Baron
      * @author Alessandro Daniele
      * @author Ciaran O'Reilly

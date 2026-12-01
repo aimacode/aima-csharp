@@ -51,6 +51,7 @@ namespace aima.core.nlp.parsing
      * pseudocode, and the 3rd edition returns only the table P, here given by
      * {@link #cykParse(List, ProbCNFGrammar, out Dictionary)}.
      *
+     * @author Donato Meoli
      * @author Jonathon Belotti (thundergolfer)
      */
     public class CYK

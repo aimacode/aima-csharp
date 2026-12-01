@@ -32,6 +32,7 @@ namespace aima.core.logic.propositional.inference
      * assigned true in the model. If no model exists, then the process is
      * repeated with the goal moved one step later.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class SATPlan

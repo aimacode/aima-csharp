@@ -7,6 +7,7 @@ namespace aima.core.logic.fol.kb.data
      * Conjunctive Normal Form (CNF) : a conjunction of clauses, where each clause
      * is a disjunction of literals.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

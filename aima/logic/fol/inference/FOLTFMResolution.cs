@@ -24,6 +24,7 @@ namespace aima.core.logic.fol.inference
      * slide 21 for the propositional case. In addition, an Answer literal will be
      * used so that queries with Variables may be answered (see pg. 350 of AIMA3e).
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

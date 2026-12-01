@@ -8,6 +8,7 @@ namespace aima.core.search.informed
      * <br>
      * The evaluation function of greedy best-first search, f(n) = h(n).
      * 
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class GreedyBestFirstEvaluationFunction : EvaluationFunction

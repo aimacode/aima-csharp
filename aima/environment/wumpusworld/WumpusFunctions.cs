@@ -8,6 +8,7 @@ namespace aima.core.environment.wumpusworld
      * the wumpus world, i.e. how the agent can move between the allowed rooms of
      * a cave.
      *
+     * @author Donato Meoli
      * @author Federico Baron
      * @author Alessandro Daniele
      * @author Ciaran O'Reilly

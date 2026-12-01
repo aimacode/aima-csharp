@@ -26,6 +26,8 @@ namespace aima.core.probability.programming
      * <br>
      * <b>Note:</b> after a letter with no recorded successor, the next letter
      * is drawn from MARKOV-INITIAL again.
+     *
+     * @author Donato Meoli
      */
     public class GenerateMarkovLetters
     {

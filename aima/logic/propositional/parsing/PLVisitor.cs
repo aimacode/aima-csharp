@@ -12,6 +12,7 @@ namespace aima.core.logic.propositional.parsing
      * here have a Object visit(ConcreteNode, Object arg) signature. This simplifies
      * testing and allows some recursive code that is hard with the former .
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      * 

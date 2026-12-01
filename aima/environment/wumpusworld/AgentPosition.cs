@@ -6,6 +6,7 @@ namespace aima.core.environment.wumpusworld
      * The position of an agent in the wumpus world: the room it is in and the
      * direction it is facing.
      *
+     * @author Donato Meoli
      * @author Federico Baron
      * @author Alessandro Daniele
      * @author Ciaran O'Reilly

@@ -16,6 +16,8 @@ namespace aima.core.search.local
      * {@link HillClimbingSearch}, the VALUE of a state is minus its heuristic
      * cost estimate h, and the local maximum is given by
      * {@link #getLastSearchState()}.
+     *
+     * @author Donato Meoli
      */
     public class FirstChoiceHillClimbingSearch : SearchForActions
     {

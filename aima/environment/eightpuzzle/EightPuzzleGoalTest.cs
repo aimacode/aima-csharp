@@ -3,6 +3,7 @@ using aima.core.search.framework.problem;
 namespace aima.core.environment.eightpuzzle
 {
     /**
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * 
      */

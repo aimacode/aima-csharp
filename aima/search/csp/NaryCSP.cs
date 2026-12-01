@@ -9,6 +9,8 @@ namespace aima.core.search.csp
      * public way to declare the variables with their domains, and the consistency
      * test of aima-python's NaryCSP (after Poole and Mackworth, Artificial
      * Intelligence: Foundations of Computational Agents, chapter 4).
+     *
+     * @author Donato Meoli
      */
     public class NaryCSP<VAL> : CSP<Variable, VAL>
     {

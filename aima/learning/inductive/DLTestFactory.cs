@@ -5,6 +5,7 @@ namespace aima.core.learning.inductive
     /**
      * Generates the candidate tests of DECISION-LIST-LEARNING.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      */
     public class DLTestFactory

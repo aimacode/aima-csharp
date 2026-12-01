@@ -5,6 +5,9 @@ using Xunit;
 
 namespace aima.test.tictactoe
 {
+    /**
+     * @author Federico Stella
+     */
     public class TicTacToeStateTest
     {
         [Fact]

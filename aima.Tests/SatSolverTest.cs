@@ -13,6 +13,9 @@ namespace aima.test
 {
     // The branching heuristics of DPLL and the CDCL solver, ported from
     // aima-python's tests/test_logic.py.
+    /**
+     * @author Donato Meoli
+     */
     public class SatSolverTest
     {
         private readonly PLParser parser = new PLParser();

@@ -6,6 +6,7 @@ namespace aima.core.probability.domain
      * <br>
      * A Boolean random variable has the domain {true, false}, in this order.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class BooleanDomain : AbstractFiniteDomain

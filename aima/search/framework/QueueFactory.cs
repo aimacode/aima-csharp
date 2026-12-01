@@ -4,6 +4,7 @@ namespace aima.core.search.framework
      * Factory class for frontiers. Changes made here will affect all queue based
      * search algorithms of this library.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class QueueFactory

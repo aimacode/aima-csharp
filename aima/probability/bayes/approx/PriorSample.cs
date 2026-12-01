@@ -25,6 +25,7 @@ namespace aima.core.probability.bayes.approx
      * distribution given the values already sampled for the variable's
      * parents.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class PriorSample

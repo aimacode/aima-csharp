@@ -47,6 +47,7 @@ namespace aima.core.util
      * </DD>
      * </DL>
      * 
+     * @author Shobhit Lamba
      * @author The MathWorks, Inc. and the National Institute of Standards and
      *         Technology.
      * @version 5 August 1998

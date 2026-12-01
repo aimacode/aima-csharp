@@ -19,6 +19,7 @@ namespace aima.core.agent.impl.aprog
      * Figure 2.10 A simple reflex agent. It acts according to a rule whose
      * condition matches the current state, as defined by the percept.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Mike Stampone
      * 

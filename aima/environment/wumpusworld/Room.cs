@@ -8,6 +8,7 @@ namespace aima.core.environment.wumpusworld
      * room in the bottom left, and is also the room the agent always starts in. See
      * Figure 7.2 for an example room layout representing a wumpus's cave.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      */
     public class Room

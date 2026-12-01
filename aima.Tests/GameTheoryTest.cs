@@ -6,6 +6,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class GameTheoryTest
     {
         // the prisoner's dilemma, payoffs as minus the years in prison; 0 =

@@ -11,6 +11,7 @@ namespace aima.core.environment.wumpusworld
      * cave can also be restricted to a subset of allowed rooms, which is how
      * the routes of the agent are planned through safe rooms only.
      *
+     * @author Donato Meoli
      * @author Federico Baron
      * @author Alessandro Daniele
      * @author Ciaran O'Reilly

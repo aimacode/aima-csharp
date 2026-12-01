@@ -4,6 +4,7 @@ namespace aima.core.util
      * Note: If looking at a rectangle - the coordinate (x=0, y=0) will be the top
      * left hand corner. This corresponds with Java's AWT coordinate system.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Mike Stampone
      */

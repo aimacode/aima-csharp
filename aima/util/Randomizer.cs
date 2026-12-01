@@ -1,6 +1,7 @@
 namespace aima.core.util
 {
     /**
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * 
      */

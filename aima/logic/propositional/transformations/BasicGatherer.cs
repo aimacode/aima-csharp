@@ -8,6 +8,7 @@ namespace aima.core.logic.propositional.transformations
      * Super class of Visitors that are "read only" and gather information from an
      * existing parse tree .
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      *
      * @param <T>

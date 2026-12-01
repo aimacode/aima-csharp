@@ -5,6 +5,9 @@ using Xunit;
 
 namespace aima.test.adversarial
 {
+    /**
+     * @author Federico Stella
+     */
     public class AlphaBetaSearchTest
     {
         private readonly AlphaBetaSearch<string, string, string> figure52 =

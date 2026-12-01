@@ -4,6 +4,7 @@ namespace aima.core.util
      * Generates the r-permutations of a list, i.e. the ordered selections of r
      * distinct elements of it.
      *
+     * @author Donato Meoli
      * @author samagra
      */
     public class PermutationGenerator

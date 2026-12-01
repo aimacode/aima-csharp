@@ -32,6 +32,7 @@ namespace aima.core.search.nondeterministic
      * <br>
      * IS-CYCLE(path) holds when the state is already on the path.
      * 
+     * @author Donato Meoli
      * @author Andrew Brown
      * @author Ruediger Lunde
      */

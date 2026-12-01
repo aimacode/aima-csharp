@@ -16,6 +16,7 @@ namespace aima.core.environment.wumpusworld
      * the atemporal "wumpus physics" and is told, step by step, the temporal
      * physics, the percepts and the actions of the agent.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ruediger Lunde
      * @author Federico Baron

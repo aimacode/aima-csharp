@@ -13,6 +13,7 @@ namespace aima.core.environment.vacuum
      * Assume for the moment, that sucking is 100% effective. The goal is to clean
      * up all the dirt.
      * 
+     * @author Donato Meoli
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      * @author Mike Stampone

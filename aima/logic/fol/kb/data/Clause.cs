@@ -11,6 +11,7 @@ namespace aima.core.logic.fol.kb.data
      * A Clause: A disjunction of literals.
      * 
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Tobias Barth
      * 

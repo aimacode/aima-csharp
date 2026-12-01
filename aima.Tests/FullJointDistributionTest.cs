@@ -10,6 +10,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class FullJointDistributionTest
     {
         private const double DELTA = 1e-9;

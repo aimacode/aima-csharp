@@ -5,6 +5,7 @@ namespace aima.core.logic.fol.kb
 {
 
     /**
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

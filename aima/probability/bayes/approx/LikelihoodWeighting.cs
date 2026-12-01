@@ -39,6 +39,7 @@ namespace aima.core.probability.bayes.approx
      * sampled for the variable's parents, while a weight is accumulated based
      * on the likelihood for each evidence variable.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class LikelihoodWeighting : BayesSampleInference

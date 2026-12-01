@@ -9,6 +9,7 @@ namespace aima.core.search.csp.solver.inference
      * started). Additionally, a flag indicates whether an empty domain has been
      * found during propagation.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class DomainLog<VAR, VAL> : InferenceLog<VAR, VAL> where VAR : Variable

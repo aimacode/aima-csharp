@@ -6,6 +6,7 @@ namespace aima.core.learning.inductive
     /**
      * A test of a decision list: a conjunction of attribute = value literals.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      */
     public class DLTest

@@ -6,6 +6,7 @@ namespace aima.core.search.csp.solver
      * Interface which allows interested clients to register at a CSP solver and
      * follow its progress step by step.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public interface CspListener<VAR, VAL> where VAR : Variable

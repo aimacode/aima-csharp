@@ -7,6 +7,7 @@ namespace aima.core.environment.nqueens
      * Queens can be placed, removed, and moved. For movements, a vertical
      * direction is assumed. Therefore, only the end point needs to be specified.
      * 
+     * @author Donato Meoli
      * @author Ravi Mohan
      * @author Ruediger Lunde
      */

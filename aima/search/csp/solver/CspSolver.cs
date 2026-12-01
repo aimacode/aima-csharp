@@ -6,6 +6,7 @@ namespace aima.core.search.csp.solver
      * class provides infrastructure for maintaining a set of listeners, which
      * are notified about the progress of the solver.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public abstract class CspSolver<VAR, VAL> where VAR : Variable

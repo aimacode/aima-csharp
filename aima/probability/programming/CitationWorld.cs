@@ -33,6 +33,8 @@ namespace aima.core.probability.programming
      * <b>Note:</b> generate() samples one possible world of the model. The
      * text of a citation stands in for the HMM grammar of the figure: the name
      * of the author and the title, with a typo now and then.
+     *
+     * @author Donato Meoli
      */
     public class CitationWorld
     {

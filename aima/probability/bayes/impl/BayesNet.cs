@@ -7,6 +7,7 @@ namespace aima.core.probability.bayes.impl
      * Default implementation of the BayesianNetwork interface, built from its
      * root nodes (the other nodes are reached through their children).
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      */

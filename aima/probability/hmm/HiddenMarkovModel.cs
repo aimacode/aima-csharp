@@ -14,6 +14,7 @@ namespace aima.core.probability.hmm
      * This allows a simple and elegant matrix implementation of the basic
      * algorithms.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      */

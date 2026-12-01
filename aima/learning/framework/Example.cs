@@ -6,6 +6,7 @@ namespace aima.core.learning.framework
      * An example: the values of the attributes of an object and, among them,
      * the value of the target attribute.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      */
     public class Example

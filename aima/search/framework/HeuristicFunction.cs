@@ -10,6 +10,7 @@ namespace aima.core.search.framework
      * Notice that h(n) takes a node as input, but, unlike g(n) it depends only on
      * the state at that node.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * 
      */

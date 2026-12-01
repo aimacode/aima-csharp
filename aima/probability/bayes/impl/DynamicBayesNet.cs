@@ -9,6 +9,7 @@ namespace aima.core.probability.bayes.impl
      * E<sub>1</sub>, with a separate network for the prior distribution of
      * X<sub>0</sub>.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class DynamicBayesNet : BayesNet, DynamicBayesianNetwork

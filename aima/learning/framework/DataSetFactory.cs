@@ -7,6 +7,7 @@ namespace aima.core.learning.framework
      * A factory of data sets, with the restaurant data of the book, read from
      * aima-data.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      */
     public class DataSetFactory

@@ -9,6 +9,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class PlanningTest
     {
         private static ActionSchema ground(PlanningProblem problem, string fullName)

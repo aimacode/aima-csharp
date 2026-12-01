@@ -11,6 +11,7 @@ namespace aima.core.logic.fol.kb
     /**
      * A First Order Logic (FOL) Knowledge Base.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

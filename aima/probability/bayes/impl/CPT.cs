@@ -9,6 +9,7 @@ namespace aima.core.probability.bayes.impl
      * Default implementation of the ConditionalProbabilityTable interface,
      * over a probability table whose last variable is the one the table is on.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class CPT : ConditionalProbabilityTable

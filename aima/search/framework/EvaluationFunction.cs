@@ -6,6 +6,7 @@ namespace aima.core.search.framework
      * The evaluation function is construed as a cost estimate, so the node with the
      * lowest evaluation is expanded first.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

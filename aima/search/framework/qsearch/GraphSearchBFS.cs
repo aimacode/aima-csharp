@@ -28,6 +28,7 @@ namespace aima.core.search.framework.qsearch
      * efficient variant of graph search for breadth first search. But don't expect
      * shortest paths in combination with priority queue frontiers.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      * @author Ruediger Lunde

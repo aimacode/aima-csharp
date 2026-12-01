@@ -10,6 +10,7 @@ namespace aima.core.environment.map
      * enables to read maps from file or to modify them with respect to newly
      * obtained knowledge.
      * 
+     * @author Shobhit Lamba
      * @author Ruediger Lunde
      */
     public class ExtendableMap : Map

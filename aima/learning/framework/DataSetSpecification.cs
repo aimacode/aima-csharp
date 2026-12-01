@@ -6,6 +6,7 @@ namespace aima.core.learning.framework
      * learners predict. Only attributes with a finite set of string values
      * are represented, as those of the restaurant problem.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      */
     public class DataSetSpecification

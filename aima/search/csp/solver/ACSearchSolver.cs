@@ -16,6 +16,8 @@ namespace aima.core.search.csp.solver
      * first domain with more than one value in two halves, keeping each half which
      * stays consistent after GAC; a goal leaves a single value in each domain.
      * {@link #acSearchSolver} solves the problem by depth-first tree search.
+     *
+     * @author Donato Meoli
      */
     public class ACSearchSolver<VAR, VAL> : Problem where VAR : Variable
     {

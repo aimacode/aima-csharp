@@ -5,6 +5,7 @@ namespace aima.core.search.csp.solver.inference
      * reduced during inference, (2) whether the inference failed, i.e., an empty
      * domain was found, and (3) how to restore the domains as they were before.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public interface InferenceLog<VAR, VAL> where VAR : Variable

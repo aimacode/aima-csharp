@@ -10,6 +10,9 @@ using Xunit;
 namespace aima.test
 {
     // ported from aima-python's tests/test_csp.py
+    /**
+     * @author Donato Meoli
+     */
     public class CspExtrasTest
     {
         private static readonly Variable A = new Variable("A");

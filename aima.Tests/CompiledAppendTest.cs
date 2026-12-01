@@ -4,6 +4,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class CompiledAppendTest
     {
         private static List<object> list(params object[] items)

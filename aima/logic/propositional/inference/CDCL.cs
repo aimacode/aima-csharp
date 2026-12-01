@@ -39,6 +39,8 @@ namespace aima.core.logic.propositional.inference
      * is its number of distinct decision levels.<br>
      * <br>
      * Unlike DPLL, the model returned assigns every symbol of the clauses.
+     *
+     * @author Donato Meoli
      */
     public class CDCL : SatisfiabilityChecker, SATSolver
     {

@@ -6,6 +6,7 @@ namespace aima.core.probability.example
     /**
      * The random variables of the examples of the book.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class ExampleRV

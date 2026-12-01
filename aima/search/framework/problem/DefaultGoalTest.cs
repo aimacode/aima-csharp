@@ -3,6 +3,7 @@ namespace aima.core.search.framework.problem
     /**
      * Checks whether a given state equals an explicitly specified goal state.
      * 
+     * @author Shobhit Lamba
      * @author Ruediger Lunde
      */
     public class DefaultGoalTest : GoalTest

@@ -4,6 +4,7 @@ namespace aima.core.util
      * Implementation of the Randomizer Interface using Java's java.util.Random
      * class.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * 
      */

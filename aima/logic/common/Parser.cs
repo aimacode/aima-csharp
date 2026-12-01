@@ -7,6 +7,7 @@ namespace aima.core.logic.common
      * (derived from an appropriate lexer) into a syntactically correct abstract
      * syntax tree of the representation language.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      * 

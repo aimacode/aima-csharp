@@ -9,6 +9,7 @@ namespace aima.core.util
      * ensure order is always respected (i.e. if called with TreeSet or
      * LinkedHashSet implementations).
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      */

@@ -11,6 +11,7 @@ namespace aima.core.environment.connectfour
     ///     <para />
     ///     @author Federico Stella
     /// </remarks>
+    /// @author Federico Stella
     public class ConnectFourState
     {
         public const string BLUE = "B";

@@ -7,6 +7,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class ReflexVacuumAgentTest
     {
         private class ActionTracker : EnvironmentView

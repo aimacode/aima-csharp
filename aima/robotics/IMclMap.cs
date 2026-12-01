@@ -15,6 +15,7 @@ namespace aima.core.robotics
      * @param <R>
      *            a range measurement.
      *
+     * @author Donato Meoli
      * @author Arno von Borries
      * @author Jan Phillip Kretzschmar
      * @author Andreas Walscheid

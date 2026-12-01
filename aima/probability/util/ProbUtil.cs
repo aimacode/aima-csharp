@@ -11,6 +11,7 @@ namespace aima.core.probability.util
     /**
      * Utilities shared by the probabilistic inference algorithms.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class ProbUtil

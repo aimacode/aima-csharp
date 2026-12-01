@@ -14,6 +14,7 @@ namespace aima.core.probability.bayes
      * Parents(X<sub>i</sub>)) that quantifies the effect of the parents on the
      * node.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public interface Node

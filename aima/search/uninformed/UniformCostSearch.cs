@@ -36,6 +36,7 @@ namespace aima.core.search.uninformed
      * already expanded is discarded when it reaches the head of the frontier,
      * which has the same effect as replacing the costlier frontier node.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      * @author Ciaran O'Reilly
      */

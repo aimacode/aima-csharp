@@ -9,6 +9,9 @@ using Xunit;
 namespace aima.test
 {
     // ported from test_CSPlan of aima-python's tests/test_planning.py
+    /**
+     * @author Donato Meoli
+     */
     public class CSPlanTest
     {
         private static List<String> names(List<ActionSchema> plan)

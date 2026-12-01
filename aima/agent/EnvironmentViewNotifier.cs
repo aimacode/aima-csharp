@@ -1,6 +1,7 @@
 namespace aima.core.agent
 {
     /**
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

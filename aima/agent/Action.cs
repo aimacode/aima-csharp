@@ -3,6 +3,7 @@ namespace aima.core.agent
     /**
      * Describes an Action that can or has been taken by an Agent via one of its Actuators. 
      *
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      */
     public interface Action

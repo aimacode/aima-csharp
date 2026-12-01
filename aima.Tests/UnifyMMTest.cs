@@ -10,6 +10,9 @@ namespace aima.test
 {
     // The Martelli-Montanari unification of aima-python's test_unify_mm, and
     // the UNIFY of Figure 9.1 on the same atoms.
+    /**
+     * @author Donato Meoli
+     */
     public class UnifyMMTest
     {
         private readonly FOLParser parser;

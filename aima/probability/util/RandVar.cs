@@ -7,6 +7,7 @@ namespace aima.core.probability.util
      * Default implementation of the RandomVariable interface: the name (not
      * the name and domain together) identifies the variable.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class RandVar : RandomVariable

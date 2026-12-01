@@ -40,6 +40,7 @@ namespace aima.core.search.online
      * A<->B Goal=X), this could be an issue with the implementation. Comments
      * welcome.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Mike Stampone
      */

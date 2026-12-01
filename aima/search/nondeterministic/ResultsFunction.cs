@@ -10,6 +10,7 @@ namespace aima.core.search.nondeterministic
      * the deterministic version of the function RESULTS(s, a), which returns the
      * states that might result from doing action a in state s.
      * 
+     * @author Donato Meoli
      * @author Andrew Brown
      */
     public interface ResultsFunction
