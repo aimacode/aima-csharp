@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using aima.core.logic.fol.kb.data;
@@ -8,6 +9,13 @@ using aima.core.search.framework.qsearch;
 using aima.core.search.informed;
 using aima.core.search.uninformed;
 using Xunit;
+using PLDPLL = aima.core.logic.propositional.inference.DPLL;
+using PLKnowledgeBase = aima.core.logic.propositional.kb.KnowledgeBase;
+using PLModel = aima.core.logic.propositional.kb.data.Model;
+using PLParser = aima.core.logic.propositional.parsing.PLParser;
+using PLSymbol = aima.core.logic.propositional.parsing.ast.PropositionSymbol;
+using PLTTEntails = aima.core.logic.propositional.inference.TTEntails;
+using PLToClauses = aima.core.logic.propositional.transformations.ConvertToConjunctionOfClauses;
 
 namespace aima.test
 {
@@ -243,6 +251,99 @@ namespace aima.test
                     }
                 }
             }
+        }
+
+        // 10-Classical-Planning/ex_16
+        [Fact]
+        public void Ch10Ex16SuccessorStateAxiomsLeaveTheStateUnchangedOnIllegalActions()
+        {
+            string axioms = "(HaveArrow1 <=> (HaveArrow0 & ~Shoot0)) & "
+                + "(WumpusAlive1 <=> (WumpusAlive0 & ~(Shoot0 & HaveArrow0)))";
+            // shooting without the arrow: nothing changes
+            PLKnowledgeBase kb = new PLKnowledgeBase();
+            kb.tell(axioms + " & ~HaveArrow0 & Shoot0 & WumpusAlive0");
+            Assert.True(new PLTTEntails().isEntailed(kb, new PLParser().parse("~HaveArrow1 & WumpusAlive1")));
+            // a legal shot does kill the wumpus
+            PLKnowledgeBase legal = new PLKnowledgeBase();
+            legal.tell(axioms + " & HaveArrow0 & Shoot0 & WumpusAlive0");
+            Assert.True(new PLTTEntails().isEntailed(legal, new PLParser().parse("~HaveArrow1 & ~WumpusAlive1")));
+        }
+
+        // a single SAT call with the disjunctive goal g^0 | ... | g^tMax, on a
+        // deterministic transition system: symbols S_x_t for the states and
+        // A_a_t for the actions, exactly one action per step
+        private static List<string> satPlanDisjunctive(Dictionary<string, Dictionary<string, string>> transitions,
+            string init, string goal, int tMax)
+        {
+            List<string> states = transitions.Keys.OrderBy(x => x).ToList();
+            List<string> actions = transitions.Values.SelectMany(d => d.Keys).Distinct().OrderBy(x => x).ToList();
+            Func<string, int, string> s = (x, t) => "S_" + x + "_" + t;
+            Func<string, int, string> a = (x, t) => "A_" + x + "_" + t;
+            List<string> clauses = new List<string> { s(init, 0) };
+            clauses.AddRange(states.Where(x => x != init).Select(x => "~" + s(x, 0)));
+            for (int t = 0; t < tMax; t++)
+            {
+                clauses.Add("(" + string.Join(" | ", actions.Select(x => a(x, t))) + ")");
+                for (int i = 0; i < actions.Count; i++)
+                {
+                    for (int j = i + 1; j < actions.Count; j++)
+                    {
+                        clauses.Add("(~" + a(actions[i], t) + " | ~" + a(actions[j], t) + ")");
+                    }
+                }
+                foreach (string x in states)
+                {
+                    foreach (string act in actions)
+                    {
+                        clauses.Add(transitions[x].ContainsKey(act)
+                            ? "(~" + s(x, t) + " | ~" + a(act, t) + " | " + s(transitions[x][act], t + 1) + ")"
+                            : "(~" + s(x, t) + " | ~" + a(act, t) + ")");
+                    }
+                }
+                for (int i = 0; i < states.Count; i++)
+                {
+                    for (int j = i + 1; j < states.Count; j++)
+                    {
+                        clauses.Add("(~" + s(states[i], t + 1) + " | ~" + s(states[j], t + 1) + ")");
+                    }
+                }
+            }
+            clauses.Add("(" + string.Join(" | ", Enumerable.Range(0, tMax + 1).Select(t => s(goal, t))) + ")");
+            PLModel model = new PLDPLL().solve(PLToClauses.apply(new PLParser().parse(string.Join(" & ", clauses))).getClauses());
+            if (model == null)
+            {
+                return null;
+            }
+            return Enumerable.Range(0, tMax)
+                .Select(t => actions.First(x => model.getValue(new PLSymbol(a(x, t))) == true)).ToList();
+        }
+
+        // 10-Classical-Planning/ex_18
+        [Fact]
+        public void Ch10Ex18OneSatCallWithADisjunctiveGoalFindsAPlan()
+        {
+            var transitions = new Dictionary<string, Dictionary<string, string>>
+            {
+                ["A"] = new Dictionary<string, string> { ["Left"] = "A", ["Right"] = "B" },
+                ["B"] = new Dictionary<string, string> { ["Left"] = "A", ["Right"] = "C" },
+                ["C"] = new Dictionary<string, string> { ["Left"] = "B", ["Right"] = "C" }
+            };
+            List<string> plan = satPlanDisjunctive(transitions, "A", "C", 4);
+            Assert.NotNull(plan);
+            Assert.Equal(4, plan.Count);
+            // the plan has all tMax steps, and the goal holds at some step
+            List<string> visited = new List<string> { "A" };
+            string state = "A";
+            foreach (string action in plan)
+            {
+                state = transitions[state][action];
+                visited.Add(state);
+            }
+            Assert.Contains("C", visited);
+            // no plan of at most one step reaches C, so the call fails
+            Assert.Null(satPlanDisjunctive(transitions, "A", "C", 1));
+            // with tMax 2 the only plan is Right, Right
+            Assert.Equal(new List<string> { "Right", "Right" }, satPlanDisjunctive(transitions, "A", "C", 2));
         }
     }
 }
