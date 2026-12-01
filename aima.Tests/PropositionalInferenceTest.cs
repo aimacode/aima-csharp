@@ -364,5 +364,82 @@ namespace aima.test
             Assert.True(kb.askWithTTEntails("~Dirty1 & AtA1 & ~AtA3"));
             Assert.False(kb.askWithTTEntails("Dirty1"));
         }
+
+        // Edge cases
+
+        [Fact]
+        public void EntailmentEdgeCasesAgreeAcrossTheProcedures()
+        {
+            EntailmentChecker[] checkers = { new TTEntails(), new PLResolution(), new PLResolution(false), new DPLL() };
+            foreach (EntailmentChecker checker in checkers)
+            {
+                // the empty KB entails the valid sentences only
+                Assert.True(checker.isEntailed(new KnowledgeBase(), parser.parse("A | ~A")));
+                Assert.False(checker.isEntailed(new KnowledgeBase(), parser.parse("A")));
+                // an unsatisfiable KB entails anything, also when it is False itself
+                Assert.True(checker.isEntailed(kbOf("A", "~A"), parser.parse("B")));
+                Assert.True(checker.isEntailed(kbOf("False"), parser.parse("B")));
+                Assert.True(checker.isEntailed(kbOf("False"), parser.parse("True")));
+                Assert.False(checker.isEntailed(kbOf("True"), parser.parse("False")));
+                // a KB entails its own sentences
+                Assert.True(checker.isEntailed(kbOf("A => B"), parser.parse("A => B")));
+            }
+        }
+
+        [Fact]
+        public void PLFCEntailsEdgeCases()
+        {
+            // a fact entails itself, the empty KB nothing
+            Assert.True(new PLFCEntails().isEntailed(kbOf("A"), new PropositionSymbol("A")));
+            Assert.False(new PLFCEntails().isEntailed(new KnowledgeBase(), new PropositionSymbol("A")));
+            // a rule whose premise is unknown
+            Assert.False(new PLFCEntails().isEntailed(kbOf("A => B"), new PropositionSymbol("B")));
+            // a cycle of rules terminates
+            Assert.False(new PLFCEntails().isEntailed(kbOf("A => B", "B => A"), new PropositionSymbol("A")));
+            Assert.True(new PLFCEntails().isEntailed(kbOf("A => B", "B => A", "B"), new PropositionSymbol("A")));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void DPLLEdgeCases(bool optimized)
+        {
+            // no clauses: satisfiable; the empty clause: unsatisfiable
+            Assert.NotNull(newDPLL(optimized).solve(new HashSet<Clause>()));
+            Assert.Null(newDPLL(optimized).solve(ConvertToConjunctionOfClauses.apply(parser.parse("False")).getClauses()));
+            Assert.True(newDPLL(optimized).isSatisfiable(parser.parse("True")));
+            Assert.False(newDPLL(optimized).isSatisfiable(parser.parse("False")));
+            // a single variable
+            Model model = newDPLL(optimized).solve(ConvertToConjunctionOfClauses.apply(parser.parse("~A")).getClauses());
+            Assert.Equal((bool?)false, model.getValue(new PropositionSymbol("A")));
+        }
+
+        [Fact]
+        public void WalkSATEdgeCases()
+        {
+            // no clauses are satisfied by any model at the first check
+            Assert.NotNull(new WalkSAT(new Random(1)).walkSAT(new HashSet<Clause>(), 0.5, 1));
+            // with no flips allowed it fails, even on a satisfiable sentence
+            Assert.Null(new WalkSAT(new Random(1)).walkSAT(
+                ConvertToConjunctionOfClauses.apply(parser.parse("A")).getClauses(), 0.5, 0));
+            // probabilities 0 and 1 are legal
+            IReadOnlySet<Clause> single = ConvertToConjunctionOfClauses.apply(parser.parse("A")).getClauses();
+            Assert.NotNull(new WalkSAT(new Random(1)).walkSAT(single, 0.0, 10));
+            Assert.NotNull(new WalkSAT(new Random(1)).walkSAT(single, 1.0, 10));
+        }
+
+        [Fact]
+        public void SATPlanReturnsTheEmptyPlanWhenTheGoalHoldsInitially()
+        {
+            Describe init = new Describe(t => parser.parse("At_A_0"));
+            Describe transition = new Describe(t => PropositionSymbol.TRUE);
+            Describe goal = new Describe(t => parser.parse($"At_A_{t}"));
+            List<aima.core.agent.Action> plan = new SATPlan(new DPLL(), new MoveExtractor()).satPlan(init, transition, goal, 0);
+            Assert.NotNull(plan);
+            Assert.Empty(plan);
+            // a goal contradicting the initial state with no time to change it
+            Assert.Null(new SATPlan(new DPLL(), new MoveExtractor()).satPlan(init, transition,
+                new Describe(t => parser.parse($"~At_A_{t}")), 0));
+        }
     }
 }
