@@ -376,5 +376,28 @@ namespace aima.test
             log.undo(csp);
             Assert.Equal(new Domain<String>("red"), csp.getDomain(Y));
         }
+
+        [Fact]
+        public void ForwardCheckingAndMacOnASingleVariable()
+        {
+            // a single variable has no neighbor to check: the inference prunes
+            // nothing, and the unary constraint is left to the consistency test
+            var csp = new CSP<Variable, String>(new List<Variable> { X });
+            csp.setDomain(X, colors);
+            csp.addConstraint(new NaryConstraint<Variable, String>(new List<Variable> { X }, v => v[0] != "red"));
+            foreach (InferenceStrategy<Variable, String> inference in new List<InferenceStrategy<Variable, String>>
+            {
+                new ForwardCheckingStrategy<Variable, String>(), new AC3Strategy<Variable, String>()
+            })
+            {
+                var assignment = new Assignment<Variable, String>();
+                assignment.add(X, "blue");
+                InferenceLog<Variable, String> log = inference.apply(csp, assignment, X);
+                Assert.False(log.inconsistencyFound());
+                Assignment<Variable, String> result =
+                    new FlexibleBacktrackingSolver<Variable, String>().set(inference).solve(csp);
+                Assert.Equal("green", result.getValue(X));
+            }
+        }
     }
 }

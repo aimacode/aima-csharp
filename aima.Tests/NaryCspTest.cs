@@ -314,5 +314,44 @@ namespace aima.test
                 Assert.Equal(2, solver(csp).getValue(new Variable("a")));
             }
         }
+
+        [Fact]
+        public void CryptarithmeticWithoutASolution()
+        {
+            // X + X = Y with digits X in 5..9 and no carry: X + X is at least 10
+            var csp = new NaryCSP<int>();
+            csp.addVariable("X", 5, 6, 7, 8, 9);
+            csp.addVariable("Y", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
+            csp.addConstraint(new NaryConstraint<Variable, int>(new List<Variable> { new Variable("X"), new Variable("Y") },
+                v => v[0] + v[0] == v[1], "X+X=Y"));
+            foreach (var solver in intSolvers())
+            {
+                Assert.Null(solver(csp));
+            }
+        }
+
+        [Fact]
+        public void KakuroOfASingleCellAndWithoutASolution()
+        {
+            var single = new KakuroCSP(new[] { new String[] { "\\5", "_" } });
+            Assignment<Variable, int> result = new ACSolver<Variable, int>().solve(single);
+            Assert.NotNull(result);
+            Assert.Equal(5, result.getValue(KakuroCSP.cell(0, 1)));
+            // two different digits from 1 to 9 cannot add up to 2
+            var impossible = new KakuroCSP(new[] { new String[] { "\\2", "_", "_" } });
+            Assert.Null(new ACSolver<Variable, int>().solve(impossible));
+        }
+
+        [Fact]
+        public void CrosswordOfASingleWordAndWithoutASolution()
+        {
+            var single = new CrosswordCSP(new[] { "___" }, new[] { "cat" });
+            Assignment<Variable, String> result = new ACSolver<Variable, String>().solve(single);
+            Assert.NotNull(result);
+            Assert.Equal("cat", String.Concat(Enumerable.Range(0, 3).Select(j => result.getValue(CrosswordCSP.cell(0, j)))));
+            // no word fits a run of two cells
+            var impossible = new CrosswordCSP(new[] { "__" }, new[] { "cat" });
+            Assert.Null(new ACSolver<Variable, String>().solve(impossible));
+        }
     }
 }
