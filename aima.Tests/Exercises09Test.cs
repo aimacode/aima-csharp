@@ -8,6 +8,7 @@ using aima.core.logic.fol.kb;
 using aima.core.logic.fol.kb.data;
 using aima.core.logic.fol.parsing;
 using aima.core.logic.fol.parsing.ast;
+using aima.core.logic.symbolic;
 using Xunit;
 
 namespace aima.test
@@ -297,6 +298,56 @@ namespace aima.test
             Assert.Equal("Q(Times(B,A))", rewritten.ToString());
             // nothing to rewrite
             Assert.Null(new Demodulation().apply(rule, (AtomicSentence)parser.parse("Q(Plus(A,B))")));
+            // as in the community answer: the derivatives simplified by d
+            Expr x = Expr.symbol("x");
+            Assert.Equal(2 * x - 1, SymbolicDifferentiation.d(x * x - x, x));
+            Assert.Equal(3 * x.pow(2) + 2, SymbolicDifferentiation.d(x.pow(3) + 2 * x, x));
+            Assert.Equal(x * x.pow(x - 1) + x.pow(x) * Expr.log(x), SymbolicDifferentiation.d(x.pow(x), x));
+            Assert.Equal(2 * x / x.pow(2), SymbolicDifferentiation.d(Expr.log(x * x), x));
+            // the derivatives agree with the central differences
+            foreach (Expr f in new[] { x * x - x, x.pow(3) + 2 * x, (x + 1) / (x * x), Expr.log(x * x), x.pow(x), x - -x,
+                x * 2 / -(x * 2), x.pow(2) / x })
+            {
+                Expr derivative = SymbolicDifferentiation.d(f, x);
+                foreach (double point in new[] { 0.7, 1.3, 2.5 })
+                {
+                    const double h = 1e-6;
+                    double numeric = (evaluate(f, point + h) - evaluate(f, point - h)) / (2 * h);
+                    Assert.True(Math.Abs(evaluate(derivative, point) - numeric) <= Math.Max(1e-6, 1e-4 * Math.Abs(numeric)),
+                        f + ": " + derivative);
+                }
+            }
+        }
+
+        // the value of an expression in the symbol x at the point
+        private static double evaluate(Expr e, double x)
+        {
+            if (e.isNumber())
+            {
+                return e.getNumber();
+            }
+            if (e.getArgs().Count == 0)
+            {
+                return x;
+            }
+            double[] values = e.getArgs().Select(a => evaluate(a, x)).ToArray();
+            switch (e.getOp())
+            {
+                case "log":
+                    return Math.Log(values[0]);
+                case "-" when values.Length == 1:
+                    return -values[0];
+                case "+":
+                    return values[0] + values[1];
+                case "-":
+                    return values[0] - values[1];
+                case "*":
+                    return values[0] * values[1];
+                case "/":
+                    return values[0] / values[1];
+                default:
+                    return Math.Pow(values[0], values[1]);
+            }
         }
 
         // a KB with the given sentences, asked a ground atom of an unrelated
