@@ -44,6 +44,7 @@ namespace aima.test
             Assert.InRange(h.getWeights()[0], w0 - 1e-4, w0 + 1e-4);
             Assert.InRange(h.getWeights()[1], w1 - 1e-4, w1 + 1e-4);
             Assert.InRange(w1, 2.8, 3.2);
+            // the closed forms of theta_1 and theta_2 above are those of the community answer
         }
 
         // 20-Learning-Probabilistic-Models/ex_10
@@ -79,6 +80,18 @@ namespace aima.test
                 double p1 = nb.classProbability("1", e);
                 Assert.Equal(0.5, p1 / (p1 + nb.classProbability("0", e)), 12);
             }
+            // as in the community answer: pi = alpha_i = beta_i = 1/2 (maximum likelihood
+            // counts), the posterior is 1/2 on every example and the learner breaks the tie
+            // with the first class, 0
+            List<Example> positives = ds.examples.Where(x => x.targetValue() == "1").ToList();
+            List<Example> negatives = ds.examples.Where(x => x.targetValue() == "0").ToList();
+            Assert.Equal(0.5, positives.Count / 4.0);
+            foreach (string a in new[] { "x1", "x2" })
+            {
+                Assert.Equal(0.5, positives.Count(x => x.getAttributeValueAsString(a) == "1") / (double)positives.Count);
+                Assert.Equal(0.5, negatives.Count(x => x.getAttributeValueAsString(a) == "1") / (double)negatives.Count);
+            }
+            Assert.All(ds.examples, x => Assert.Equal("0", nb.predict(x)));
         }
 
         // the 1000 candies of section 20.3.2: flavor cherry, wrapper red, hole
@@ -148,6 +161,50 @@ namespace aima.test
                 Assert.Equal(frequency, theta[1][f], 9);
             }
             Assert.Equal(0.5, symmetric.getWeights()[0], 9);
+
+            // as in the community answer
+            // c. from the weights 0.6, 0.4 and every probability 0.3 the bags stay
+            // identical, the prior stays where it started, log likelihood -2063.16
+            NaiveBayesEM flat = new NaiveBayesEM(2, 0, 20);
+            flat.fit(X, new[] { 0.6, 0.4 }, new[] { new[] { 0.3, 0.3, 0.3 }, new[] { 0.3, 0.3, 0.3 } });
+            Assert.Equal(new[] { 0.6, 0.4 }, flat.getWeights().Select(v => Math.Round(v, 9)));
+            Assert.All(flat.getProbabilities(), row => Assert.Equal(new[] { 0.56, 0.545, 0.55 }, row.Select(v => Math.Round(v, 9))));
+            Assert.InRange(LogLikelihood(X, flat.getWeights(), flat.getProbabilities()), -2063.17, -2063.15);
+            // b. the first iteration from the starting point of the chapter
+            NaiveBayesEM once = new NaiveBayesEM(2, 0, 1);
+            once.fit(X, w0, theta0);
+            Assert.Equal(0.6124, once.getWeights()[0], 4);
+            double[][] expected = { new[] { 0.6684, 0.6483, 0.6558 }, new[] { 0.3887, 0.3817, 0.3827 } };
+            for (int i = 0; i < 2; i++)
+            {
+                for (int f = 0; f < 3; f++)
+                {
+                    Assert.Equal(expected[i][f], once.getProbabilities()[i][f], 4);
+                }
+            }
+            Assert.Equal(new[] { 0.3077, 0.5, 0.6923, 0.8351 },
+                once.getResponsibilities().Select(r => Math.Round(r[0], 4)).Distinct().OrderBy(v => v));
+            NaiveBayesEM longRun = new NaiveBayesEM(2, 0, 1000);
+            longRun.fit(X, w0, theta0);
+            Assert.InRange(LogLikelihood(X, longRun.getWeights(), longRun.getProbabilities()), -1979.37, -1979.35);
+            // a. with flavor and wrapper only, different starts reach different parameters
+            // with the log likelihood of the empirical distribution, -1344.5451
+            List<bool[]> X2 = X.Select(x => new[] { x[0], x[1] }).ToList();
+            double empirical = X2.GroupBy(x => (x[0], x[1])).Sum(g => g.Count() * Math.Log(g.Count() / (double)X2.Count));
+            Assert.Equal(-1344.5451, empirical, 4);
+            var reached = new List<double[][]>();
+            foreach (double[][] start in new[]
+            {
+                new[] { new[] { 0.7, 0.4 }, new[] { 0.2, 0.6 } }, new[] { new[] { 0.3, 0.8 }, new[] { 0.6, 0.2 } }
+            })
+            {
+                NaiveBayesEM em = new NaiveBayesEM(2, 1e-12, 5000);
+                em.fit(X2, new[] { 0.5, 0.5 }, start);
+                Assert.Equal(empirical, LogLikelihood(X2, em.getWeights(), em.getProbabilities()), 6);
+                reached.Add(em.getProbabilities());
+            }
+            Assert.True(Enumerable.Range(0, 2).SelectMany(i => Enumerable.Range(0, 2).Select(f => Math.Abs(reached[0][i][f] - reached[1][i][f])))
+                .Max() > 0.01);
         }
 
         // the candy hypotheses h1, ..., h5: their fractions of lime candies
@@ -209,6 +266,24 @@ namespace aima.test
             // before any candy the prediction is the prior mean
             Posterior(new bool[0], out double prior);
             Assert.Equal(0.5, prior, 12);
+            // as in the community answer: the all-cherry data of h1 give deterministic curves
+            var table = new Dictionary<int, (double[], double)>
+            {
+                [1] = (new[] { 0.2, 0.3, 0.4, 0.1, 0.0 }, 0.35), [2] = (new[] { 0.3077, 0.3462, 0.3077, 0.0385, 0.0 }, 0.2692),
+                [3] = (new[] { 0.4211, 0.3553, 0.2105, 0.0132, 0.0 }, 0.2039), [5] = (new[] { 0.6244, 0.2963, 0.0780, 0.0012, 0.0 }, 0.1140),
+                [10] = (new[] { 0.8956, 0.1009, 0.0035, 0.0, 0.0 }, 0.0270), [20] = (new[] { 0.9937, 0.0063, 0.0, 0.0, 0.0 }, 0.0016)
+            };
+            foreach (var entry in table)
+            {
+                double[] posterior = Posterior(Enumerable.Repeat(false, entry.Key), out double lime);
+                for (int k = 0; k < 5; k++)
+                {
+                    Assert.InRange(posterior[k], entry.Value.Item1[k] - 1e-4, entry.Value.Item1[k] + 1e-4);
+                }
+                Assert.InRange(lime, entry.Value.Item2 - 1e-4, entry.Value.Item2 + 1e-4);
+                int n = entry.Key;
+                Assert.Equal(0.1 / (0.1 + 0.2 * Math.Pow(0.75, n) + 0.4 * Math.Pow(0.5, n) + 0.2 * Math.Pow(0.25, n)), posterior[0], 12);
+            }
         }
 
         // 20-Learning-Probabilistic-Models/ex_2
@@ -236,6 +311,110 @@ namespace aima.test
             double[] after = Posterior(one, out _);
             Assert.Equal(2, ArgMax(after));
             Assert.Equal(4, ArgMax(LIMES.Select(q => Math.Log(q)).ToArray()));
+            // as in the community answer: on the all-cherry data h_ML = h1 from the first
+            // candy, while h_MAP is h3, h2 and then h1, predicting lime with probability 0.5,
+            // 0.25, 0, 0
+            List<int> hMap = Enumerable.Range(1, 4).Select(n => ArgMax(Posterior(Enumerable.Repeat(false, n), out _))).ToList();
+            Assert.Equal(new List<int> { 2, 1, 0, 0 }, hMap);
+            Assert.Equal(new[] { 0.5, 0.25, 0, 0 }, hMap.Select(h => LIMES[h]));
+            Assert.All(Enumerable.Range(1, 4), n => Assert.Equal(0, ArgMax(LIMES.Select(q => Math.Pow(1 - q, n)).ToArray())));
+        }
+
+        // the expected utility to Ann of the optimal stopping policy for a bag of n
+        // candies: she sells the rest unopened, or unwraps one and goes on
+        private static double CandyValue(int n)
+        {
+            double[] fractions = { 0, 0.25, 0.5, 0.75, 1 }, prior = { 0.1, 0.2, 0.4, 0.2, 0.1 };
+            const double cA = 2, lA = 1, cB = 1, lB = 4;
+            var memo = new Dictionary<(int, int), double>();
+            double V(int cherries, int limes)
+            {
+                int left = n - cherries - limes;
+                if (left == 0)
+                {
+                    return 0;
+                }
+                if (memo.TryGetValue((cherries, limes), out double known))
+                {
+                    return known;
+                }
+                double[] post = Enumerable.Range(0, 5).Select(i => prior[i] * Math.Pow(fractions[i], limes) * Math.Pow(1 - fractions[i], cherries)).ToArray();
+                double total = post.Sum();
+                double pLime = Enumerable.Range(0, 5).Sum(i => post[i] / total * fractions[i]);
+                double sell = left * (cB + (lB - cB) * pLime);
+                double unwrap = 0;
+                if (pLime > 0)
+                {
+                    unwrap += pLime * (lA + V(cherries, limes + 1));
+                }
+                if (pLime < 1)
+                {
+                    unwrap += (1 - pLime) * (cA + V(cherries + 1, limes));
+                }
+                return memo[(cherries, limes)] = Math.Max(sell, unwrap);
+            }
+            return V(0, 0);
+        }
+
+        // 20-Learning-Probabilistic-Models/ex_3
+        [Fact]
+        public void Ch20Ex3SellOrUnwrapTheCandies()
+        {
+            foreach (int n in new[] { 10, 16 })
+            {
+                Assert.Equal(2.5 * n, CandyValue(n), 9); // as in the community answer: sell unopened
+            }
+            foreach (int n in new[] { 17, 20, 40 })
+            {
+                Assert.InRange(CandyValue(n) - (2.6 * n - 1.63), -0.01, 0.01); // as in the community answer: unwrap until the first lime
+            }
+            Assert.Equal(50.37, Math.Round(CandyValue(20), 2)); // as in the community answer
+        }
+
+        // the gamma function by the Lanczos approximation (g = 7, 9 coefficients)
+        private static double Gamma(double x)
+        {
+            double[] c =
+            {
+                0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+                12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+            };
+            if (x < 0.5)
+            {
+                return Math.PI / (Math.Sin(Math.PI * x) * Gamma(1 - x));
+            }
+            x -= 1;
+            double a = c[0], t = x + 7.5;
+            for (int i = 1; i < 9; i++)
+            {
+                a += c[i] / (x + i);
+            }
+            return Math.Sqrt(2 * Math.PI) * Math.Pow(t, x + 0.5) * Math.Exp(-t) * a;
+        }
+
+        // 20-Learning-Probabilistic-Models/ex_8
+        [Fact]
+        public void Ch20Ex8TheModeOfTheBetaDistribution()
+        {
+            // part (c): the interior mode (a - 1) / (a + b - 2)
+            foreach (var (a, b) in new[] { (2.0, 3.0), (4.5, 2.0), (7.0, 7.0) })
+            {
+                double best = 0, bestDensity = -1;
+                for (int i = 0; i <= 100000; i++)
+                {
+                    double t = 1e-6 + (1 - 2e-6) * i / 100000;
+                    double density = Math.Pow(t, a - 1) * Math.Pow(1 - t, b - 1);
+                    if (density > bestDensity)
+                    {
+                        best = t;
+                        bestDensity = density;
+                    }
+                }
+                Assert.InRange(best - (a - 1) / (a + b - 2), -1e-4, 1e-4); // as in the community answer
+            }
+            // part (d): Gamma(2 eps) / Gamma(eps)^2 ~ eps / 2
+            const double eps = 1e-3;
+            Assert.InRange(Gamma(2 * eps) / (Gamma(eps) * Gamma(eps)) / (eps / 2), 0.99, 1.01); // as in the community answer
         }
 
         // naive Bayes with the examples weighted: example j counts N w[j]
@@ -334,6 +513,30 @@ namespace aima.test
             NaiveBayesLearner nb = new NaiveBayesLearner();
             nb.train(restaurant);
             Assert.All(restaurant.examples, e => Assert.Equal(nb.predict(e), single.predict(e)));
+            // as in the community answer: plain naive Bayes gets 10 of 12 (it misses x4 and
+            // x12) and 6 of 12 in leave-one-out; with K = 10 boosting fits all 12 training
+            // examples
+            Assert.Equal(new List<int> { 4, 12 }, Enumerable.Range(0, 12)
+                .Where(i => nb.predict(restaurant.getExample(i)) != restaurant.getExample(i).targetValue()).Select(i => i + 1).ToList());
+            int heldOut = 0;
+            for (int i = 0; i < restaurant.size(); i++)
+            {
+                DataSet rest = restaurant.emptyDataSet();
+                for (int j = 0; j < restaurant.size(); j++)
+                {
+                    if (j != i)
+                    {
+                        rest.add(restaurant.getExample(j));
+                    }
+                }
+                NaiveBayesLearner left = new NaiveBayesLearner();
+                left.train(rest);
+                heldOut += left.predict(restaurant.getExample(i)) == restaurant.getExample(i).targetValue() ? 1 : 0;
+            }
+            Assert.Equal(6, heldOut);
+            AdaBoostLearner ten = new AdaBoostLearner(() => new WeightedNaiveBayes(), 10);
+            ten.train(restaurant);
+            Assert.Equal(0, ten.test(restaurant)[1]);
         }
     }
 }
