@@ -75,6 +75,15 @@ namespace aima.test
         private static readonly FOLParser UNIFY_PARSER = new FOLParser(domainOf(new[] { "A", "B", "John", "Jerry", "IBM", "X", "Y" },
             new[] { "P", "Q", "Older", "Knows", "Employs", "Geq" }, new[] { "G", "F", "Father", "Mother" }));
 
+        // the clauses of a CNF, each with its literals in order, the clauses in
+        // order and separated by " | "
+        private static string clauses(CNF cnf)
+        {
+            return string.Join(" | ", cnf.getConjunctionOfClauses()
+                .Select(c => string.Join(" ", c.getLiterals().Select(l => l.ToString()).OrderBy(x => x, StringComparer.Ordinal)))
+                .OrderBy(x => x, StringComparer.Ordinal));
+        }
+
         // 9-Inference-In-First-Order-Logic/ex_4
         [Fact]
         public void Ch09Ex04UnifiersMakeThePairsIdentical()
@@ -316,8 +325,8 @@ namespace aima.test
             // as in the community answer: S(P, q) | S(q, q) and ~S(P, q) | ~S(q, q), with P
             // the Skolem constant
             FOLParser sParser = new FOLParser(domainOf(new string[0], new[] { "S" }, new string[0]));
-            Assert.Equal("[S(SC0,q), S(q,q)],[~S(SC0,q), ~S(q,q)]",
-                new CNFConverter(sParser).convertToCNF(sParser.parse(barber)).ToString());
+            Assert.Equal("S(SC0,q) S(q,q) | ~S(SC0,q) ~S(q,q)",
+                clauses(new CNFConverter(sParser).convertToCNF(sParser.parse(barber))));
             // while a barber who shaves everybody is consistent
             Assert.False(refutes(domainOf(new string[0], new[] { "S" }, new string[0]), "EXISTS p FORALL q S(p,q)"));
         }
@@ -361,9 +370,9 @@ namespace aima.test
             // as in the community answer: one clause for the premise, three for the
             // negated conclusion
             FOLParser parser = new FOLParser(domainOf(new string[0], HEAD_PREDICATES, new string[0]));
-            Assert.Equal("[Animal(x), ~" + kind + "(x)] | [HeadOf(SC0,SC1)],[" + kind + "(SC1)],[~Animal(y), ~HeadOf(SC0,y)]",
-                new CNFConverter(parser).convertToCNF(parser.parse(premise)) + " | "
-                + new CNFConverter(parser).convertToCNF(parser.parse("NOT(" + conclusion + ")")));
+            Assert.Equal("Animal(x) ~" + kind + "(x)", clauses(new CNFConverter(parser).convertToCNF(parser.parse(premise))));
+            Assert.Equal("HeadOf(SC0,SC1) | " + kind + "(SC1) | ~Animal(y) ~HeadOf(SC0,y)",
+                clauses(new CNFConverter(parser).convertToCNF(parser.parse("NOT(" + conclusion + ")"))));
         }
 
         // 9-Inference-In-First-Order-Logic/ex_27
