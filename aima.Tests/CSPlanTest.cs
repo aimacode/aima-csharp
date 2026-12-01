@@ -103,5 +103,20 @@ namespace aima.test
                 spareTire.getActionSchemas());
             Assert.Null(CSPlan.csPlan(impossible, 3));
         }
+
+        [Fact]
+        public void AGoalWhichAlreadyHoldsGivesTheEmptyPlan()
+        {
+            PlanningProblem cake = haveCakeAndEatCakeToo();
+            PlanningProblem solved = new PlanningProblem(cake.getInitialState(), Utils.parse("Have(Cake)"),
+                cake.getActionSchemas());
+            // the empty plan, distinct from failure, also when no action is allowed
+            foreach (int length in new[] { 0, 1, 3 })
+            {
+                List<ActionSchema> plan = CSPlan.csPlan(solved, length);
+                Assert.NotNull(plan);
+                Assert.Empty(plan);
+            }
+        }
     }
 }
