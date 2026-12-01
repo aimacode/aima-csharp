@@ -324,7 +324,7 @@ namespace aima.test
             {
                 new FlexibleBacktrackingSolver<Variable, int>(),
                 new FlexibleBacktrackingSolver<Variable, int>().set(new AC3Strategy<Variable, int>()),
-                new MinConflictsSolver<Variable, int>(0, new Random(1)),
+                new MinConflictsSolver<Variable, int>(1, new Random(1)),
             })
             {
                 Assignment<Variable, int> result = solver.solve(sudoku);
@@ -332,6 +332,8 @@ namespace aima.test
                 Assert.Equal(solved, String.Concat(Enumerable.Range(0, 81)
                     .Select(i => result.getValue(SudokuCSP.cell(i / 9, i % 9)))));
             }
+            // MIN-CONFLICTS with max_steps = 0 fails even on a solved start
+            Assert.Null(new MinConflictsSolver<Variable, int>(0, new Random(1)).solve(sudoku));
         }
 
         [Fact]

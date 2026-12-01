@@ -78,8 +78,9 @@ namespace aima.core.search.csp.solver
                 current.add(var, value);
                 fireStateChanged(csp, current, var);
             }
-            // return failure
-            return current.isSolution(csp) ? current : null;
+            // return failure (also when max_steps = 0, since the loop never
+            // runs and the solution test is inside it)
+            return null;
         }
 
         private Assignment<VAR, VAL> generateRandomAssignment(CSP<VAR, VAL> csp)
