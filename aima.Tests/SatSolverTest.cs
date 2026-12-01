@@ -282,19 +282,42 @@ namespace aima.test
         {
             IReadOnlySet<Clause> none = new HashSet<Clause>();
             IReadOnlySet<Clause> empty = cnf("False");
-            Assert.NotNull(new CDCL().solve(none));
+            // the only model of no clauses is the empty one, and no symbol is
+            // left for a branching heuristic to pick
+            Model model = new CDCL().solve(none);
+            Assert.NotNull(model);
+            Assert.Empty(model.getAssignedSymbols());
             Assert.Null(new CDCL().solve(empty));
             assertValues(new CDCL().solve(cnf("~A")), "A=false");
             foreach (BranchingHeuristic h in BranchingHeuristics.all())
             {
-                Assert.NotNull(new DPLL(h).solve(none));
+                model = new DPLL(h).solve(none);
+                Assert.NotNull(model);
+                Assert.Empty(model.getAssignedSymbols());
                 Assert.Null(new DPLL(h).solve(empty));
                 assertValues(new DPLL(h).solve(cnf("~A")), "A=false");
+                // a single symbol is the one to branch on
+                var choice = h.choose(new List<PropositionSymbol> { new PropositionSymbol("A") }, cnf("A").ToList());
+                Assert.Equal(new PropositionSymbol("A"), choice.getFirst());
             }
             // one color is enough for a single region, not for two neighbors
-            Assert.NotNull(new CDCL().solve(MapColoringSAT.create(new[] { "R" }, "T: ")));
+            model = new CDCL().solve(MapColoringSAT.create(new[] { "R" }, "T: "));
+            Assert.NotNull(model);
+            assertValues(model, "T_R=true");
+            Assert.Single(model.getAssignedSymbols());
             Assert.Null(new CDCL().solve(MapColoringSAT.create(new[] { "R" }, "SA: WA")));
             Assert.NotNull(new CDCL().solve(MapColoringSAT.create(new[] { "R", "G" }, "SA: WA")));
+        }
+
+        [Fact]
+        public void MapColoringWithoutRegions()
+        {
+            // no regions give no clauses, satisfied by the empty model
+            IReadOnlySet<Clause> clauses = MapColoringSAT.create(new[] { "R", "G" }, "");
+            Assert.Empty(clauses);
+            Model model = new CDCL().solve(clauses);
+            Assert.NotNull(model);
+            Assert.Empty(model.getAssignedSymbols());
         }
     }
 }
