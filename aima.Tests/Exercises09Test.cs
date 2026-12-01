@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using aima.core.logic.fol;
 using aima.core.logic.fol.domain;
 using aima.core.logic.fol.inference;
@@ -83,6 +84,85 @@ namespace aima.test
             return string.Join(" | ", cnf.getConjunctionOfClauses()
                 .Select(c => string.Join(" ", c.getLiterals().Select(l => l.ToString()).OrderBy(x => x, StringComparer.Ordinal)))
                 .OrderBy(x => x, StringComparer.Ordinal));
+        }
+
+        // backward chaining as fol_bc_or and fol_bc_and of aima-python (Figure 9.6),
+        // lazily and on the definite clauses in their order, recording the goal of
+        // every OR step and the goals of every AND step, with the variables of the
+        // standardized clauses written _
+        private class BackwardChainer
+        {
+            private readonly List<(List<Predicate> lhs, Predicate rhs)> clauses;
+            private int fresh;
+            public readonly List<string> orGoals = new List<string>();
+            public readonly List<string> andGoals = new List<string>();
+            public int maxOrSteps = int.MaxValue;
+
+            // each clause as "p1,...,pn => q", or a fact
+            public BackwardChainer(FOLParser parser, params string[] definiteClauses)
+            {
+                clauses = definiteClauses.Select(c =>
+                {
+                    string[] sides = c.Split("=>");
+                    List<Predicate> lhs = sides.Length == 1 ? new List<Predicate>()
+                        : Regex.Matches(sides[0], @"\w+\([^()]*(\([^()]*\))?[^()]*\)").Select(m => (Predicate)parser.parse(m.Value)).ToList();
+                    return (lhs, (Predicate)parser.parse(sides[sides.Length - 1].Trim()));
+                }).ToList();
+            }
+
+            private static string written(Dictionary<Variable, Term> theta, Predicate p)
+            {
+                return Regex.Replace(resolve(theta, p).ToString(), @"sv\d+", "_");
+            }
+
+            public IEnumerable<Dictionary<Variable, Term>> Or(Predicate goal, Dictionary<Variable, Term> theta)
+            {
+                orGoals.Add(goal.ToString());
+                if (orGoals.Count > maxOrSteps)
+                {
+                    throw new InvalidOperationException("more than " + maxOrSteps + " OR steps");
+                }
+                foreach (var (lhs, rhs) in clauses)
+                {
+                    // standardize the variables of the clause apart
+                    var renaming = new Dictionary<string, Term>();
+                    Func<int, Variable, Term> rename = (i, v) =>
+                    {
+                        if (!renaming.ContainsKey(v.getValue()))
+                        {
+                            renaming[v.getValue()] = new Variable("sv" + fresh++);
+                        }
+                        return renaming[v.getValue()];
+                    };
+                    Predicate head = replaceVariables(rhs, rename);
+                    List<Predicate> body = lhs.Select(p => replaceVariables(p, rename)).ToList();
+                    foreach (var theta1 in And(body, new Unifier().unify(head, goal, new Dictionary<Variable, Term>(theta))))
+                    {
+                        yield return theta1;
+                    }
+                }
+            }
+
+            public IEnumerable<Dictionary<Variable, Term>> And(List<Predicate> goals, Dictionary<Variable, Term> theta)
+            {
+                if (theta == null)
+                {
+                    yield break;
+                }
+                if (goals.Count == 0)
+                {
+                    yield return theta;
+                    yield break;
+                }
+                andGoals.Add(string.Join(" ", goals.Select(g => written(theta, g))));
+                foreach (var theta1 in Or(resolve(theta, goals[0]), theta))
+                {
+                    foreach (var theta2 in And(goals.Skip(1).ToList(), theta1))
+                    {
+                        yield return theta2;
+                    }
+                }
+            }
         }
 
         // 9-Inference-In-First-Order-Logic/ex_4
@@ -174,6 +254,13 @@ namespace aima.test
             // query of Q(A) has added to the KB
             Assert.Equal(new HashSet<string> { "A", "F(B)", "B" }, answers(kb.ask("P(x)"), "x"));
             Assert.Equal(new HashSet<string> { "B" }, answers(kb.ask("Q(x)"), "x"));
+            // depth-first backward chaining keeps rewriting P(B) into P(F(B)), P(F(F(B))),
+            // ..., as in the community answer
+            FOLParser parser = new FOLParser(domainOf(new[] { "A", "B" }, new[] { "P", "Q" }, new[] { "F" }));
+            var chainer = new BackwardChainer(parser, "P(F(x)) => P(x)", "Q(x) => P(F(x))", "P(A)", "Q(B)") { maxOrSteps = 50 };
+            Assert.Throws<InvalidOperationException>(() =>
+                chainer.Or((Predicate)parser.parse("P(B)"), new Dictionary<Variable, Term>()).First());
+            Assert.Equal("P(F(F(F(B))))", chainer.orGoals[3]);
         }
 
         // 9-Inference-In-First-Order-Logic/ex_10
@@ -231,6 +318,20 @@ namespace aima.test
                 Assert.True(kb.ask("Criminal(West)").isTrue());
                 Assert.False(kb.ask("Criminal(Nono)").isTrue());
             }
+            // as in the community answer: the nonempty values of goals, in order, on the
+            // crime KB of aima-python
+            FOLParser parser = new FOLParser(domainOf(new[] { "West", "Nono", "M1", "America" },
+                new[] { "American", "Weapon", "Sells", "Hostile", "Criminal", "Owns", "Missile", "Enemy" }, new string[0]));
+            var chainer = new BackwardChainer(parser, "American(x), Weapon(y), Sells(x,y,z), Hostile(z) => Criminal(x)", "Owns(Nono,M1)",
+                "Missile(M1)", "Missile(x), Owns(Nono,x) => Sells(West,x,Nono)", "Missile(x) => Weapon(x)", "Enemy(x,America) => Hostile(x)",
+                "American(West)", "Enemy(Nono,America)");
+            Dictionary<Variable, Term> theta = chainer.Or((Predicate)parser.parse("Criminal(x)"), new Dictionary<Variable, Term>()).First();
+            Assert.Equal("West", resolve(theta, new Variable("x")).ToString());
+            Assert.Equal(new List<string>
+            {
+                "American(x) Weapon(_) Sells(x,_,_) Hostile(_)", "Weapon(_) Sells(West,_,_) Hostile(_)", "Missile(_)",
+                "Sells(West,M1,_) Hostile(_)", "Missile(M1) Owns(Nono,M1)", "Owns(Nono,M1)", "Hostile(Nono)", "Enemy(Nono,America)"
+            }, chainer.andGoals);
         }
 
         // the member predicate of the exercise over a Cons/Nil list encoding
