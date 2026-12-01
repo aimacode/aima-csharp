@@ -22,10 +22,16 @@ namespace aima.core.gametheory
         /**
          * @return the highest bidder (the first one in case of ties) and the
          *         price it pays, the second highest bid (its own bid if it is
-         *         the only bidder).
+         *         the only bidder); with no bids nothing is sold, and the
+         *         winner is default(B) at price 0 (the book does not discuss
+         *         this case).
          */
         public static (B winner, double price) vickreyAuction<B>(List<(B bidder, double bid)> bids)
         {
+            if (bids.Count == 0)
+            {
+                return (default(B), 0.0);
+            }
             (B bidder, double bid) winner = bids[0];
             foreach ((B bidder, double bid) b in bids)
             {

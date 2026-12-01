@@ -259,5 +259,85 @@ namespace aima.test
             var nobody = Mechanisms.contractNet(new List<string> { "paint" }, new List<string>(), (agent, task) => (double?)1.0);
             Assert.Null(nobody["paint"]);
         }
+
+        [Fact]
+        public void IteratedDominanceOnTies()
+        {
+            // identical strategies dominate each other neither strongly nor
+            // weakly, so all of them survive
+            double[][] flat = { new double[] { 1, 1 }, new double[] { 1, 1 } };
+            foreach (bool strongly in new[] { true, false })
+            {
+                var survivors = NormalFormGame.iteratedDominance(flat, flat, strongly);
+                Assert.Equal(new List<int> { 0, 1 }, survivors.rows);
+                Assert.Equal(new List<int> { 0, 1 }, survivors.cols);
+            }
+            // a row equal to another in one column and worse in the other is
+            // removed only by weak dominance
+            double[][] rows = { new double[] { 1, 1 }, new double[] { 1, 0 } };
+            Assert.Equal(new List<int> { 0, 1 }, NormalFormGame.iteratedDominance(rows, flat).rows);
+            var weak = NormalFormGame.iteratedDominance(rows, flat, false);
+            Assert.Equal(new List<int> { 0 }, weak.rows);
+            Assert.Equal(new List<int> { 0, 1 }, weak.cols);
+        }
+
+        [Fact]
+        public void ShapleyValueAndCoreOfAGameWorthNothing()
+        {
+            CooperativeGame<int> zero = new CooperativeGame<int>(new[] { 1, 2, 3 }, c => 0.0);
+            Dictionary<int, double> phi = zero.shapleyValue();
+            Assert.All(new[] { 1, 2, 3 }, p => Assert.Equal(0.0, phi[p], 9));
+            Assert.True(zero.isInCore(phi));
+            Assert.False(zero.isInCore(new Dictionary<int, double> { { 1, 1 }, { 2, -1 }, { 3, 0 } }));
+        }
+
+        [Fact]
+        public void TheMajorityGameHasAnEmptyCore()
+        {
+            // any two of three players win 1: whatever the division of 1, some
+            // pair receives less than 1, so no payoff is in the core
+            CooperativeGame<int> majority = new CooperativeGame<int>(new[] { 1, 2, 3 }, c => c.Count >= 2 ? 1.0 : 0.0);
+            Dictionary<int, double> phi = majority.shapleyValue();
+            Assert.All(new[] { 1, 2, 3 }, p => Assert.Equal(1.0 / 3, phi[p], 9));
+            Assert.False(majority.isInCore(phi));
+            Assert.False(majority.isInCore(new Dictionary<int, double> { { 1, 0.5 }, { 2, 0.5 }, { 3, 0 } }));
+            Assert.False(majority.isInCore(new Dictionary<int, double> { { 1, 1 }, { 2, 0 }, { 3, 0 } }));
+        }
+
+        [Fact]
+        public void ContractNetBreaksTiesInFavourOfTheFirstAgent()
+        {
+            var agents = new List<string> { "first", "second" };
+            var costs = Mechanisms.contractNet(new List<string> { "paint" }, agents, (agent, task) => (double?)3.0);
+            Assert.Equal(("first", 3.0), costs["paint"].Value);
+            var values = Mechanisms.contractNet(new List<string> { "paint" }, agents, (agent, task) => (double?)3.0, false);
+            Assert.Equal(("first", 3.0), values["paint"].Value);
+        }
+
+        [Fact]
+        public void NoBidsAndNoBallots()
+        {
+            // no bids: nothing is sold
+            var auction = Mechanisms.vickreyAuction(new List<(string, double)>());
+            Assert.Null(auction.winner);
+            Assert.Equal(0, auction.price);
+            // no ballots: nobody is elected
+            var none = new List<List<string>>();
+            Assert.Null(SocialChoice.pluralityWinner(none));
+            Assert.Null(SocialChoice.bordaWinner(none));
+            Assert.False(SocialChoice.condorcetWinner(none, out string winner));
+            Assert.Null(winner);
+        }
+
+        [Fact]
+        public void VotingTiesGoToTheCandidateMetFirst()
+        {
+            // one vote each, and equal Borda scores: the first candidate in
+            // the ballots wins under both rules
+            List<List<string>> tie = Ballots((1, "a b"), (1, "b a"));
+            Assert.Equal("a", SocialChoice.pluralityWinner(tie));
+            Assert.Equal("a", SocialChoice.bordaWinner(tie));
+            Assert.Equal("b", SocialChoice.pluralityWinner(Ballots((1, "b a"), (1, "a b"))));
+        }
     }
 }
