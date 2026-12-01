@@ -250,5 +250,85 @@ namespace aima.test
             double[,] picture = { { 1, 2 }, { 3, 4 } };
             Assert.Equal(picture.Cast<double>(), ImageProcessing.convolve2D(picture, new double[,] { { 1 } }).Cast<double>());
         }
+
+        [Fact]
+        public void EdgesOfASinglePixel()
+        {
+            double[,] pixel = { { 7 } };
+            foreach (Func<double[,], double[,]> detector in new Func<double[,], double[,]>[]
+            {
+                ImageProcessing.gradientEdgeDetector, ImageProcessing.gaussianDerivativeEdgeDetector,
+                ImageProcessing.laplacianEdgeDetector
+            })
+            {
+                double[,] edges = detector(pixel);
+                Assert.Equal(1, edges.Length);
+                Assert.Equal(0, edges[0, 0]);
+            }
+        }
+
+        [Fact]
+        public void NoFlowBetweenFramesWithoutMotion()
+        {
+            // small frames repeat under the cyclic shifts, and flat ones match
+            // under any shift: the smallest shift, no motion, is the flow
+            double[,] small = { { 1, 2 }, { 3, 4 } };
+            Assert.Equal((0, 0), ImageProcessing.sumSquaredDifference(small, small, out double ssd));
+            Assert.Equal(0, ssd);
+            double[,] flat = new double[8, 8];
+            Assert.Equal((0, 0), ImageProcessing.sumSquaredDifference(flat, flat, out ssd));
+            Assert.Equal(0, ssd);
+            // a shift of a pattern of period 2 is found at its smallest
+            double[,] moved = { { 2, 1 }, { 4, 3 } };
+            (int dx, int dy) flow = ImageProcessing.sumSquaredDifference(small, moved, out ssd);
+            Assert.Equal(0, ssd);
+            Assert.Equal(0, flow.dx);
+            Assert.Equal(1, Math.Abs(flow.dy));
+        }
+
+        [Fact]
+        public void SegmentationOfASinglePixelAndOfAConstantImage()
+        {
+            double[,] pixel = { { 42 } };
+            Assert.Equal(42, Segmentation.groupContourDetection(pixel, 1, new Random(0))[0, 0]);
+            // a constant image has a single group, whatever k, and no contour
+            double[,] constant = new double[16, 16];
+            for (int r = 0; r < 16; r++)
+            {
+                for (int c = 0; c < 16; c++)
+                {
+                    constant[r, c] = 100;
+                }
+            }
+            Assert.All(Segmentation.groupContourDetection(constant, 3, new Random(0)).Cast<double>(), v => Assert.Equal(100, v));
+            Assert.All(Segmentation.probabilityContourDetection(constant, Segmentation.genDiscs(6)[0], 0).Cast<double>(),
+                v => Assert.Equal(0, v));
+        }
+
+        [Fact]
+        public void RegionOfInterestPoolingOfOneCellAndOfNoRegions()
+        {
+            double[,,] featureMap = new double[4, 4, 1];
+            featureMap[1, 2, 0] = 9;
+            Assert.Empty(Segmentation.poolRois(featureMap, new double[0][], 2, 2));
+            // the region of the single cell (1, 2), pooled to one value
+            double[,] one = Segmentation.poolRoi(featureMap, new[] { 0.25, 0.5, 0.5, 0.75 }, 1, 1);
+            Assert.Equal(9, one[0, 0]);
+        }
+
+        [Fact]
+        public void HistogramOfOrientedGradientsOfAFlatImageAndOfASinglePixel()
+        {
+            // no gradient: every bin is 0, and the normalization does not
+            // divide by 0
+            double[,] flat = new double[16, 16];
+            double[] features = ImageProcessing.hog(flat, 8, 9, 2);
+            Assert.Equal(2 * 2 * 9, features.Length);
+            Assert.All(features, f => Assert.Equal(0, f));
+            // a single pixel is a single cell without a block: its histogram
+            features = ImageProcessing.hog(new double[,] { { 5 } }, 1, 9, 2);
+            Assert.Equal(9, features.Length);
+            Assert.All(features, f => Assert.Equal(0, f));
+        }
     }
 }
