@@ -328,6 +328,74 @@ namespace aima.test
         {
         }
 
+        // edge cases
+
+        [Fact]
+        public void SimpleReflexAgentProgramWithoutRulesDoesNothing()
+        {
+            var program = new SimpleReflexAgentProgram(new HashSet<Rule>());
+            Assert.True(program.execute(new DynamicPercept("location", VacuumEnvironment.LOCATION_A, "status",
+                LocState.Dirty)).isNoOp());
+        }
+
+        [Fact]
+        public void ModelBasedReflexAgentProgramWithoutAMatchingRuleDoesNothing()
+        {
+            // a location the rules do not know, clean: no rule matches
+            var program = new VacuumModelBasedProgram();
+            Assert.True(program.execute(new VacuumPercept("C", LocState.Clean)).isNoOp());
+        }
+
+        [Fact]
+        public void TableDrivenVacuumAgentInACleanWorld()
+        {
+            // Right, then the sequence [A Clean, B Clean] is missing from the
+            // table: NoOp, and the environment is done
+            var agent = new TableDrivenVacuumAgent();
+            var env = new VacuumEnvironment(LocState.Clean, LocState.Clean);
+            env.addAgent(agent, VacuumEnvironment.LOCATION_A);
+            Assert.Equal(2, EnvironmentSimulator.run(env, 10));
+            assertBothClean(env);
+            Assert.Equal(-1.0, env.getPerformanceMeasure(agent));
+            Assert.True(env.isDone());
+        }
+
+        [Fact]
+        public void RandomAgentProgramWithASingleAction()
+        {
+            var program = new RandomAgentProgram(new List<aima.core.agent.Action> { VacuumEnvironment.ACTION_SUCK },
+                new Random(3));
+            for (int i = 0; i < 10; i++)
+            {
+                Assert.Same(VacuumEnvironment.ACTION_SUCK,
+                    program.execute(new VacuumPercept(VacuumEnvironment.LOCATION_A, LocState.Clean)));
+            }
+        }
+
+        [Fact]
+        public void EnvironmentSimulatorWithZeroSteps()
+        {
+            var agent = new ModelBasedVacuumAgent();
+            var env = new VacuumEnvironment(LocState.Dirty, LocState.Dirty);
+            env.addAgent(agent, VacuumEnvironment.LOCATION_A);
+            Assert.Equal(0, EnvironmentSimulator.run(env, 0));
+            Assert.Equal(LocState.Dirty, env.getLocationState(VacuumEnvironment.LOCATION_A));
+            Assert.Equal(0.0, env.getPerformanceMeasure(agent));
+            Assert.Equal(0.0, EnvironmentSimulator.testAgent(vacuumWorld, () => new ModelBasedVacuumAgent(), 4, 0), 9);
+        }
+
+        [Fact]
+        public void AnAgentWithoutAProgramDoesNothing()
+        {
+            var agent = new PolygonTestAgent();
+            Assert.True(agent.execute(new VacuumPercept(VacuumEnvironment.LOCATION_A, LocState.Dirty)).isNoOp());
+            var env = new VacuumEnvironment(LocState.Dirty, LocState.Clean);
+            env.addAgent(agent, VacuumEnvironment.LOCATION_A);
+            Assert.Equal(1, EnvironmentSimulator.run(env, 10));
+            Assert.Equal(LocState.Dirty, env.getLocationState(VacuumEnvironment.LOCATION_A));
+            Assert.Equal(0.0, env.getPerformanceMeasure(agent));
+        }
+
         [Fact]
         public void PolygonWorld()
         {
