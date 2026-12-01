@@ -24,9 +24,11 @@ namespace aima.core.learning.knowledge
      * the values of the examples: each value of an attribute in a positive
      * example gives the test attribute = value, in a negative example the
      * test attribute &ne; value; a conjunction tests one value of each
-     * attribute of a nonempty set of attributes, and a hypothesis is the
-     * disjunction of a nonempty set of conjunctions. As the space is
-     * exponential, it is meant for small problems.
+     * attribute of a set of attributes (the empty one being always true), and
+     * a hypothesis is the disjunction of a set of conjunctions (the empty one
+     * being always false), so that with no examples the version space holds
+     * at least these two hypotheses. As the space is exponential, it is meant
+     * for small problems.
      *
      * @author Donato Meoli
      */
@@ -53,12 +55,19 @@ namespace aima.core.learning.knowledge
         public static List<Hypothesis> allHypotheses(List<KnowledgeExample> examples)
         {
             List<(string attribute, List<string> values)> values = valuesTable(examples);
-            List<Dictionary<string, string>> conjunctions = new List<Dictionary<string, string>>();
+            // the empty conjunction, which is always true
+            List<Dictionary<string, string>> conjunctions = new List<Dictionary<string, string>>
+            {
+                new Dictionary<string, string>()
+            };
             foreach (List<(string attribute, List<string> values)> subset in CurrentBestLearning.powerSet(values))
             {
                 conjunctions.AddRange(attributeCombinations(subset, 0));
             }
-            return CurrentBestLearning.powerSet(conjunctions).Select(s => new Hypothesis(s)).ToList();
+            // the empty disjunction, which is always false
+            List<Hypothesis> hypotheses = new List<Hypothesis> { new Hypothesis() };
+            hypotheses.AddRange(CurrentBestLearning.powerSet(conjunctions).Select(s => new Hypothesis(s)));
+            return hypotheses;
         }
 
         /**
