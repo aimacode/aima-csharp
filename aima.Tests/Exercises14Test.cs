@@ -61,7 +61,7 @@ namespace aima.test
 
         // three coins with the given probabilities of heads, one drawn at
         // random and flipped three times, observed heads, heads, tails
-        private static void ThreeCoins(double[] heads)
+        private static double[] ThreeCoins(double[] heads)
         {
             RandVar coin = new RandVar("Coin", new ArbitraryTokenDomain("a", "b", "c"));
             FullCPTNode coinNode = new FullCPTNode(coin, new double[] { 1.0 / 3, 1.0 / 3, 1.0 / 3 });
@@ -79,20 +79,65 @@ namespace aima.test
             double[] likelihood = heads.Select(h => h * h * (1 - h)).ToArray();
             AssertClose(aima.core.util.Util.normalize(likelihood), enumeration);
             Assert.Equal(ArgMax(likelihood), ArgMax(enumeration));
+            return enumeration;
         }
 
         // 14-Probabilistic-Reasoning/ex_1
         [Fact]
         public void Ch14Ex1ThreeBiasedCoins()
         {
-            ThreeCoins(new[] { 0.2, 0.6, 0.8 });
+            double[] posterior = ThreeCoins(new[] { 0.2, 0.6, 0.8 });
+            // as in the community answer
+            Assert.Equal(new[] { 0.105, 0.474, 0.421 }, posterior.Select(p => Math.Round(p, 3)));
         }
 
         // 14-Probabilistic-Reasoning/ex_2
         [Fact]
         public void Ch14Ex2ThreeBiasedCoins()
         {
-            ThreeCoins(new[] { 0.3, 0.6, 0.75 });
+            double[] posterior = ThreeCoins(new[] { 0.3, 0.6, 0.75 });
+            // as in the community answer
+            Assert.Equal(new[] { 0.181, 0.414, 0.405 }, posterior.Select(p => Math.Round(p, 3)));
+        }
+
+        // 14-Probabilistic-Reasoning/ex_9
+        [Fact]
+        public void Ch14Ex9TheCarNetworkAndANoisyAndStarts()
+        {
+            RandVar icy = new RandVar("IcyWeather", new BooleanDomain()), gas = new RandVar("Gas", new BooleanDomain());
+            RandVar battery = new RandVar("Battery", new BooleanDomain()), starter = new RandVar("StarterMotor", new BooleanDomain());
+            RandVar radio = new RandVar("Radio", new BooleanDomain()), ignition = new RandVar("Ignition", new BooleanDomain());
+            RandVar starts = new RandVar("Starts", new BooleanDomain()), moves = new RandVar("Moves", new BooleanDomain());
+            FullCPTNode icyNode = new FullCPTNode(icy, Row(0.05));
+            FullCPTNode gasNode = new FullCPTNode(gas, Row(0.95));
+            FullCPTNode batteryNode = new FullCPTNode(battery, Row(0.80, 0.95), icyNode);
+            FullCPTNode starterNode = new FullCPTNode(starter, Row(0.90, 0.98), icyNode);
+            new FullCPTNode(radio, Row(0.95, 0), batteryNode);
+            FullCPTNode ignitionNode = new FullCPTNode(ignition, Row(0.97, 0), batteryNode);
+            // rows (Ignition, Gas, StarterMotor): the car starts only with ignition and gas
+            FullCPTNode startsNode = new FullCPTNode(starts, Row(0.99, 0.10, 0, 0, 0, 0, 0, 0), ignitionNode, gasNode, starterNode);
+            new FullCPTNode(moves, Row(0.90, 0), startsNode);
+            BayesianNetwork bn = new BayesNet(icyNode, gasNode);
+            IList<RandomVariable> variables = bn.getVariablesInTopologicalOrder();
+            Assert.Equal(8, variables.Count); // as in the community answer
+            Assert.Equal(255, (1 << variables.Count) - 1); // as in the community answer
+            Assert.Equal(20, variables.Sum(v => 1 << bn.getNode(v).getParents().Count)); // as in the community answer
+            // Starts is a noisy-AND with r = 0.99, q_Ignition = q_Gas = 0 and
+            // q_StarterMotor = 0.1 / 0.99
+            double r = 0.99;
+            double[] q = { 0, 0, 0.1 / 0.99 };
+            foreach (bool i in new[] { true, false })
+            {
+                foreach (bool g in new[] { true, false })
+                {
+                    foreach (bool s in new[] { true, false })
+                    {
+                        bool[] values = { i, g, s };
+                        double noisyAnd = r * Enumerable.Range(0, 3).Where(k => !values[k]).Aggregate(1.0, (acc, k) => acc * q[k]);
+                        AssertClose(noisyAnd, startsNode.getCPD().getValue(i, g, s, true), 1e-12);
+                    }
+                }
+            }
         }
 
         // 14-Probabilistic-Reasoning/ex_3
@@ -130,6 +175,12 @@ namespace aima.test
             double givenAlarmAndEarthquake = Ask(inference, bn, ExampleRV.BURGLARY_RV,
                 Is(ExampleRV.ALARM_RV, true), Is(ExampleRV.EARTHQUAKE_RV, true))[0];
             Assert.True(givenAlarm - givenAlarmAndEarthquake > 0.1);
+            // as in the community answer
+            double quake = Ask(inference, bn, ExampleRV.EARTHQUAKE_RV, Is(ExampleRV.ALARM_RV, true))[0];
+            Assert.Equal((0.3736, 0.2310, 0.0033), (Math.Round(givenAlarm, 4), Math.Round(quake, 4), Math.Round(givenAlarmAndEarthquake, 4)));
+            double both = inference.ask(new RandomVariable[] { ExampleRV.BURGLARY_RV, ExampleRV.EARTHQUAKE_RV },
+                new[] { Is(ExampleRV.ALARM_RV, true) }, bn).getValues()[0];
+            Assert.Equal(0.00076, Math.Round(both, 5));
         }
 
         // 14-Probabilistic-Reasoning/ex_6
@@ -189,6 +240,12 @@ namespace aima.test
                 double pl = Ask(new EnumerationAsk(), bn, child)[0];
                 AssertClose(q * q * (1 - m) + q * (1 - q) + (1 - q) * (1 - q) * m, pl);
                 AssertClose(q * (1 - m) + (1 - q) * m, pl);
+                // as in the community answer
+                var rounded = new Dictionary<double, double> { [0.1] = 0.14, [0.5] = 0.5, [0.8] = 0.77 };
+                if (rounded.ContainsKey(q))
+                {
+                    Assert.Equal(rounded[q], Math.Round(pl, 2));
+                }
                 if (q == 0.5)
                 {
                     // the equilibrium is the fixed point of q -> P(G_child = l)
@@ -286,6 +343,9 @@ namespace aima.test
                 }
             }
             AssertClose(Ask(new EnumerationAsk(), noisy, fever), Ask(new EnumerationAsk(), deterministic, fever));
+            // as in the community answer: inhibitor roots I_C and deterministic E_C = C & ~I_C
+            AssertClose(0.88, Ask(new EnumerationAsk(), deterministic, fever,
+                Is(causes[0], true), Is(causes[1], true), Is(causes[2], false))[0]);
         }
 
         // 14-Probabilistic-Reasoning/ex_13
@@ -312,6 +372,13 @@ namespace aima.test
             AssertClose(enumeration, Ask(new EliminationAsk(), bn, T, e));
             double high = pHigh * (1 - faultHigh) * x, normal = (1 - pHigh) * (1 - faultNormal) * (1 - x);
             AssertClose(high / (high + normal), enumeration[0]);
+            // as in the community answer: y does not appear in the posterior
+            FullCPTNode t2 = new FullCPTNode(T, new double[] { pHigh, 1 - pHigh });
+            FullCPTNode fg2 = new FullCPTNode(FG, new double[] { faultHigh, 1 - faultHigh, faultNormal, 1 - faultNormal }, t2);
+            FullCPTNode g2 = new FullCPTNode(G, new double[] { 0.9, 0.1, x, 1 - x, 0.1, 0.9, 1 - x, x }, t2, fg2);
+            FullCPTNode fa2 = new FullCPTNode(FA, new double[] { 0.02, 0.98 });
+            new FullCPTNode(A, new double[] { 0, 1, 1, 0, 0, 1, 0, 1 }, g2, fa2);
+            AssertClose(high / (high + normal), Ask(new EnumerationAsk(), new BayesNet(t2, fa2), T, e)[0]);
         }
 
         // the telescope network (ii) with N in {1, 2, 3} and M in {0..4}: a
@@ -373,6 +440,23 @@ namespace aima.test
             // M1 = 1 and M2 = 3 are both possible only with two stars
             double[] p = Ask(new EnumerationAsk(), bn, N, Is(M1, 1), Is(M2, 3));
             AssertClose(new[] { 0.0, 1.0, 0.0 }, p);
+            // as in the community answer: the table of P(M1 | N), with an error of e/2 in
+            // each direction (the e of the library) and e = 0.1, f = 0.05
+            double ea = 0.1, fa = 0.05;
+            BayesianNetwork answer = Telescopes(ea / 2, fa, out FullCPTNode answerM1);
+            double[][] table =
+            {
+                new[] { fa + ea / 2 * (1 - fa), (1 - ea) * (1 - fa), ea / 2 * (1 - fa), 0, 0 },
+                new[] { fa, ea / 2 * (1 - fa), (1 - ea) * (1 - fa), ea / 2 * (1 - fa), 0 },
+                new[] { fa, 0, ea / 2 * (1 - fa), (1 - ea) * (1 - fa), ea / 2 * (1 - fa) }
+            };
+            for (int n = 1; n <= 3; n++)
+            {
+                AssertClose(table[n - 1], Ask(new EnumerationAsk(), answer, M1, Is(N, n)), 1e-12);
+            }
+            // as in the community answer: the numbers of stars compatible with M1 = 1 and M2 = 3
+            Func<int, int, bool> possible = (n, m) => Math.Abs(m - n) <= 1 || (n <= 3 ? m == 0 : m <= n - 3);
+            Assert.Equal(new[] { 2, 4, 6, 7, 8, 9, 10 }, Enumerable.Range(0, 11).Where(n => possible(n, 1) && possible(n, 3)));
         }
 
         // 14-Probabilistic-Reasoning/ex_15
@@ -391,6 +475,10 @@ namespace aima.test
                 expected[n - 1] = q * q;
             }
             AssertClose(aima.core.util.Util.normalize(expected), enumeration);
+            // as in the community answer: <(e/2)^2, (1 - e)^2, (e/2)^2> normalized, with e = 0.1
+            // (an error of e/2 in each direction, the e = 0.05 of the library)
+            AssertClose(0.81 / (0.81 + 2 * 0.0025), enumeration[1]);
+            Assert.Equal(new[] { 0.0031, 0.9939, 0.0031 }, enumeration.Select(v => Math.Round(v, 4)));
         }
 
         private static readonly RandVar PB = new RandVar("BrokeElectionLaw", new BooleanDomain());
@@ -453,6 +541,25 @@ namespace aima.test
         public void Ch14Ex16PoliticsNetwork()
         {
             AssertClose(0.9 * 0.9 * 0.5 * 0.8 * 0.9, JointEntry(true, true, false, true, true));
+            // as in the community answer
+            AssertClose(0.2916, JointEntry(true, true, false, true, true));
+            BayesianNetwork bn = Politics(out Dictionary<RandomVariable, FullCPTNode> nodes);
+            AssertClose(0.81, Ask(new EnumerationAsk(), bn, PJ, Is(PB, true), Is(PI, true), Is(PM, true))[0]);
+            // (a)(ii) holds, (a)(i) does not, and G is independent of B and M given not I
+            foreach (var (g, i) in new[] { (true, true), (false, true), (false, false) })
+            {
+                AssertClose(Ask(new EnumerationAsk(), bn, PJ, Is(PG, g))[0], Ask(new EnumerationAsk(), bn, PJ, Is(PG, g), Is(PI, i))[0]);
+            }
+            double pI = Ask(new EnumerationAsk(), bn, PI)[0];
+            double bim = new EnumerationAsk().ask(new RandomVariable[] { PB, PI, PM }, new AssignmentProposition[0], bn).getValues()[0];
+            Assert.True(Math.Abs(bim - 0.9 * pI * 0.1) > 1e-6);
+            foreach (bool b in new[] { true, false })
+            {
+                foreach (bool m in new[] { true, false })
+                {
+                    AssertClose(0.0, Ask(new EnumerationAsk(), bn, PG, Is(PB, b), Is(PI, false), Is(PM, m))[0]);
+                }
+            }
         }
 
         // 14-Probabilistic-Reasoning/ex_17
@@ -461,6 +568,16 @@ namespace aima.test
         {
             // nobody is jailed without being found guilty
             AssertClose(0.0, JointEntry(true, true, true, false, true));
+            // as in the community answer: 0 and 0.81, and G independent of B and M given ~I
+            BayesianNetwork bn = Politics(out Dictionary<RandomVariable, FullCPTNode> nodes);
+            AssertClose(0.81, Ask(new EnumerationAsk(), bn, PJ, Is(PB, true), Is(PI, true), Is(PM, true))[0]);
+            foreach (bool b in new[] { true, false })
+            {
+                foreach (bool m in new[] { true, false })
+                {
+                    AssertClose(0.0, Ask(new EnumerationAsk(), bn, PG, Is(PB, b), Is(PI, false), Is(PM, m))[0]);
+                }
+            }
         }
 
         // a chain X1 -> ... -> Xn of Boolean variables
@@ -487,6 +604,7 @@ namespace aima.test
             double[] elimination = Ask(new EliminationAsk(), bn, ExampleRV.BURGLARY_RV, e);
             AssertClose(Ask(new EnumerationAsk(), bn, ExampleRV.BURGLARY_RV, e), elimination);
             AssertClose(0.284, elimination[0], 0.001);
+            Assert.Equal(0.284, Math.Round(elimination[0], 3)); // as in the community answer
             // on chains, P(X1 | Xn = true) computed by hand with the
             // backward messages
             for (int n = 2; n <= 12; n++)
@@ -557,6 +675,21 @@ namespace aima.test
             double[] cloudyPosterior = Ask(new EnumerationAsk(), bn, ExampleRV.CLOUDY_RV,
                 Is(ExampleRV.SPRINKLER_RV, true), Is(ExampleRV.WET_GRASS_RV, true));
             AssertClose(cloudyPosterior[0], pi[0] + pi[1], 1e-9);
+            // as in the community answer, the states (Cloudy, Rain) from both true to both false
+            double[,] answer =
+            {
+                { 0.6296, 0.0926, 0.2778, 0 }, { 0.4074, 0.1164, 0, 0.4762 },
+                { 0.2222, 0, 0.3856, 0.3922 }, { 0, 0.0238, 0.1078, 0.8683 }
+            };
+            for (int y = 0; y < 4; y++)
+            {
+                for (int z = 0; z < 4; z++)
+                {
+                    AssertClose(answer[y, z], Q[y, z], 1e-4);
+                }
+            }
+            AssertClose(new[] { 0.1424, 0.0324, 0.1780, 0.6472 }, pi, 1e-4);
+            Assert.Equal(0.3204, Math.Round(pi[0] + pi[2], 4));
         }
 
         // the values of a CPT over Boolean parents and a Boolean child, as
@@ -650,6 +783,8 @@ namespace aima.test
                     AssertClose(Joint(net, world), Joint(reversed, world), 1e-12);
                 }
                 Assert.True(Parameters(reversed) >= Parameters(net));
+                // as in the community answer, 15 and 27 rows, each holding P(true) and P(false)
+                Assert.Equal((2 * 15, 2 * 27), (Parameters(net), Parameters(reversed)));
             }
         }
 
@@ -664,6 +799,7 @@ namespace aima.test
             // p(x1) p(x2 | x1) is the bivariate normal density with the
             // covariance matrix of the exercise
             double c11 = s1 * s1, c12 = a * s1 * s1, c22 = a * a * s1 * s1 + s2 * s2;
+            Assert.Equal((4.0, 2.0, 2.0), (c11, c12, c22)); // as in the community answer
             double det = c11 * c22 - c12 * c12;
             foreach (double[] x in new[] { new[] { 0.7, 0.1 }, new[] { -1.0, 2.0 }, new[] { 3.0, -0.5 }, new[] { 1.0, -0.5 } })
             {
@@ -703,7 +839,9 @@ namespace aima.test
             {
                 new[] { new[] { "A", "B", "~C" }, new[] { "~A", "C", "D" }, new[] { "B", "~D", "C" } },
                 new[] { new[] { "A", "A", "A" }, new[] { "~A", "~A", "~A" }, new[] { "B", "C", "D" } },
-                new[] { new[] { "A", "B", "C" }, new[] { "~A", "~B", "C" }, new[] { "A", "~B", "~C" }, new[] { "~A", "B", "~C" } }
+                new[] { new[] { "A", "B", "C" }, new[] { "~A", "~B", "C" }, new[] { "A", "~B", "~C" }, new[] { "~A", "B", "~C" } },
+                // as in the community answer: 12 models of 16 over X0..X3, so 6 of 8 over X1..X3
+                new[] { new[] { "X1", "X2", "~X3" }, new[] { "~X1", "X2", "X3" } }
             };
             foreach (string[][] clauses in instances)
             {
@@ -741,7 +879,39 @@ namespace aima.test
                 bool satisfiable = new aima.core.logic.propositional.inference.DPLL().isSatisfiable(
                     new aima.core.logic.propositional.parsing.PLParser().parse(sentence));
                 Assert.Equal(pS > 0, satisfiable);
+                if (symbols[0] == "X1")
+                {
+                    AssertClose(12.0 / 16, pS);
+                }
             }
+        }
+
+        // the table of Vose's alias method: the probability of keeping each value, and
+        // its alias
+        private static (double[], int[]) AliasTable(double[] p)
+        {
+            int k = p.Length;
+            double[] prob = new double[k], scaled = p.Select(x => x * k).ToArray();
+            int[] alias = new int[k];
+            Stack<int> small = new Stack<int>(), large = new Stack<int>();
+            for (int i = 0; i < k; i++)
+            {
+                (scaled[i] < 1 ? small : large).Push(i);
+            }
+            while (small.Count > 0 && large.Count > 0)
+            {
+                int s = small.Pop(), l = large.Pop();
+                prob[s] = scaled[s];
+                alias[s] = l;
+                scaled[l] -= 1 - scaled[s];
+                (scaled[l] < 1 ? small : large).Push(l);
+            }
+            foreach (int i in small.Concat(large))
+            {
+                prob[i] = 1;
+                alias[i] = i;
+            }
+            return (prob, alias);
         }
 
         // 14-Probabilistic-Reasoning/ex_20
@@ -777,25 +947,7 @@ namespace aima.test
                 return lo;
             }
             // Vose's alias method, O(1) per sample
-            double[] prob = new double[k], scaled = p.Select(x => x * k).ToArray();
-            int[] alias = new int[k];
-            Stack<int> small = new Stack<int>(), large = new Stack<int>();
-            for (int i = 0; i < k; i++)
-            {
-                (scaled[i] < 1 ? small : large).Push(i);
-            }
-            while (small.Count > 0 && large.Count > 0)
-            {
-                int s = small.Pop(), l = large.Pop();
-                prob[s] = scaled[s];
-                alias[s] = l;
-                scaled[l] -= 1 - scaled[s];
-                (scaled[l] < 1 ? small : large).Push(l);
-            }
-            foreach (int i in small.Concat(large))
-            {
-                prob[i] = 1;
-            }
+            var (prob, alias) = AliasTable(p);
             int SampleAlias()
             {
                 int i = random.Next(k);
@@ -826,6 +978,10 @@ namespace aima.test
                     AssertClose(p[i], (double)counts[i] / N, 0.015);
                 }
             }
+            // as in the community answer
+            var (answerProb, answerAlias) = AliasTable(new[] { 0.1, 0.4, 0.2, 0.3 });
+            AssertClose(new[] { 0.4, 1.0, 0.8, 0.4 }, answerProb, 1e-12);
+            Assert.Equal(new[] { 3, 1, 3, 1 }, answerAlias);
         }
 
         // 14-Probabilistic-Reasoning/ex_24
@@ -882,6 +1038,29 @@ namespace aima.test
             double[] gibbs = new aima.core.probability.bayes.approx.GibbsAsk(
                 new aima.core.util.CSharpRandomizer(new Random(24))).ask(new RandomVariable[] { BC }, e, bn, 20000).getValues();
             AssertClose(exact, gibbs, 0.03);
+            // as in the community answer: its table of P(win | d), with P(loss | d) = P(win | -d)
+            var win = new Dictionary<int, double> { [-3] = 0.05, [-2] = 0.1, [-1] = 0.2, [0] = 0.35, [1] = 0.5, [2] = 0.7, [3] = 0.85 };
+            double[] table = new double[4 * 4 * 3];
+            for (int x = 0; x < 4; x++)
+            {
+                for (int y = 0; y < 4; y++)
+                {
+                    int at = (x * 4 + y) * 3;
+                    table[at] = win[x - y];
+                    table[at + 1] = 1 - win[x - y] - win[y - x];
+                    table[at + 2] = win[y - x];
+                }
+            }
+            FullCPTNode A2 = new FullCPTNode(new RandVar("A", new FiniteIntegerDomain(0, 1, 2, 3)), prior);
+            FullCPTNode B2 = new FullCPTNode(new RandVar("B", new FiniteIntegerDomain(0, 1, 2, 3)), prior);
+            FullCPTNode C2 = new FullCPTNode(new RandVar("C", new FiniteIntegerDomain(0, 1, 2, 3)), prior);
+            new FullCPTNode(AB, table, A2, B2);
+            new FullCPTNode(AC, table, A2, C2);
+            new FullCPTNode(BC, table, B2, C2);
+            BayesianNetwork answer = new BayesNet(A2, B2, C2);
+            Assert.Equal(new[] { 0.290, 0.251, 0.460 }, Ask(new EnumerationAsk(), answer, BC, e).Select(v => Math.Round(v, 3)));
+            Assert.Equal(new[] { 1.94, 1.02, 1.61 }, new[] { A2, B2, C2 }.Select(node =>
+                Math.Round(Ask(new EnumerationAsk(), answer, node.getRandomVariable(), e).Select((pq, quality) => quality * pq).Sum(), 2)));
         }
     }
 }
