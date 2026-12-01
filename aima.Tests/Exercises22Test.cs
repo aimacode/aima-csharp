@@ -77,6 +77,20 @@ namespace aima.test
                 "the", "longest", "list", "of", "the", "longest", "stuff", "at", "the", "longest", "domain", "name", "at",
                 "long", "last"
             }, segmentation);
+            // as in the community answer, with the five novels and essays of EN-text
+            UnigramWordModel five = new UnigramWordModel(new[] { "flatland", "pride", "sense", "federalist", "zola" }
+                .SelectMany(name => TextUtils.words(AimaData.readText("EN-text", name + ".txt"))).ToList());
+            var expected = new Dictionary<string, string>
+            {
+                [url] = "the longest list of the longest stuff at the longest domain name at long last",
+                ["itisatruthuniversallyacknowledged"] = "it is a truth universally acknowledged",
+                ["wheninthecourseofhumanevents"] = "when in the course of human events",
+                ["choosespain"] = "choose spain"
+            };
+            foreach (var entry in expected)
+            {
+                Assert.Equal(entry.Value, string.Join(" ", ViterbiSegmentation.segment(entry.Key, five, out double _)));
+            }
         }
 
         // 22-Natural-Language-Processing/ex_3
@@ -100,6 +114,21 @@ namespace aima.test
             {
                 Assert.True(sse(alpha) < sse(alpha + d), "alpha " + alpha + " + " + d);
             }
+            // as in the community answer, on pride.txt: over all ranks, with log f = log a -
+            // log rank, and over the ranks 10 to 1000
+            List<double> counts = TextUtils.words(AimaData.readText("EN-text", "pride.txt")).GroupBy(w => w)
+                .Select(g => (double)g.Count()).OrderByDescending(c => c).ToList();
+            Assert.Equal("122826 6325 2425", counts.Sum() + " " + counts.Count + " " + counts.Count(c => c == 1));
+            Assert.Equal(new double[] { 4330, 4162, 3609, 3585, 2228 }, counts.Take(5));
+            Assert.Equal(7638, Math.Round(Math.Exp(counts.Select((c, i) => Math.Log(c) + Math.Log(i + 1)).Average())));
+            List<(double f, double rank)> middle = counts.Select((c, i) => (c, (double)(i + 1))).Skip(9).Take(991).ToList();
+            double aMiddle = Math.Exp(middle.Average(m => Math.Log(m.f) + Math.Log(m.rank)));
+            Assert.Equal(14864, Math.Round(aMiddle));
+            List<double> ratio = middle.Select(m => m.f / (aMiddle / m.rank)).ToList();
+            Assert.Equal((0.79, 1.50), (Math.Round(ratio.Min(), 2), Math.Round(ratio.Max(), 2)));
+            double lx = middle.Average(m => Math.Log(m.rank)), ly = middle.Average(m => Math.Log(m.f));
+            double slope = middle.Sum(m => (Math.Log(m.rank) - lx) * (Math.Log(m.f) - ly)) / middle.Sum(m => Math.Pow(Math.Log(m.rank) - lx, 2));
+            Assert.Equal(-1.13, Math.Round(slope, 2));
         }
 
         // the log probability of the words under a letter-bigram model, with
