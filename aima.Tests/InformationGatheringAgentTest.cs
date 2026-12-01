@@ -172,5 +172,114 @@ namespace aima.test
             // a free forecast is
             Assert.Same(UmbrellaAgent.REQUEST_FORECAST, new UmbrellaAgent(0.0).execute(new ForecastPercept(null)));
         }
+
+        // the umbrella network with P(rain) given, a decision node of the given
+        // actions and the given utility of an action and of the rain
+        private class RainNetwork : DecisionNetwork
+        {
+            private readonly Func<object, bool, double> utility;
+
+            public RainNetwork(double pRain, RandVar decision, Func<object, bool, double> utility)
+                : base(createNetwork(pRain, decision), decision, new RandomVariable[] { RAIN }, new EliminationAsk())
+            {
+                this.utility = utility;
+            }
+
+            private static BayesianNetwork createNetwork(double pRain, RandVar decision)
+            {
+                FullCPTNode rain = new FullCPTNode(RAIN, new double[] { pRain, 1 - pRain });
+                new FullCPTNode(FORECAST, new double[] { 0.9, 0.1, 0.2, 0.8 }, rain);
+                int n = ((FiniteDomain)decision.getDomain()).size();
+                double[] uniform = new double[n];
+                for (int i = 0; i < n; i++)
+                {
+                    uniform[i] = 1.0 / n;
+                }
+                return new BayesNet(rain, new FullCPTNode(decision, uniform));
+            }
+
+            public override double getUtility(object action, Dictionary<RandomVariable, object> outcome)
+            {
+                return utility(action, (bool)outcome.GetValueOrDefault(RAIN));
+            }
+        }
+
+        private static double umbrellaUtility(object action, bool rain)
+        {
+            if (action.Equals(TAKE))
+            {
+                return rain ? 70 : 80;
+            }
+            return rain ? 0 : 100;
+        }
+
+        [Fact]
+        public void DecisionNetworkOfASingleAction()
+        {
+            // the only action is the best one, whatever its utility
+            RandVar onlyTake = new RandVar("OnlyTake", new ArbitraryTokenDomain(TAKE));
+            RainNetwork d = new RainNetwork(0.3, onlyTake, umbrellaUtility);
+            List<AssignmentProposition> none = new List<AssignmentProposition>();
+            Assert.Same(TAKE, d.getBestAction(none));
+            AssertClose(0.3 * 70 + 0.7 * 80, d.getMaximumExpectedUtility(none));
+            // with one action, no information can change the decision
+            AssertClose(0.0, d.getVPI(FORECAST, none));
+        }
+
+        [Fact]
+        public void DecisionNetworkWithACertainRainOrDrySky()
+        {
+            List<AssignmentProposition> none = new List<AssignmentProposition>();
+            RainNetwork dry = new RainNetwork(0.0, UMBRELLA, umbrellaUtility);
+            Assert.Same(LEAVE, dry.getBestAction(none));
+            AssertClose(100.0, dry.getMaximumExpectedUtility(none));
+            RainNetwork wet = new RainNetwork(1.0, UMBRELLA, umbrellaUtility);
+            Assert.Same(TAKE, wet.getBestAction(none));
+            AssertClose(70.0, wet.getMaximumExpectedUtility(none));
+            // the forecast tells nothing new about a certain rain
+            AssertClose(0.0, dry.getVPI(FORECAST, none));
+            AssertClose(0.0, wet.getVPI(FORECAST, none));
+        }
+
+        [Fact]
+        public void DecisionNetworkBreaksTiesInTheOrderOfTheActions()
+        {
+            // every action is worth 50: the first value of the decision node
+            RainNetwork flat = new RainNetwork(0.3, UMBRELLA, (action, rain) => 50);
+            List<AssignmentProposition> none = new List<AssignmentProposition>();
+            Assert.Same(TAKE, flat.getBestAction(none));
+            AssertClose(0.0, flat.getVPI(FORECAST, none));
+        }
+
+        private class BlindAgent : InformationGatheringAgent
+        {
+            public BlindAgent() : base(new UmbrellaNetwork(), new RandomVariable[0])
+            {
+
+            }
+
+            protected override List<AssignmentProposition> integratePercept(List<AssignmentProposition> observedEvidence, Percept percept)
+            {
+                return observedEvidence;
+            }
+
+            public override double getCost(RandomVariable Ej)
+            {
+                return 0;
+            }
+
+            protected override aima.core.agent.Action request(RandomVariable Ej)
+            {
+                return UmbrellaAgent.REQUEST_FORECAST;
+            }
+        }
+
+        [Fact]
+        public void AgentWithNothingToObserveActsAtOnce()
+        {
+            BlindAgent agent = new BlindAgent();
+            Assert.Same(TAKE, agent.execute(new ForecastPercept(null)));
+            Assert.Empty(agent.getObservedEvidence());
+        }
     }
 }

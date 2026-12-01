@@ -418,5 +418,50 @@ namespace aima.test
             Assert.Equal(new double[] { 0.0, 0.0 },
                 new LikelihoodWeighting(new CSharpRandomizer(new Random(14))).ask(X, impossible, bn, 200).getValues());
         }
+
+        [Fact]
+        public void SamplingASingleVariableNetwork()
+        {
+            // PRIOR-SAMPLE draws from the prior, and with no other variable
+            // REJECTION-SAMPLING and GIBBS-ASK estimate the prior too
+            RandomVariable rain = new RandVar("Rain", new BooleanDomain());
+            BayesNet bn = new BayesNet(new FullCPTNode(rain, new double[] { 0.3, 0.7 }));
+            PriorSample ps = new PriorSample(new CSharpRandomizer(new Random(21)));
+            int rainy = 0;
+            for (int i = 0; i < 20000; i++)
+            {
+                Dictionary<RandomVariable, object> x = ps.priorSample(bn);
+                Assert.Single(x);
+                rainy += true.Equals(x[rain]) ? 1 : 0;
+            }
+            AssertClose(0.3, rainy / 20000.0, 0.02);
+            RandomVariable[] X = { rain };
+            AssertClose(new double[] { 0.3, 0.7 },
+                new RejectionSampling(new PriorSample(new CSharpRandomizer(new Random(22)))).ask(X, Evidence(), bn, 20000).getValues(), 0.02);
+            AssertClose(new double[] { 0.3, 0.7 },
+                new GibbsAsk(new CSharpRandomizer(new Random(23))).ask(X, Evidence(), bn, 20000).getValues(), 0.02);
+        }
+
+        [Fact]
+        public void SamplingWithTheQueryVariableInTheEvidence()
+        {
+            // every sample agrees with the evidence, so all of them have the
+            // observed value of the query variable: a point mass
+            BayesianNetwork bn = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
+            RandomVariable[] X = { ExampleRV.RAIN_RV };
+            BayesSampleInference[] samplers =
+            {
+                new RejectionSampling(new PriorSample(new CSharpRandomizer(new Random(24)))),
+                new LikelihoodWeighting(new CSharpRandomizer(new Random(25))),
+                new GibbsAsk(new CSharpRandomizer(new Random(26)))
+            };
+            foreach (BayesSampleInference sampler in samplers)
+            {
+                AssertClose(new double[] { 1.0, 0.0 },
+                    sampler.ask(X, Evidence(ExampleRV.RAIN_RV, true, ExampleRV.SPRINKLER_RV, true), bn, 2000).getValues(), EXACT);
+                AssertClose(new double[] { 0.0, 1.0 },
+                    sampler.ask(X, Evidence(ExampleRV.RAIN_RV, false), bn, 2000).getValues(), EXACT);
+            }
+        }
     }
 }

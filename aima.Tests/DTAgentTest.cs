@@ -95,5 +95,60 @@ namespace aima.test
             Assert.Equal(80 - 10.0 / 3, agent.expectedUtility(agent.outcomeProbabilities(UmbrellaAgent.TAKE,
                     new RainBelief { pRain = 1.0 / 3 })), 9);
         }
+
+        private class NoBelief : BeliefState
+        {
+            public void update(aima.core.agent.Action action, Percept percept)
+            {
+
+            }
+        }
+
+        // an agent whose actions each have a certain outcome of the given utility
+        private class CertainAgent : DTAgent
+        {
+            private readonly List<aima.core.agent.Action> actions;
+            private readonly Dictionary<string, double> utilities;
+
+            public CertainAgent(Dictionary<string, double> utilities) : base(new NoBelief())
+            {
+                this.utilities = utilities;
+                actions = new List<aima.core.agent.Action>();
+                foreach (string name in utilities.Keys)
+                {
+                    actions.Add(new DynamicAction(name));
+                }
+            }
+
+            public override List<aima.core.agent.Action> getActions()
+            {
+                return actions;
+            }
+
+            public override List<Pair<object, double>> outcomeProbabilities(aima.core.agent.Action a, BeliefState beliefState)
+            {
+                return new List<Pair<object, double>> { new Pair<object, double>(((DynamicAction)a).getName(), 1.0) };
+            }
+
+            public override double utility(object outcome)
+            {
+                return utilities[(string)outcome];
+            }
+        }
+
+        [Fact]
+        public void DTAgentBreaksTiesInFavourOfTheFirstAction()
+        {
+            var agent = new CertainAgent(new Dictionary<string, double> { { "Left", 5 }, { "Right", 5 }, { "Stay", 1 } });
+            Assert.Equal("Left", ((DynamicAction)agent.execute(new CloudsPercept(true))).getName());
+        }
+
+        [Fact]
+        public void DTAgentWithASingleAction()
+        {
+            // the only action is chosen, however bad
+            var agent = new CertainAgent(new Dictionary<string, double> { { "Stay", -10 } });
+            Assert.Equal("Stay", ((DynamicAction)agent.execute(new CloudsPercept(false))).getName());
+        }
     }
 }

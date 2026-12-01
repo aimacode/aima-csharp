@@ -109,5 +109,69 @@ namespace aima.test
             Assert.Equal(0.15 / 0.71, q[0], 9);
             Assert.Equal(0.56 / 0.71, q[1], 9);
         }
+
+        [Fact]
+        public void AContinuousNodeWithoutParents()
+        {
+            // the linear Gaussian of no parent is the Gaussian of mean b
+            ContinuousBayesNode harvest = new ContinuousBayesNode("Harvest", new List<string>(), new List<string>(),
+                new Dictionary<string, HybridDistribution>
+                {
+                    { "", new LinearGaussianDistribution(1, 2, new Dictionary<string, double>()) }
+                });
+            Assert.Empty(harvest.getParents());
+            Assert.Equal(1 / Math.Sqrt(2 * Math.PI),
+                harvest.continuousP(2.0, new Dictionary<string, double>(), new Dictionary<string, object>()), 12);
+        }
+
+        [Fact]
+        public void AContinuousNodeGivenAnUnknownValueOfItsDiscreteParent()
+        {
+            ContinuousBayesNode cost = new ContinuousBayesNode("Cost", new List<string> { "Subsidy" },
+                new List<string> { "Harvest" }, new Dictionary<string, HybridDistribution>
+                {
+                    { "True", new LinearGaussianDistribution(0.5, 1, new Dictionary<string, double> { { "Harvest", 0.5 } }) },
+                    { "False", new LinearGaussianDistribution(0.5, 1, new Dictionary<string, double> { { "Harvest", 1.5 } }) }
+                });
+            Assert.Throws<ArgumentException>(() => cost.continuousP(1.0, new Dictionary<string, double> { { "Harvest", 0.6 } },
+                new Dictionary<string, object> { { "Subsidy", "Maybe" } }));
+        }
+
+        [Fact]
+        public void ReadBIFOfNothingAndOfASingleVariable()
+        {
+            Assert.Empty(BIFReader.read("").getVariablesInTopologicalOrder());
+            Assert.Empty(BIFReader.read("network n { }").getVariablesInTopologicalOrder());
+            BayesianNetwork coin = BIFReader.read(@"
+    variable Coin { type discrete [ 2 ] { heads, tails }; }
+    probability ( Coin ) { table 0.25, 0.75; }
+");
+            RandomVariable c = coin.getVariablesInTopologicalOrder().Single();
+            Assert.Equal("Coin", c.getName());
+            Assert.Equal(0.25, coin.getNode(c).getCPD().getValue("heads"), 12);
+            Assert.Equal(new double[] { 0.25, 0.75 },
+                new EnumerationAsk().ask(new RandomVariable[] { c }, new AssignmentProposition[0], coin).getValues());
+        }
+
+        [Fact]
+        public void ReadBIFWithAnUnknownParent()
+        {
+            // C is a parent of B but is never declared
+            Assert.Throws<ArgumentException>(() => BIFReader.read(@"
+    variable B { type discrete [ 2 ] { yes, no }; }
+    probability ( B | C ) { (yes) 0.5, 0.5; (no) 0.1, 0.9; }
+"));
+        }
+
+        [Fact]
+        public void ANetworkWithoutNodesAndAVariableNotInIt()
+        {
+            BayesNet empty = new BayesNet();
+            Assert.Empty(empty.getVariablesInTopologicalOrder());
+            RandVar rain = new RandVar("Rain", new BooleanDomain());
+            Assert.Null(empty.getNode(rain));
+            BayesNet coin = new BayesNet(new FullCPTNode(new RandVar("Coin", new BooleanDomain()), new double[] { 0.5, 0.5 }));
+            Assert.Null(coin.getNode(rain));
+        }
     }
 }
