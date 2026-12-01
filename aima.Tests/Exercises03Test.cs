@@ -6,6 +6,7 @@ using aima.core.environment.eightpuzzle;
 using aima.core.environment.grid;
 using aima.core.environment.map;
 using aima.core.environment.pour;
+using aima.core.environment.tsp;
 using aima.core.search.framework;
 using aima.core.search.framework.problem;
 using aima.core.search.framework.qsearch;
@@ -638,6 +639,843 @@ namespace aima.test
                 }
             }
             Assert.True(better > 0);
+        }
+
+        private class FnStepCost : StepCostFunction
+        {
+            private readonly Func<Object, AAction, Object, double> f;
+
+            public FnStepCost(Func<Object, AAction, Object, double> f)
+            {
+                this.f = f;
+            }
+
+            public double c(Object s, AAction a, Object sDelta)
+            {
+                return f(s, a, sDelta);
+            }
+        }
+
+        /** The integers of a state written as "x,y". */
+        private static int[] xy(Object s)
+        {
+            return ((String)s).Split(',').Select(int.Parse).ToArray();
+        }
+
+        /** The states reached by breadth-first expansion from a state, with their depth. */
+        private static Dictionary<Object, int> reachable(Problem problem, Object from)
+        {
+            var depth = new Dictionary<Object, int> { [from] = 0 };
+            var queue = new Queue<Object>();
+            queue.Enqueue(from);
+            while (queue.Count > 0)
+            {
+                Object s = queue.Dequeue();
+                foreach (AAction a in problem.getActionsFunction().actions(s))
+                {
+                    Object t = problem.getResultFunction().result(s, a);
+                    if (!depth.ContainsKey(t))
+                    {
+                        depth[t] = depth[s] + 1;
+                        queue.Enqueue(t);
+                    }
+                }
+            }
+            return depth;
+        }
+
+        // the sequence-rewriting puzzle: the equalities used left to right, and AB = BC both ways
+
+        private static readonly String[][] REWRITINGS =
+        {
+            new[] { "AC", "E" }, new[] { "AB", "BC" }, new[] { "BB", "E" }, new[] { "BC", "AB" }
+        };
+
+        private static Problem rewriting(String start)
+        {
+            var actions = new FnActions(s =>
+            {
+                String str = (String)s;
+                var acts = new List<AAction>();
+                foreach (String[] rule in REWRITINGS)
+                {
+                    for (int i = str.IndexOf(rule[0], StringComparison.Ordinal); i >= 0;
+                        i = str.IndexOf(rule[0], i + 1, StringComparison.Ordinal))
+                    {
+                        acts.Add(new DynamicAction(i + ":" + rule[0] + ":" + rule[1]));
+                    }
+                }
+                // Ex = x
+                for (int i = 0; i + 1 < str.Length; i++)
+                {
+                    if (str[i] == 'E')
+                    {
+                        acts.Add(new DynamicAction(i + ":E" + str[i + 1] + ":" + str[i + 1]));
+                    }
+                }
+                return acts;
+            });
+            var result = new FnResult((s, a) =>
+            {
+                String[] parts = ((DynamicAction)a).getName().Split(':');
+                String str = (String)s;
+                int i = int.Parse(parts[0]);
+                return str.Substring(0, i) + parts[2] + str.Substring(i + parts[1].Length);
+            });
+            return new Problem(start, actions, result, new DefaultGoalTest("E"));
+        }
+
+        // 3-Solving-Problems-By-Searching/ex_2
+        [Fact]
+        public void Ch03Ex2SequenceRewritingPuzzle()
+        {
+            Problem problem = rewriting("ABBC");
+            var actions = new BreadthFirstSearch().search(problem);
+            var states = new List<Object> { problem.getInitialState() };
+            foreach (AAction a in actions)
+            {
+                Object s = states[states.Count - 1];
+                Assert.True(problem.getActionsFunction().actions(s).Contains(a));
+                states.Add(problem.getResultFunction().result(s, a));
+            }
+            Assert.Equal(new List<Object> { "ABBC", "AEC", "AC", "E" }, states);
+            // the sequences reachable from ABABAECCEC never grow, are finitely many and do not include E
+            Problem hard = rewriting("ABABAECCEC");
+            Dictionary<Object, int> space = reachable(hard, hard.getInitialState());
+            Assert.Equal(64, space.Count);
+            Assert.False(space.ContainsKey("E"));
+            Assert.Empty(new BreadthFirstSearch().search(hard));
+        }
+
+        // a maze, with the exit at (8, 4) on the border
+
+        private static readonly String[] MAZE =
+        {
+            "#########",
+            "#.......#",
+            "#.#####.#",
+            "#.#...#.#",
+            "#.#.#.#..",
+            "#...#...#",
+            "#########"
+        };
+
+        // north, east, south and west
+        private static readonly int[][] HEADINGS = { new[] { 0, -1 }, new[] { 1, 0 }, new[] { 0, 1 }, new[] { -1, 0 } };
+
+        private static bool open(int x, int y)
+        {
+            return y >= 0 && y < MAZE.Length && x >= 0 && x < MAZE[0].Length && MAZE[y][x] == '.';
+        }
+
+        private static List<int> openHeadings(int x, int y)
+        {
+            return Enumerable.Range(0, 4).Where(i => open(x + HEADINGS[i][0], y + HEADINGS[i][1])).ToList();
+        }
+
+        // 3-Solving-Problems-By-Searching/ex_3
+        [Fact]
+        public void Ch03Ex3MazeCellsAgainstTurningPoints()
+        {
+            const String start = "3,3", exit = "8,4";
+            // the formulation on cells: move one cell north, east, south or west
+            var cells = new Problem(start,
+                new FnActions(s =>
+                {
+                    int[] p = xy(s);
+                    return openHeadings(p[0], p[1]).Select(i => (AAction)new DynamicAction("NESW".Substring(i, 1)));
+                }),
+                new FnResult((s, a) =>
+                {
+                    int[] p = xy(s);
+                    int i = "NESW".IndexOf(((DynamicAction)a).getName(), StringComparison.Ordinal);
+                    return (p[0] + HEADINGS[i][0]) + "," + (p[1] + HEADINGS[i][1]);
+                }),
+                new DefaultGoalTest(exit));
+            // a turning point is any cell that is not in the middle of a straight corridor
+            var all = new List<String>();
+            for (int y = 0; y < MAZE.Length; y++)
+            {
+                for (int x = 0; x < MAZE[y].Length; x++)
+                {
+                    if (open(x, y))
+                    {
+                        all.Add(x + "," + y);
+                    }
+                }
+            }
+            Func<int, int, bool> isPoint = (x, y) =>
+            {
+                List<int> h = openHeadings(x, y);
+                bool straight = h.Count == 2 && h[1] - h[0] == 2;
+                return !straight || x + "," + y == start || x + "," + y == exit;
+            };
+            var points = all.Where(c => isPoint(xy(c)[0], xy(c)[1])).ToList();
+            // the formulation on turning points: move in a direction up to the next one
+            var map = new ExtendableMap();
+            foreach (String point in points)
+            {
+                int[] p = xy(point);
+                foreach (int i in openHeadings(p[0], p[1]))
+                {
+                    int x = p[0] + HEADINGS[i][0], y = p[1] + HEADINGS[i][1], d = 1;
+                    while (!isPoint(x, y))
+                    {
+                        x += HEADINGS[i][0];
+                        y += HEADINGS[i][1];
+                        d++;
+                    }
+                    map.addUnidirectionalLink(point, x + "," + y, (double)d);
+                }
+            }
+            var full = new UniformCostSearch();
+            assertSolves(cells, full.search(cells));
+            var reduced = new UniformCostSearch();
+            Assert.NotEmpty(reduced.search(mapProblem(map, start, exit)));
+            Assert.Equal(8.0, pathCost(full));
+            Assert.Equal(pathCost(full), pathCost(reduced));
+            Assert.True(points.Count < all.Count);
+        }
+
+        /** The 3x3 sub-squares colored all red or all blue, neighbouring sub-squares in different colors. */
+        private static bool colored(String s)
+        {
+            if (s.Length != 9)
+            {
+                return false;
+            }
+            for (int i = 0; i < 9; i++)
+            {
+                foreach (int j in new[] { i - 3, i + 3, i % 3 > 0 ? i - 1 : -1, i % 3 < 2 ? i + 1 : -1 })
+                {
+                    if (j >= 0 && j < 9 && s[j] == s[i])
+                    {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        // 3-Solving-Problems-By-Searching/ex_4
+        [Fact]
+        public void Ch03Ex4UniformlyColoredSubSquaresHaveTwoSolutions()
+        {
+            // the state is the colors of the sub-squares colored so far, in order
+            var red = new DynamicAction("R");
+            var blue = new DynamicAction("B");
+            var problem = new Problem("",
+                new FnActions(s => ((String)s).Length < 9 ? new AAction[] { red, blue } : new AAction[0]),
+                new FnResult((s, a) => (String)s + ((DynamicAction)a).getName()),
+                new FnGoal(s => colored((String)s)));
+            int states = 0;
+            var solutions = new List<String>();
+            var stack = new Stack<String>();
+            stack.Push("");
+            while (stack.Count > 0)
+            {
+                String s = stack.Pop();
+                states++;
+                if (problem.isGoalState(s))
+                {
+                    solutions.Add(s);
+                }
+                foreach (AAction a in problem.getActionsFunction().actions(s))
+                {
+                    stack.Push((String)problem.getResultFunction().result(s, a));
+                }
+            }
+            Assert.Equal(1023, states);
+            solutions.Sort(StringComparer.Ordinal);
+            Assert.Equal(new List<String> { "BRBRBRBRB", "RBRBRBRBR" }, solutions);
+            var actions = new BreadthFirstSearch(new TreeSearch()).search(problem);
+            Assert.Equal(9, actions.Count);
+            Assert.True(colored((String)apply(problem, actions)));
+        }
+
+        // 3-Solving-Problems-By-Searching/ex_5
+        [Fact]
+        public void Ch03Ex5TwoFriendsMeetingOnTheRomaniaMap()
+        {
+            Func<String, String, double> D = (i, j) => romania.getPosition(i).distance(romania.getPosition(j));
+            Func<Object, String[]> pair = s => ((String)s).Split('|');
+            // the state is where the two friends are; each turn lasts as the longer of the two moves
+            Func<String, String, Problem> meeting = (from1, from2) => new Problem(from1 + "|" + from2,
+                new FnActions(s =>
+                {
+                    String[] p = pair(s);
+                    return romania.getPossibleNextLocations(p[0]).SelectMany(a =>
+                        romania.getPossibleNextLocations(p[1]).Select(b => (AAction)new DynamicAction(a + "|" + b)));
+                }),
+                new FnResult((s, a) => ((DynamicAction)a).getName()),
+                new FnGoal(s => pair(s)[0] == pair(s)[1]),
+                new FnStepCost((s, a, t) =>
+                {
+                    String[] p = pair(s), q = pair(t);
+                    return Math.Max(romania.getDistance(p[0], q[0]).Value, romania.getDistance(p[1], q[1]).Value);
+                }));
+            var half = new FnHeuristic(s => D(pair(s)[0], pair(s)[1]) / 2);
+            var pairs = new[] { new[] { R.ARAD, R.BUCHAREST }, new[] { R.ORADEA, R.EFORIE }, new[] { R.TIMISOARA, R.NEAMT } };
+            foreach (String[] c in pairs)
+            {
+                var ucs = new UniformCostSearch();
+                assertSolves(meeting(c[0], c[1]), ucs.search(meeting(c[0], c[1])));
+                var astar = new AStarSearch(new GraphSearch(), half);
+                assertSolves(meeting(c[0], c[1]), astar.search(meeting(c[0], c[1])));
+                Assert.Equal(pathCost(ucs), pathCost(astar), 9);
+                Assert.True(half.h(c[0] + "|" + c[1]) <= pathCost(ucs));
+            }
+            var aradBucharest = new UniformCostSearch();
+            aradBucharest.search(meeting(R.ARAD, R.BUCHAREST));
+            Assert.Equal(237.0, pathCost(aradBucharest), 9);
+            // D itself, and so 2D, is not admissible: the friends cover the distance from both ends
+            var aradOradea = new UniformCostSearch();
+            aradOradea.search(meeting(R.ARAD, R.ORADEA));
+            Assert.True(D(R.ARAD, R.ORADEA) > pathCost(aradOradea));
+        }
+
+        // convex polygonal obstacles, counterclockwise
+
+        private static readonly double[][][] POLYGONS =
+        {
+            new[] { new double[] { 2, 1 }, new double[] { 5, 1 }, new double[] { 5, 4 }, new double[] { 2, 4 } },
+            new[] { new double[] { 6, 3 }, new double[] { 9, 2 }, new double[] { 8, 6 } },
+            new[] { new double[] { 3, 6 }, new double[] { 6, 7 }, new double[] { 4, 9 } }
+        };
+
+        private static double cross(double[] o, double[] a, double[] b)
+        {
+            return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        }
+
+        private static bool properCross(double[] p, double[] q, double[] r, double[] s)
+        {
+            return cross(p, q, r) * cross(p, q, s) < 0 && cross(r, s, p) * cross(r, s, q) < 0;
+        }
+
+        private static bool inside(double[] pt, double[][] polygon)
+        {
+            return Enumerable.Range(0, polygon.Length).All(i => cross(polygon[i], polygon[(i + 1) % polygon.Length], pt) > 0);
+        }
+
+        private static bool visible(double[] a, double[] b)
+        {
+            double[] mid = { (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 };
+            return POLYGONS.All(polygon => !inside(mid, polygon) && Enumerable.Range(0, polygon.Length)
+                .All(i => !properCross(a, b, polygon[i], polygon[(i + 1) % polygon.Length])));
+        }
+
+        private static double distance(double[] a, double[] b)
+        {
+            return Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));
+        }
+
+        // 3-Solving-Problems-By-Searching/ex_9
+        [Fact]
+        public void Ch03Ex9ShortestPathAmongPolygonsOnTheVisibilityGraph()
+        {
+            // the states are the start (0), the goal (1) and the vertices of the polygons
+            var vertices = new List<double[]> { new double[] { 0, 0 }, new double[] { 10, 8 } };
+            vertices.AddRange(POLYGONS.SelectMany(p => p));
+            Func<Problem> problem = () => new Problem(0,
+                new FnActions(s => Enumerable.Range(0, vertices.Count)
+                    .Where(w => w != (int)s && visible(vertices[(int)s], vertices[w]))
+                    .Select(w => (AAction)new DynamicAction(w.ToString()))),
+                new FnResult((s, a) => int.Parse(((DynamicAction)a).getName())),
+                new DefaultGoalTest(1),
+                new FnStepCost((s, a, t) => distance(vertices[(int)s], vertices[(int)t])));
+            Assert.True(POLYGONS.All(p => !inside(p[0], p)));
+            Assert.True(inside(new double[] { 3, 2 }, POLYGONS[0]));
+            var astar = new AStarSearch(new GraphSearch(), new FnHeuristic(s => distance(vertices[(int)s], vertices[1])));
+            var actions = astar.search(problem());
+            assertSolves(problem(), actions);
+            var ucs = new UniformCostSearch();
+            ucs.search(problem());
+            Assert.Equal(pathCost(ucs), pathCost(astar), 9);
+            Assert.True(pathCost(astar) > distance(vertices[0], vertices[1]));
+            // every segment of the path is clear of the obstacles
+            int at = 0;
+            foreach (AAction a in actions)
+            {
+                int next = int.Parse(((DynamicAction)a).getName());
+                Assert.True(visible(vertices[at], vertices[next]));
+                at = next;
+            }
+            Assert.Equal(1, at);
+        }
+
+        /** Iterative deepening on the 8-puzzle that modifies the state in place and undoes each move. */
+        private static int inPlaceIterativeDeepening(int[] state)
+        {
+            int[] s = (int[])state.Clone();
+            for (int limit = 0; ; limit++)
+            {
+                int found = inPlaceDepthLimited(s, limit);
+                if (found >= 0)
+                {
+                    Assert.Equal(state, s);
+                    return found;
+                }
+            }
+        }
+
+        private static int inPlaceDepthLimited(int[] s, int limit)
+        {
+            if (s.SequenceEqual(GOAL))
+            {
+                return 0;
+            }
+            if (limit == 0)
+            {
+                return -1;
+            }
+            int blank = Array.IndexOf(s, 0);
+            foreach (int n in new[] { blank - 3, blank + 3, blank % 3 > 0 ? blank - 1 : -1, blank % 3 < 2 ? blank + 1 : -1 })
+            {
+                if (n < 0 || n >= 9)
+                {
+                    continue;
+                }
+                s[blank] = s[n];
+                s[n] = 0;
+                int found = inPlaceDepthLimited(s, limit - 1);
+                s[n] = s[blank];
+                s[blank] = 0;
+                if (found >= 0)
+                {
+                    return found + 1;
+                }
+            }
+            return -1;
+        }
+
+        // 3-Solving-Problems-By-Searching/ex_20
+        [Fact]
+        public void Ch03Ex20IterativeDeepeningWithInPlaceResultAndUndo()
+        {
+            EightPuzzleTable table = TABLE.Value;
+            foreach (EightPuzzleBoard board in table.order.Where(b => table.distance[b] == 6).Take(4))
+            {
+                // the library copies the board at each RESULT
+                var actions = new IterativeDeepeningSearch().search(eightPuzzle(board));
+                Assert.Equal(6, actions.Count);
+                Assert.Equal(6, inPlaceIterativeDeepening(board.getState()));
+            }
+        }
+
+        /**
+         * Iterative lengthening: depth-first search bounded by the path cost, the
+         * bound raised each time to the lowest cost that exceeded it.
+         */
+        private static double iterativeLengthening(Problem p)
+        {
+            double limit = 0;
+            while (true)
+            {
+                double next = double.PositiveInfinity;
+                double found = costLimited(p, p.getInitialState(), 0, limit, ref next, new List<Object>());
+                if (!double.IsNaN(found))
+                {
+                    return found;
+                }
+                Assert.True(next < double.PositiveInfinity);
+                limit = next;
+            }
+        }
+
+        private static double costLimited(Problem p, Object s, double g, double limit, ref double next, List<Object> path)
+        {
+            if (g > limit + 1e-9)
+            {
+                next = Math.Min(next, g);
+                return double.NaN;
+            }
+            if (p.isGoalState(s))
+            {
+                return g;
+            }
+            path.Add(s);
+            double result = double.NaN;
+            foreach (AAction a in p.getActionsFunction().actions(s))
+            {
+                Object t = p.getResultFunction().result(s, a);
+                if (!path.Contains(t))
+                {
+                    result = costLimited(p, t, g + p.getStepCostFunction().c(s, a, t), limit, ref next, path);
+                    if (!double.IsNaN(result))
+                    {
+                        break;
+                    }
+                }
+            }
+            path.RemoveAt(path.Count - 1);
+            return result;
+        }
+
+        // 3-Solving-Problems-By-Searching/ex_21
+        [Fact]
+        public void Ch03Ex21IterativeLengtheningIsOptimalLikeUniformCostSearch()
+        {
+            var ucs = new UniformCostSearch();
+            ucs.search(mapProblem(romania, R.ARAD, R.BUCHAREST));
+            Assert.Equal(pathCost(ucs), iterativeLengthening(mapProblem(romania, R.ARAD, R.BUCHAREST)), 9);
+            EightPuzzleTable table = TABLE.Value;
+            foreach (EightPuzzleBoard board in table.order.Where(b => table.distance[b] == 8).Take(2))
+            {
+                Assert.Equal(8.0, iterativeLengthening(eightPuzzle(board)), 9);
+            }
+            var tsp = new TravelingSalesmanProblem(new double[,] { { 0, 0 }, { 4, 0 }, { 4, 3 }, { 1, 5 }, { 2, 2 } });
+            var tspUcs = new UniformCostSearch();
+            assertSolves(tsp, tspUcs.search(tsp));
+            Assert.Equal(pathCost(tspUcs), iterativeLengthening(tsp), 9);
+        }
+
+        // 3-Solving-Problems-By-Searching/ex_24
+        [Fact]
+        public void Ch03Ex24VacuumWorldThreeByThreeWithDirtInTheTopRow()
+        {
+            // the state is "x,y,dirt", dirt a bit mask of the squares y * 3 + x, y = 0 the top row
+            var moves = new Dictionary<String, int[]>
+            {
+                ["Left"] = new[] { -1, 0 }, ["Right"] = new[] { 1, 0 }, ["Up"] = new[] { 0, -1 }, ["Down"] = new[] { 0, 1 }
+            };
+            var suck = new DynamicAction("Suck");
+            var problem = new Problem("1,1,7",
+                new FnActions(s =>
+                {
+                    int[] st = xy(s);
+                    var acts = moves.Where(m => st[0] + m.Value[0] >= 0 && st[0] + m.Value[0] < 3
+                            && st[1] + m.Value[1] >= 0 && st[1] + m.Value[1] < 3)
+                        .Select(m => (AAction)new DynamicAction(m.Key)).ToList();
+                    if ((st[2] & (1 << (st[1] * 3 + st[0]))) != 0)
+                    {
+                        acts.Add(suck);
+                    }
+                    return acts;
+                }),
+                new FnResult((s, a) =>
+                {
+                    int[] st = xy(s);
+                    String name = ((DynamicAction)a).getName();
+                    if (name == "Suck")
+                    {
+                        return st[0] + "," + st[1] + "," + (st[2] & ~(1 << (st[1] * 3 + st[0])));
+                    }
+                    return (st[0] + moves[name][0]) + "," + (st[1] + moves[name][1]) + "," + st[2];
+                }),
+                new FnGoal(s => xy(s)[2] == 0));
+            var ucs = new UniformCostSearch();
+            assertSolves(problem, ucs.search(problem));
+            // the number of dirty squares is admissible, as each needs a Suck
+            var astar = new AStarSearch(new GraphSearch(), new FnHeuristic(s =>
+            {
+                int dirt = xy(s)[2], count = 0;
+                for (; dirt != 0; dirt &= dirt - 1)
+                {
+                    count++;
+                }
+                return count;
+            }));
+            assertSolves(problem, astar.search(problem));
+            // up, suck, left, suck, right, right, suck
+            Assert.Equal(7.0, pathCost(ucs));
+            Assert.Equal(7.0, pathCost(astar));
+        }
+
+        // n vehicles on an n x n grid: the state is "x,y;x,y;...", vehicle i in position i
+
+        private static readonly int[][] VEHICLE_STEPS =
+        {
+            new[] { 0, 0 }, new[] { 1, 0 }, new[] { -1, 0 }, new[] { 0, 1 }, new[] { 0, -1 }
+        };
+
+        private static int[][] positions(Object s)
+        {
+            return ((String)s).Split(';').Select(p => p.Split(',').Select(int.Parse).ToArray()).ToArray();
+        }
+
+        /**
+         * The joint moves: each vehicle moves one square or stays, or hops over an
+         * adjacent vehicle that stays (at most one hop over each), with no two
+         * vehicles on the same square and no two vehicles swapping squares.
+         */
+        private static List<String> vehicleMoves(int n, int[][] state)
+        {
+            Func<int, int, bool> within = (x, y) => x >= 0 && x < n && y >= 0 && y < n;
+            // each option is (x, y, the vehicle hopped over or -1)
+            var options = new List<List<int[]>>();
+            foreach (int[] v in state)
+            {
+                var opts = VEHICLE_STEPS.Where(d => within(v[0] + d[0], v[1] + d[1]))
+                    .Select(d => new[] { v[0] + d[0], v[1] + d[1], -1 }).ToList();
+                foreach (int[] d in VEHICLE_STEPS.Skip(1))
+                {
+                    int j = Array.FindIndex(state, w => w[0] == v[0] + d[0] && w[1] == v[1] + d[1]);
+                    if (j >= 0 && within(v[0] + 2 * d[0], v[1] + 2 * d[1]))
+                    {
+                        opts.Add(new[] { v[0] + 2 * d[0], v[1] + 2 * d[1], j });
+                    }
+                }
+                options.Add(opts);
+            }
+            var moves = new List<String>();
+            chooseMoves(state, options, new List<int[]>(), moves);
+            return moves;
+        }
+
+        private static void chooseMoves(int[][] state, List<List<int[]>> options, List<int[]> chosen, List<String> moves)
+        {
+            int k = state.Length;
+            if (chosen.Count == k)
+            {
+                if (chosen.Select(c => c[0] + "," + c[1]).Distinct().Count() < k)
+                {
+                    return;
+                }
+                var hopped = chosen.Where(c => c[2] >= 0).Select(c => c[2]).ToList();
+                if (hopped.Distinct().Count() < hopped.Count
+                    || hopped.Any(j => chosen[j][0] != state[j][0] || chosen[j][1] != state[j][1]))
+                {
+                    return;
+                }
+                for (int a = 0; a < k; a++)
+                {
+                    for (int b = a + 1; b < k; b++)
+                    {
+                        if (chosen[a][0] == state[b][0] && chosen[a][1] == state[b][1]
+                            && chosen[b][0] == state[a][0] && chosen[b][1] == state[a][1])
+                        {
+                            return;
+                        }
+                    }
+                }
+                moves.Add(string.Join(";", chosen.Select(c => c[0] + "," + c[1])));
+                return;
+            }
+            foreach (int[] option in options[chosen.Count])
+            {
+                chosen.Add(option);
+                chooseMoves(state, options, chosen, moves);
+                chosen.RemoveAt(chosen.Count - 1);
+            }
+        }
+
+        // 3-Solving-Problems-By-Searching/ex_33
+        [Fact]
+        public void Ch03Ex33VehiclesAndTheAdmissibleCombinationsOfSingleVehicleDistances()
+        {
+            foreach (int n in new[] { 2, 3 })
+            {
+                String start = string.Join(";", Enumerable.Range(0, n).Select(i => i + ",0"));
+                int[][] goal = Enumerable.Range(0, n).Select(i => new[] { n - 1 - i, n - 1 }).ToArray();
+                var problem = new Problem(start,
+                    new FnActions(s => vehicleMoves(n, positions(s)).Select(m => (AAction)new DynamicAction(m))),
+                    new FnResult((s, a) => ((DynamicAction)a).getName()),
+                    new DefaultGoalTest(string.Join(";", goal.Select(g => g[0] + "," + g[1]))));
+                // the Manhattan distance of each vehicle alone
+                Func<Object, List<int>> single = s => positions(s)
+                    .Select((p, i) => Math.Abs(p[0] - goal[i][0]) + Math.Abs(p[1] - goal[i][1])).ToList();
+                // a hop covers two squares, so only half the distance is admissible together with the hops
+                var halfMax = new FnHeuristic(s => single(s).Max(h => (h + 1) / 2));
+                var bfs = new BreadthFirstSearch().search(problem);
+                assertSolves(problem, bfs);
+                var astar = new AStarSearch(new GraphSearch(), halfMax);
+                assertSolves(problem, astar.search(problem));
+                Assert.Equal((double)bfs.Count, pathCost(astar));
+                if (n == 3)
+                {
+                    Assert.Equal(4, bfs.Count);
+                    // the moves can be undone, so the depth from the goal is the true cost of every state
+                    Dictionary<Object, int> cost = reachable(problem, string.Join(";", goal.Select(g => g[0] + "," + g[1])));
+                    Assert.Equal(504, cost.Count);
+                    Assert.True(cost.All(e => single(e.Key).Min() <= e.Value));
+                    Assert.True(cost.All(e => halfMax.h(e.Key) <= e.Value));
+                    // the sum, and with hops even the maximum, overestimate some states
+                    Assert.True(cost.Any(e => single(e.Key).Sum() > e.Value));
+                    Assert.True(cost.Any(e => single(e.Key).Max() > e.Value));
+                }
+            }
+        }
+
+        private static readonly int[][] KNIGHT =
+        {
+            new[] { 1, 2 }, new[] { 2, 1 }, new[] { -1, 2 }, new[] { -2, 1 },
+            new[] { 1, -2 }, new[] { 2, -1 }, new[] { -1, -2 }, new[] { -2, -1 }
+        };
+
+        // 3-Solving-Problems-By-Searching/ex_34
+        [Fact]
+        public void Ch03Ex34TwoKnightsAndTheCombinationsOfSingleKnightDistances()
+        {
+            const int size = 5;
+            Func<int, int, bool> within = (x, y) => x >= 0 && x < size && y >= 0 && y < size;
+            // the distance of one knight alone, by breadth-first search on the board
+            var knight = new Problem("0,0",
+                new FnActions(s => KNIGHT.Where(m => within(xy(s)[0] + m[0], xy(s)[1] + m[1]))
+                    .Select(m => (AAction)new DynamicAction(m[0] + "," + m[1]))),
+                new FnResult((s, a) => (xy(s)[0] + xy(((DynamicAction)a).getName())[0]) + ","
+                    + (xy(s)[1] + xy(((DynamicAction)a).getName())[1])),
+                new DefaultGoalTest("-1,-1"));
+            var distances = new Dictionary<String, Dictionary<Object, int>>();
+            Func<String, String, int> single = (from, to) =>
+            {
+                if (!distances.ContainsKey(to))
+                {
+                    distances[to] = reachable(knight, to);
+                }
+                return distances[to][from];
+            };
+            // the state is "x,y;x,y"; both knights may move at once, or only one at a time
+            Func<String, String, bool, Problem> knights = (start, target, together) => new Problem(start,
+                new FnActions(s =>
+                {
+                    int[][] p = positions(s);
+                    var jumps = KNIGHT.Concat(new[] { new[] { 0, 0 } }).ToArray();
+                    var acts = new List<AAction>();
+                    foreach (int[] ja in jumps)
+                    {
+                        foreach (int[] jb in jumps)
+                        {
+                            bool movesA = ja[0] != 0 || ja[1] != 0, movesB = jb[0] != 0 || jb[1] != 0;
+                            int ax = p[0][0] + ja[0], ay = p[0][1] + ja[1], bx = p[1][0] + jb[0], by = p[1][1] + jb[1];
+                            if ((movesA || movesB) && (together || !(movesA && movesB)) && within(ax, ay)
+                                && within(bx, by) && (ax != bx || ay != by))
+                            {
+                                acts.Add(new DynamicAction(ax + "," + ay + ";" + bx + "," + by));
+                            }
+                        }
+                    }
+                    return acts;
+                }),
+                new FnResult((s, a) => ((DynamicAction)a).getName()),
+                new DefaultGoalTest(target));
+            var cases = new[] { new[] { "0,0;4,4", "4,4;0,0" }, new[] { "0,0;1,0", "2,2;3,3" } };
+            foreach (String[] c in cases)
+            {
+                String[] goals = c[1].Split(';');
+                Func<Object, int[]> h = s =>
+                {
+                    String[] p = ((String)s).Split(';');
+                    return new[] { single(p[0], goals[0]), single(p[1], goals[1]) };
+                };
+                // moving both at once the maximum is admissible, and the sum overestimates
+                var both = new BreadthFirstSearch().search(knights(c[0], c[1], true));
+                assertSolves(knights(c[0], c[1], true), both);
+                var maxSearch = new AStarSearch(new GraphSearch(), new FnHeuristic(s => h(s).Max()));
+                assertSolves(knights(c[0], c[1], true), maxSearch.search(knights(c[0], c[1], true)));
+                Assert.Equal((double)both.Count, pathCost(maxSearch));
+                Assert.True(h(c[0]).Sum() > both.Count);
+                // moving one at a time even the sum is admissible
+                var apart = new BreadthFirstSearch().search(knights(c[0], c[1], false));
+                var sumSearch = new AStarSearch(new GraphSearch(), new FnHeuristic(s => h(s).Sum()));
+                assertSolves(knights(c[0], c[1], false), sumSearch.search(knights(c[0], c[1], false)));
+                Assert.Equal((double)apart.Count, pathCost(sumSearch));
+                Assert.Equal(h(c[0]).Sum(), apart.Count);
+            }
+        }
+
+        // 3-Solving-Problems-By-Searching/ex_38
+        [Fact]
+        public void Ch03Ex38AStarWithTheMinimumSpanningTreeHeuristicOnRandomTsps()
+        {
+            var random = new Random(38);
+            for (int k = 0; k < 3; k++)
+            {
+                var coordinates = new double[6, 2];
+                for (int i = 0; i < 6; i++)
+                {
+                    coordinates[i, 0] = random.NextDouble() * 10;
+                    coordinates[i, 1] = random.NextDouble() * 10;
+                }
+                var tsp = new TravelingSalesmanProblem(coordinates);
+                // the best completion of a partial tour, by enumerating the orders of the cities left
+                Func<Tour, double> bestCompletion = null;
+                bestCompletion = tour =>
+                {
+                    int last = tour.getCity(tour.getCount() - 1);
+                    var left = Enumerable.Range(0, 6).Where(c => !tour.contains(c)).ToList();
+                    if (left.Count == 0)
+                    {
+                        return tsp.getDistance(last, 0);
+                    }
+                    return left.Min(c => tsp.getDistance(last, c) + bestCompletion(tour.extend(c)));
+                };
+                var astar = new AStarSearch(new GraphSearch(), tsp);
+                var tour0 = (Tour)apply(tsp, astar.search(tsp));
+                Assert.True(tsp.isGoalState(tour0));
+                Assert.Equal(bestCompletion(new Tour(0)), tsp.length(tour0), 9);
+                // the heuristic never exceeds the cost of completing the tour
+                var partial = new List<Tour> { new Tour(0) };
+                for (int depth = 0; depth < 3; depth++)
+                {
+                    partial = partial.SelectMany(t => Enumerable.Range(1, 5).Where(c => !t.contains(c))
+                        .Select(c => t.extend(c))).ToList();
+                    Assert.All(partial, t => Assert.True(tsp.h(t) <= bestCompletion(t) + 1e-9));
+                }
+            }
+        }
+
+        /** The Manhattan distance plus two moves for each tile to take out of a row or column in conflict. */
+        private static int linearConflict(int[] s)
+        {
+            int extra = 0;
+            for (int line = 0; line < 3; line++)
+            {
+                foreach (bool row in new[] { true, false })
+                {
+                    // the goal positions along the line of the tiles that belong to it, in order
+                    var goals = new List<int>();
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int t = s[row ? line * 3 + k : k * 3 + line];
+                        if (t != 0 && (row ? t / 3 == line : t % 3 == line))
+                        {
+                            goals.Add(row ? t % 3 : t / 3);
+                        }
+                    }
+                    int conflicts = 0;
+                    if (goals.Count == 2 && goals[0] > goals[1])
+                    {
+                        conflicts = 1;
+                    }
+                    if (goals.Count == 3)
+                    {
+                        int inv = (goals[0] > goals[1] ? 1 : 0) + (goals[0] > goals[2] ? 1 : 0) + (goals[1] > goals[2] ? 1 : 0);
+                        conflicts = inv == 0 ? 0 : inv == 3 ? 2 : 1;
+                    }
+                    extra += 2 * conflicts;
+                }
+            }
+            return (int)manhattan(new EightPuzzleBoard(s)) + extra;
+        }
+
+        // 3-Solving-Problems-By-Searching/ex_40
+        [Fact]
+        public void Ch03Ex40BetterInformedEightPuzzleHeuristicsExpandFewerNodes()
+        {
+            var heuristics = new Dictionary<String, HeuristicFunction>
+            {
+                ["misplaced"] = new MisplacedTilleHeuristicFunction(),
+                ["gaschnig"] = new FnHeuristic(s => gaschnig(((EightPuzzleBoard)s).getState())),
+                ["manhattan"] = new ManhattanHeuristicFunction(),
+                ["linearConflict"] = new FnHeuristic(s => linearConflict(((EightPuzzleBoard)s).getState()))
+            };
+            var total = heuristics.Keys.ToDictionary(k => k, k => 0);
+            EightPuzzleTable table = TABLE.Value;
+            foreach (EightPuzzleBoard board in table.order.Where(b => table.distance[b] == 18).Take(4))
+            {
+                foreach (var entry in heuristics)
+                {
+                    var astar = new AStarSearch(new GraphSearch(), entry.Value);
+                    assertSolves(eightPuzzle(board), astar.search(eightPuzzle(board)));
+                    // all four are consistent, so A* graph search is optimal with each
+                    Assert.Equal(18.0, pathCost(astar));
+                    total[entry.Key] += astar.getMetrics().getInt(QueueSearch.METRIC_NODES_EXPANDED);
+                }
+            }
+            Assert.True(total["linearConflict"] <= total["manhattan"]);
+            Assert.True(total["manhattan"] <= total["misplaced"]);
+            Assert.True(total["gaschnig"] <= total["misplaced"]);
         }
     }
 }
