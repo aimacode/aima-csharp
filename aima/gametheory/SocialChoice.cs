@@ -13,7 +13,8 @@ namespace aima.core.gametheory
      * most to the least preferred: plurality voting, the Borda count and the
      * Condorcet winner, which beats every other candidate in a pairwise
      * majority vote and may not exist (Condorcet's paradox). Ties go to the
-     * candidate that appears first in the ballots.
+     * candidate that appears first in the ballots, and no ballots elect nobody
+     * (default(T), and no Condorcet winner), a case the book does not discuss.
      *
      * @author Donato Meoli
      */
@@ -68,6 +69,11 @@ namespace aima.core.gametheory
          */
         public static bool condorcetWinner<T>(List<List<T>> preferences, out T winner)
         {
+            if (preferences.Count == 0)
+            {
+                winner = default(T);
+                return false;
+            }
             List<T> candidates = preferences[0];
             foreach (T a in candidates)
             {
@@ -96,6 +102,10 @@ namespace aima.core.gametheory
 
         private static T best<T>(List<T> candidates, Dictionary<T, int> scores)
         {
+            if (candidates.Count == 0)
+            {
+                return default(T);
+            }
             T winner = candidates[0];
             foreach (T c in candidates)
             {
