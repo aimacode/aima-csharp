@@ -1,8 +1,8 @@
 # How to contribute to aima-csharp
 
-1. Pick an open [issue](https://github.com/aimacode/aima-csharp/issues), or a row of the [index of algorithms](README.md#index-of-algorithms) whose Code or Tests is missing.
-2. The pseudocode of the algorithms is in [aima-pseudocode](https://github.com/aimacode/aima-pseudocode).
-3. Fork the repository, add the code and its test in the style of the code around it, run the tests with `dotnet test aima.Tests/aima.Tests.csproj` (clone with `--recurse-submodules`, as the tests read the data of [aima-data](https://github.com/aimacode/aima-data)), and open a pull request, one change per pull request.
+1. Pick an open [issue](https://github.com/aimacode/aima-csharp/issues), or a row of the [index of algorithms](README.md#index-of-algorithms) whose Code or Tests cell is missing.
+2. Follow the pseudocode of the book, which is in [aima-pseudocode](https://github.com/aimacode/aima-pseudocode), and the style of the code around it.
+3. Fork the repository, add the code and its test, run the tests with `dotnet test aima.Tests/aima.Tests.csproj` (clone with `--recurse-submodules`, as the tests read the data of [aima-data](https://github.com/aimacode/aima-data)), and open a pull request, one change per pull request.
 
 # Choice of Programming Languages
 
