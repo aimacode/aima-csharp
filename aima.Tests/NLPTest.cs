@@ -110,5 +110,17 @@ namespace aima.test
             // an unknown word has no category at all
             Assert.Empty(cyk.cykParse(words("wumpus"), grammar));
         }
+
+        [Fact]
+        public void TreebankOfASingleWordAndOfNothing()
+        {
+            Tree leaf = Treebank.parseTreebank("(NP it)");
+            Assert.Equal("NP", leaf.getRoot());
+            Assert.Equal(new List<string> { "it" }, Treebank.treeWords(leaf));
+            Assert.Empty(Treebank.treeTraces(leaf));
+            // no text is no tree
+            Assert.Throws<System.ArgumentException>(() => Treebank.parseTreebank(""));
+            Assert.Throws<System.ArgumentException>(() => Treebank.parseTreebank("(S"));
+        }
     }
 }
