@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using aima.core.environment.connectfour;
+using aima.core.environment.eightpuzzle;
 using aima.core.environment.tictactoe;
 using aima.core.search.adversarial;
 using aima.core.search.framework;
@@ -386,6 +387,52 @@ namespace aima.test
                 Assert.Equal(cutoffMinimaxDecision<TicTacToeState, XYLocation, string>(game, state, 1, linearEval),
                     search.makeDecision(state));
             }
+            // the decision at depth 2 is the centre, worth 1, and the twelve positions
+            // at depth 2 have the values of the community answer; a square is (x, y)
+            // with x and y from 1 to 3
+            Func<(int, int)[], TicTacToeState> board = marks =>
+            {
+                char[] cells = "---------".ToCharArray();
+                for (int i = 0; i < marks.Length; i++)
+                {
+                    cells[(marks[i].Item1 - 1) * 3 + marks[i].Item2 - 1] = i % 2 == 0 ? 'X' : 'O';
+                }
+                return new TicTacToeState(new string(cells));
+            };
+            var depth2 = new Dictionary<((int, int), (int, int)), double>
+            {
+                [((2, 2), (1, 1))] = 1, [((2, 2), (1, 2))] = 2,
+                [((1, 1), (1, 2))] = 1, [((1, 1), (1, 3))] = 0, [((1, 1), (2, 2))] = -1,
+                [((1, 1), (2, 3))] = 1, [((1, 1), (3, 3))] = 0,
+                [((1, 2), (1, 1))] = -1, [((1, 2), (2, 2))] = -2, [((1, 2), (2, 1))] = 0,
+                [((1, 2), (3, 1))] = -1, [((1, 2), (3, 2))] = 0
+            };
+            foreach (var entry in depth2)
+            {
+                Assert.Equal(entry.Value, linearEval(board(new[] { entry.Key.Item1, entry.Key.Item2 }), TicTacToeState.X));
+            }
+            // the value of a first move of X is the least of the positions O can reply with
+            Func<(int, int), double> firstMove = x =>
+            {
+                var replies = new List<double>();
+                for (int ox = 1; ox <= 3; ox++)
+                {
+                    for (int oy = 1; oy <= 3; oy++)
+                    {
+                        if ((ox, oy) != x)
+                        {
+                            replies.Add(linearEval(board(new[] { x, (ox, oy) }), TicTacToeState.X));
+                        }
+                    }
+                }
+                return replies.Min();
+            };
+            // as in the community answer
+            Assert.Equal(1.0, firstMove((2, 2)));
+            Assert.Equal(-1.0, firstMove((1, 1)));
+            Assert.Equal(-2.0, firstMove((1, 2)));
+            Assert.Equal(new XYLocation(1, 1), new AlphaBetaCutoffSearch<TicTacToeState, XYLocation, string>(game, 1, linearEval)
+                .makeDecision(game.getInitialState()));
             // the number of complete games is far below the 9! move sequences
             long games = countGames(game, game.getInitialState());
             Assert.Equal(255168, games);
@@ -465,6 +512,11 @@ namespace aima.test
         // the states left undecided are draws (0)
         private static double loopAwareValue(LineGame game)
         {
+            return loopAwareValues(game).TryGetValue(game.getInitialState(), out double value) ? value : 0;
+        }
+
+        private static Dictionary<(int a, int b, char turn), double> loopAwareValues(LineGame game)
+        {
             var states = new List<(int a, int b, char turn)> { game.getInitialState() };
             var seen = new HashSet<(int a, int b, char turn)>(states);
             for (int i = 0; i < states.Count; i++)
@@ -507,7 +559,7 @@ namespace aima.test
                     }
                 }
             }
-            return values.TryGetValue(game.getInitialState(), out double value) ? value : 0;
+            return values;
         }
 
         // 5-Adversarial-Search/ex_8
@@ -520,6 +572,17 @@ namespace aima.test
             }
             // from (3, 2) A may jump back to 1
             Assert.Equal(new List<int> { 1, 4 }, new LineGame(4).getActions((3, 2, 'A')));
+            // the backed-up values of the tree for n = 4, as in the community answer; a
+            // state is (A, B, player to move)
+            Dictionary<(int a, int b, char turn), double> values = loopAwareValues(new LineGame(4));
+            foreach (var state in new[] { (1, 4, 'A'), (2, 4, 'B'), (2, 3, 'A') })
+            {
+                Assert.Equal(1.0, values[state]);
+            }
+            foreach (var state in new[] { (1, 3, 'B'), (1, 2, 'A'), (3, 2, 'B') })
+            {
+                Assert.Equal(-1.0, values[state]);
+            }
         }
 
         // tic-tac-toe on n squares with the given winning sets
@@ -615,6 +678,173 @@ namespace aima.test
             int nodes = minimax.getMetrics().getInt(MinimaxSearch<string, int, string>.METRICS_NODES_EXPANDED);
             Assert.Equal(549946, nodes);
             Assert.True(nodes < treeBound(9));
+            // as in the community answer
+            var counts = new List<int>();
+            for (int n = 1; n <= 6; n++)
+            {
+                var game = new GeneralizedTicTacToe(n, new int[0][]);
+                var search = new MinimaxSearch<string, int, string>(game);
+                search.maxValue(game.getInitialState(), "X");
+                counts.Add(search.getMetrics().getInt(MinimaxSearch<string, int, string>.METRICS_NODES_EXPANDED));
+            }
+            Assert.Equal(new List<int> { 2, 5, 16, 65, 326, 1957 }, counts);
+            var sets = new GeneralizedTicTacToe(5, new[] { new[] { 0, 1 }, new[] { 2, 3 } });
+            var setsSearch = new MinimaxSearch<string, int, string>(sets);
+            setsSearch.maxValue(sets.getInitialState(), "X");
+            Assert.Equal(262, setsSearch.getMetrics().getInt(MinimaxSearch<string, int, string>.METRICS_NODES_EXPANDED));
+            // the largest N searched in 1 second, 1 minute and 1 hour at 2 GHz and 100 N
+            // instructions per node, visiting the whole tree or its square root
+            Func<double, Func<double, double>, int> largest = (seconds, visited) =>
+                Enumerable.Range(1, 39).Where(k => visited(treeBound(k)) * 100 * k <= 2e9 * seconds).Max();
+            Assert.Equal(new List<int> { 9, 11, 12 }, new[] { 1.0, 60, 3600 }.Select(t => largest(t, s => s)).ToList());
+            Assert.Equal(new List<int> { 14, 17, 20 }, new[] { 1.0, 60, 3600 }.Select(t => largest(t, Math.Sqrt)).ToList());
+        }
+
+        // 5-Adversarial-Search/ex_2
+        [Fact]
+        public void Ch05Ex02EightPuzzleStatesAsAGraphOfTwoColours()
+        {
+            var actions = EightPuzzleFunctionFactory.getActionsFunction();
+            var result = EightPuzzleFunctionFactory.getResultFunction();
+            Func<EightPuzzleBoard, List<EightPuzzleBoard>> neighbors = s =>
+                actions.actions(s).Select(a => (EightPuzzleBoard)result.result(s, a)).ToList();
+            var goal = new EightPuzzleBoard(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 });
+            var distance = new Dictionary<EightPuzzleBoard, int> { [goal] = 0 };
+            var frontier = new Queue<EightPuzzleBoard>();
+            frontier.Enqueue(goal);
+            while (frontier.Count > 0)
+            {
+                EightPuzzleBoard state = frontier.Dequeue();
+                foreach (EightPuzzleBoard child in neighbors(state))
+                {
+                    if (!distance.ContainsKey(child))
+                    {
+                        distance[child] = distance[state] + 1;
+                        frontier.Enqueue(child);
+                    }
+                }
+            }
+            Assert.Equal(181440, distance.Count); // 9!/2, as in the community answer
+            Assert.Equal(32920473600L, (long)distance.Count * distance.Count); // as in the community answer
+            // bipartite, as in the community answer
+            Assert.True(distance.All(e => neighbors(e.Key).All(n => Math.Abs(distance[n] - e.Value) == 1)));
+            // as in the community answer
+            Assert.True(distance.Where(e => e.Value == 2).All(e => neighbors(e.Key).Any(n => distance[n] == 3)));
+        }
+
+        // a uniform tree of random leaves whose moves come in the best order for the
+        // player to move; a state is the string of the moves made
+        private class OrderedTree : Game<string, int, string>
+        {
+            private readonly int b, m;
+            public readonly Dictionary<string, double> value = new Dictionary<string, double>();
+            private readonly Dictionary<string, List<int>> order = new Dictionary<string, List<int>>();
+            public int leaves;
+
+            public OrderedTree(int b, int m, Random random)
+            {
+                this.b = b;
+                this.m = m;
+                build("", random);
+            }
+
+            private double build(string path, Random random)
+            {
+                if (path.Length == m)
+                {
+                    value[path] = random.NextDouble();
+                    return value[path];
+                }
+                List<double> values = Enumerable.Range(0, b).Select(i => build(path + i, random)).ToList();
+                bool max = path.Length % 2 == 0;
+                value[path] = max ? values.Max() : values.Min();
+                order[path] = Enumerable.Range(0, b).OrderBy(i => max ? -values[i] : values[i]).ToList();
+                return value[path];
+            }
+
+            public string getInitialState()
+            {
+                return "";
+            }
+
+            public string[] getPlayers()
+            {
+                return new[] { "MAX", "MIN" };
+            }
+
+            public string getPlayer(string state)
+            {
+                return state.Length % 2 == 0 ? "MAX" : "MIN";
+            }
+
+            public List<int> getActions(string state)
+            {
+                return state.Length < m ? order[state] : new List<int>();
+            }
+
+            public string getResult(string state, int action)
+            {
+                return state + action;
+            }
+
+            public bool isTerminal(string state)
+            {
+                return state.Length == m;
+            }
+
+            public double getUtility(string state, string player)
+            {
+                leaves++;
+                return player == "MAX" ? value[state] : -value[state];
+            }
+        }
+
+        // 5-Adversarial-Search/ex_15
+        [Fact]
+        public void Ch05Ex15AlphaBetaWithPerfectOrderingExaminesTheMinimalTree()
+        {
+            // as in the community answer: with perfect move ordering alpha-beta examines
+            // b^ceil(m/2) + b^floor(m/2) - 1 leaves of a uniform tree of branching b and
+            // depth m
+            foreach (var (b, m) in new[] { (2, 3), (3, 4), (3, 5), (4, 4), (2, 8) })
+            {
+                var game = new OrderedTree(b, m, new Random(b * 10 + m));
+                int move = new AlphaBetaSearch<string, int, string>(game).makeDecision("");
+                Assert.Equal(game.value[""], game.value[move.ToString()]);
+                Assert.Equal((int)Math.Pow(b, (m + 1) / 2) + (int)Math.Pow(b, m / 2) - 1, game.leaves);
+            }
+        }
+
+        // 5-Adversarial-Search/ex_16
+        [Fact]
+        public void Ch05Ex16TranspositionTableOfOneGigabyte()
+        {
+            // as in the community answer: 16-byte entries in 1 GB, nodes in three
+            // minutes, evaluations per disk seek
+            long entries = (1L << 30) / 16;
+            Assert.Equal(1L << 26, entries);
+            Assert.Equal(6.7, Math.Round(entries / 1e7, 1));
+            long nodes = 5000000L * 180;
+            Assert.Equal(900000000L, nodes);
+            Assert.Equal(13.0, Math.Round((double)nodes / entries));
+            Assert.Equal(5e4, 10e-3 * 5000000, 6);
+            Assert.Equal(500.0, Math.Round(0.1e-3 * 5000000));
+        }
+
+        // 5-Adversarial-Search/ex_17
+        [Fact]
+        public void Ch05Ex17TranspositionTableOfTwoGigabytes()
+        {
+            // as in the community answer: 16-byte entries in 2 GB, nodes in three
+            // minutes, evaluations per disk seek
+            long entries = (1L << 31) / 16;
+            Assert.Equal(1L << 27, entries);
+            Assert.Equal(1.34, Math.Round(entries / 1e8, 2));
+            long nodes = 10000000L * 180;
+            Assert.Equal(1800000000L, nodes);
+            Assert.Equal(13.0, Math.Round((double)nodes / entries));
+            Assert.Equal(1e5, 10e-3 * 10000000, 6);
+            Assert.Equal(1000.0, Math.Round(0.1e-3 * 10000000));
         }
 
         // a simple evaluation of Connect Four, which prefers the central columns
@@ -778,6 +1008,13 @@ namespace aima.test
             Assert.Equal(value, boundedExpectiminimax(tree, root, double.NegativeInfinity, double.PositiveInfinity,
                 -2, 2, ref leaves), 9);
             Assert.True(leaves < leafValues.Length);
+            // as in the community answer: the internal values, and the leaves 6, 7 and 8
+            // pruned (the leaves are searched from left to right, so the 5 evaluated are
+            // the first 5)
+            Assert.Equal(new List<double> { 2, 1, 0, -1 }, mins.Select(node => treeValue(tree, node)).ToList());
+            Assert.Equal(new List<double> { 1.5, -0.5 }, new[] { left, right }.Select(node => treeValue(tree, node)).ToList());
+            Assert.Equal(1.5, value, 9);
+            Assert.Equal(5, leaves);
         }
 
         // 5-Adversarial-Search/ex_20
@@ -890,16 +1127,17 @@ namespace aima.test
         [Fact]
         public void Ch05Ex03PursuitEvasionWithMinimaxAndAlphaBeta()
         {
-            var cyclic = new PursuitEvasion(new[]
+            // the map of the figure: the path a-b-c-d, with e and f hanging from d
+            String[][] figure =
             {
-                new[] { "a", "b" }, new[] { "b", "c" }, new[] { "c", "d" }, new[] { "d", "a" }, new[] { "b", "e" },
-                new[] { "e", "d" }
-            }, "b", "d", 7);
-            var path = new PursuitEvasion(new[]
+                new[] { "a", "b" }, new[] { "b", "c" }, new[] { "c", "d" }, new[] { "d", "e" }, new[] { "d", "f" }
+            };
+            var path = new PursuitEvasion(figure, "a", "d", 9);
+            foreach (PursuitEvasion game in new[]
             {
-                new[] { "a", "b" }, new[] { "b", "c" }, new[] { "c", "d" }, new[] { "c", "e" }
-            }, "a", "d", 9);
-            foreach (PursuitEvasion game in new[] { cyclic, path })
+                new PursuitEvasion(figure, "a", "f", 6), new PursuitEvasion(figure, "b", "e", 6),
+                new PursuitEvasion(figure, "a", "d", 6), path
+            })
             {
                 var initial = game.getInitialState();
                 double root = minimaxValue(game, initial, "P");
@@ -912,6 +1150,18 @@ namespace aima.test
             }
             // on the tree map the pursuer catches the evader within the bound
             Assert.True(minimaxValue(path, path.getInitialState(), "P") > -(path.maxDepth + 1));
+            // P on b, E on d: the root is worth -4 and P moves to c; cc is -2, de and df
+            // are -4, as in the community answer
+            var chase = new PursuitEvasion(figure, "b", "d", 10);
+            Assert.Equal(-4.0, minimaxValue(chase, chase.getInitialState(), "P"));
+            Assert.Equal("c", new MinimaxSearch<(String p, String e, bool pursuerToMove, int depth), String, String>(chase)
+                .makeDecision(chase.getInitialState()));
+            Assert.Equal("c", new AlphaBetaSearch<(String p, String e, bool pursuerToMove, int depth), String, String>(chase)
+                .makeDecision(chase.getInitialState()));
+            Assert.Equal(-4.0, minimaxValue(chase, ("c", "d", false, 1), "P"));
+            Assert.Equal(-2.0, chase.getUtility(("c", "c", true, 2), "P"));
+            Assert.Equal(-4.0, minimaxValue(chase, ("d", "e", false, 3), "P"));
+            Assert.Equal(-4.0, minimaxValue(chase, ("d", "f", false, 3), "P"));
         }
 
         // 5-Adversarial-Search/ex_19
