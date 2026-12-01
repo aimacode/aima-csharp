@@ -187,8 +187,9 @@ namespace aima.test
         {
             CountingProbDist<string> d = new CountingProbDist<string>();
             Assert.Equal(0, d.getTotal(), 12);
-            Assert.Equal(0, d.probability("a"), 12);
             Assert.Empty(d.top(3));
+            // asking for a value registers it with count 0
+            Assert.Equal(0, d.probability("a"), 12);
             // a single observation has probability 1
             d.add("a");
             Assert.Equal(1, d.probability("a"), 12);
