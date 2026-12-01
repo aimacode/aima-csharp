@@ -167,6 +167,60 @@ namespace aima.test
                     Assert.True(scores[a] > scores[1 - a], "author " + a + ", text " + k);
                 }
             }
+
+            // as in the community answer: Austen (pride.txt) against Abbott (flatland.txt),
+            // models of the first 15000 words, the last 3000 held out and split into chunks
+            // of 300, 30 and 10 words; the chunks given to the right author, for each author.
+            // The scores are those of the answer: the log probability with the conditional
+            // frequencies of the library (no smoothing), 1e-6 for what was never seen
+            List<string> pride = TextUtils.words(AimaData.readText("EN-text", "pride.txt"));
+            List<List<string>> texts = new List<List<string>> { pride, FLATLAND };
+            List<List<string>> heldOut = texts.Select(t => t.Skip(t.Count - 3000).ToList()).ToList();
+            Func<Func<int, List<string>, double>, List<(int, int)>> correctChunks = score => new[] { 300, 30, 10 }.Select(size =>
+            {
+                int[] correct = new int[2];
+                for (int author = 0; author < 2; author++)
+                {
+                    for (int i = 0; i < 3000; i += size)
+                    {
+                        List<string> chunk = heldOut[author].Skip(i).Take(size).ToList();
+                        // the first model wins the ties, as max in aima-python
+                        int best = score(1, chunk) > score(0, chunk) ? 1 : 0;
+                        correct[author] += best == author ? 1 : 0;
+                    }
+                }
+                return (correct[0], correct[1]);
+            }).ToList();
+            var expected = new Dictionary<int, List<(int, int)>>
+            {
+                [1] = new List<(int, int)> { (9, 7), (71, 58), (185, 163) },
+                [2] = new List<(int, int)> { (10, 10), (89, 82), (232, 204) },
+                [3] = new List<(int, int)> { (10, 10), (90, 89), (240, 215) }
+            };
+            foreach (var entry in expected)
+            {
+                int n = entry.Key;
+                List<NgramCharModel> charModels = texts.Select(t => new NgramCharModel(n, t.Take(15000))).ToList();
+                Func<int, List<string>, double> charScore = (m, chunk) =>
+                {
+                    double total = 0;
+                    foreach (string word in chunk)
+                    {
+                        string w = " " + word;
+                        for (int i = 0; i + n <= w.Length; i++)
+                        {
+                            CountingProbDist<string> dist = charModels[m].getCondProb(w.Substring(i, n - 1).Select(c => c.ToString()).ToArray());
+                            double p = dist == null ? 0 : dist.probability(w[i + n - 1].ToString());
+                            total += Math.Log(p > 0 ? p : 1e-6);
+                        }
+                    }
+                    return total;
+                };
+                Assert.Equal(entry.Value, correctChunks(charScore));
+            }
+            List<UnigramWordModel> wordModels = texts.Select(t => new UnigramWordModel(t.Take(15000))).ToList();
+            Assert.Equal(new List<(int, int)> { (10, 10), (95, 77), (267, 197) }, correctChunks((m, chunk) =>
+                chunk.Sum(w => Math.Log(wordModels[m].probability(w) > 0 ? wordModels[m].probability(w) : 1e-6))));
         }
 
         // 22-Natural-Language-Processing/ex_5
