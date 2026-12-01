@@ -118,6 +118,8 @@ namespace aima.test
             {
                 var board = new NQueensBoard(8, NQueensBoard.Config.QUEEN_IN_EVERY_COL, new Random(seed));
                 Problem problem = NQueensFunctionFactory.createCompleteStateFormulationProblem(board);
+                // every state has 56 neighbours, as in the community answer
+                Assert.Equal(56, problem.getActionsFunction().actions(board).Count);
                 var search = new HillClimbingSearch(h);
                 search.search(problem);
                 var last = (NQueensBoard)search.getLastSearchState();
@@ -228,7 +230,7 @@ namespace aima.test
         }
 
         /** Checks that none of the beliefs reachable from the initial one is a goal. */
-        private static void assertSensorlessUnsolvable(Belief initial, int reachable)
+        private static HashSet<Belief> assertSensorlessUnsolvable(Belief initial, int reachable)
         {
             var problem = new Problem(initial, new BeliefActions(), new BeliefResult(), new BeliefGoal());
             var closure = new HashSet<Belief> { initial };
@@ -251,6 +253,13 @@ namespace aima.test
             var search = new BreadthFirstSearch();
             Assert.Empty(search.search(problem));
             Assert.Equal(closure.Count, search.getMetrics().getInt(QueueSearch.METRIC_NODES_EXPANDED));
+            return closure;
+        }
+
+        private static Belief after(Belief b, String action)
+        {
+            AAction a = new BeliefActions().actions(b).First(x => nameOf(x) == action);
+            return (Belief)new BeliefResult().result(b, a);
         }
 
         // 4-Beyond-Classical-Search/ex_10
@@ -259,7 +268,15 @@ namespace aima.test
         {
             Belief all = initialBelief(new[] { VacuumEnvironment.LOCATION_A, VacuumEnvironment.LOCATION_B });
             Assert.Equal(8, all.states.Count);
-            assertSensorlessUnsolvable(all, 3);
+            HashSet<Belief> reachable = assertSensorlessUnsolvable(all, 3);
+            // as in the community answer: only three belief states are reachable, and Suck
+            // leaves each unchanged
+            Belief inA = initialBelief(new[] { VacuumEnvironment.LOCATION_A });
+            Belief inB = initialBelief(new[] { VacuumEnvironment.LOCATION_B });
+            Assert.True(reachable.SetEquals(new[] { all, inA, inB }));
+            Assert.Equal(all, after(all, "Suck"));
+            Assert.Equal(inA, after(inA, "Suck"));
+            Assert.Equal(inB, after(inB, "Suck"));
         }
 
         // 4-Beyond-Classical-Search/ex_11
@@ -268,7 +285,108 @@ namespace aima.test
         {
             Belief left = initialBelief(new[] { VacuumEnvironment.LOCATION_A });
             Assert.Equal(4, left.states.Count);
-            assertSensorlessUnsolvable(left, 2);
+            HashSet<Belief> reachable = assertSensorlessUnsolvable(left, 2);
+            // two belief states, Suck leaves each unchanged, as in the community answer
+            Belief right = initialBelief(new[] { VacuumEnvironment.LOCATION_B });
+            Assert.True(reachable.SetEquals(new[] { left, right }));
+            Assert.Equal(left, after(left, "Suck"));
+            Assert.Equal(right, after(right, "Suck"));
+            Assert.Equal(right, after(left, "Right"));
+            Assert.Equal(left, after(right, "Left"));
+        }
+
+        // 4-Beyond-Classical-Search/ex_13
+        [Fact]
+        public void Ch04Ex13SizeOfTheBeliefSpaceOfTheMazeWithUnknownWalls()
+        {
+            var squares = new List<(int, int)>();
+            for (int x = 1; x <= 3; x++)
+            {
+                for (int y = 1; y <= 3; y++)
+                {
+                    squares.Add((x, y));
+                }
+            }
+            int edges = squares.Sum(a => squares.Count(b => a.CompareTo(b) < 0
+                && Math.Abs(a.Item1 - b.Item1) + Math.Abs(a.Item2 - b.Item2) == 1));
+            Assert.Equal(12, edges); // as in the community answer
+            Assert.Equal(4096, 1 << edges); // as in the community answer
+            Assert.Equal(36864, squares.Count * (1 << edges)); // as in the community answer
+            Assert.Equal(4782969, squares.Count * (int)Math.Pow(3, edges)); // as in the community answer
+            // the moves out of (1,1) that may be blocked by an internal wall
+            int openMoves = new[] { (-1, 0), (0, 1), (1, 0), (0, -1) }.Count(d => squares.Contains((1 + d.Item1, 1 + d.Item2)));
+            Assert.Equal(2, openMoves); // as in the community answer
+            Assert.Equal(4, 1 << openMoves); // as in the community answer
+        }
+
+        // 4-Beyond-Classical-Search/ex_14
+        [Fact]
+        public void Ch04Ex14DepthFirstContingencyPlanInTheMazeWithUnknownWalls()
+        {
+            // as in the community answer: the depth-first contingency plan from (3,3) to
+            // (1,1) in the 3x3 maze with unknown internal walls, trying Left, Down, Right,
+            // Up, over all the 2^12 wall configurations; a percept is the list of the
+            // moves not blocked
+            var cells = new List<(int, int)>();
+            for (int x = 1; x <= 3; x++)
+            {
+                for (int y = 1; y <= 3; y++)
+                {
+                    cells.Add((x, y));
+                }
+            }
+            var edges = cells.Where(c => c.Item1 < 3).Select(c => (c, (c.Item1 + 1, c.Item2)))
+                .Concat(cells.Where(c => c.Item2 < 3).Select(c => (c, (c.Item1, c.Item2 + 1)))).ToList();
+            Assert.Equal(12, edges.Count);
+            var moves = new[] { (-1, 0), (0, -1), (1, 0), (0, 1) };
+            Func<(int, int), (int, int), String> wallKey = (a, b) => a.CompareTo(b) < 0 ? a + "-" + b : b + "-" + a;
+            var leaves = new HashSet<String>();
+            var nodes = new HashSet<String>();
+            var firstPercepts = new HashSet<String>();
+            int longest = 0;
+            for (int bits = 0; bits < 1 << 12; bits++)
+            {
+                var walls = new HashSet<String>(edges.Where((e, i) => (bits & (1 << i)) != 0).Select(e => wallKey(e.Item1, e.Item2)));
+                Func<(int, int), List<(int, int)>> legal = c => moves.Where(m => cells.Contains((c.Item1 + m.Item1, c.Item2 + m.Item2))
+                    && !walls.Contains(wallKey(c, (c.Item1 + m.Item1, c.Item2 + m.Item2)))).ToList();
+                (int, int) at = (3, 3);
+                var visited = new HashSet<(int, int)> { at };
+                var path = new List<(int, int)> { at };
+                var percepts = new List<String> { string.Join(" ", legal(at)) };
+                int moved = 0;
+                while (at != (1, 1))
+                {
+                    var fresh = legal(at).Select(m => (at.Item1 + m.Item1, at.Item2 + m.Item2)).Where(c => !visited.Contains(c)).ToList();
+                    if (fresh.Count > 0)
+                    {
+                        at = fresh[0];
+                        visited.Add(at);
+                        path.Add(at);
+                    }
+                    else
+                    {
+                        path.RemoveAt(path.Count - 1);
+                        if (path.Count == 0)
+                        {
+                            break;
+                        }
+                        at = path[path.Count - 1];
+                    }
+                    moved++;
+                    percepts.Add(string.Join(" ", legal(at)));
+                }
+                leaves.Add(string.Join("|", percepts));
+                for (int i = 0; i <= percepts.Count; i++)
+                {
+                    nodes.Add(i + ":" + string.Join("|", percepts.Take(i)));
+                }
+                firstPercepts.Add(percepts[0]);
+                longest = Math.Max(longest, moved);
+            }
+            Assert.Equal(4, firstPercepts.Count);
+            Assert.Equal(706, leaves.Count);
+            Assert.Equal(2989, nodes.Count);
+            Assert.Equal(14, longest);
         }
 
         // the functions of a problem given by delegates, so that small problems
@@ -409,15 +527,30 @@ namespace aima.test
         {
             var random = new Random(3);
             const int n = 7;
-            for (int k = 0; k < 2; k++)
+            var climbedOptimal = new List<bool>();
+            // two random instances, and then the three of the community answer
+            for (int k = 0; k < 2 + ANSWER_CITIES.Length; k++)
             {
                 double[,] cities = new double[n, 2];
                 for (int i = 0; i < n; i++)
                 {
-                    cities[i, 0] = 10 * random.NextDouble();
-                    cities[i, 1] = 10 * random.NextDouble();
+                    if (k < 2)
+                    {
+                        cities[i, 0] = 10 * random.NextDouble();
+                        cities[i, 1] = 10 * random.NextDouble();
+                    }
+                    else
+                    {
+                        cities[i, 0] = ANSWER_CITIES[k - 2][i, 0];
+                        cities[i, 1] = ANSWER_CITIES[k - 2][i, 1];
+                    }
                 }
                 double optimal = optimalTour(cities, new List<int> { 0 }, Enumerable.Range(1, n - 1).ToList());
+                if (k >= 2)
+                {
+                    // as in the community answer
+                    Assert.Equal(ANSWER_OPTIMA[k - 2], Math.Round(optimal, 4));
+                }
 
                 // hill climbing on complete tours, whose neighbours swap two cities
                 var swaps = new List<AAction>();
@@ -443,6 +576,10 @@ namespace aima.test
                 int[] climbed = (int[])climbing.getLastSearchState();
                 Assert.True(isTour(climbed, n));
                 Assert.True(tourLength(cities, climbed) >= optimal - 1e-9);
+                if (k >= 2)
+                {
+                    climbedOptimal.Add(Math.Abs(tourLength(cities, climbed) - optimal) < 1e-9);
+                }
                 Assert.True(tourLength(cities, climbed) <= tourLength(cities, Enumerable.Range(0, n).ToList()) + 1e-9);
                 // no swap improves the tour hill climbing stops at
                 foreach (AAction a in swaps)
@@ -463,7 +600,36 @@ namespace aima.test
                 Assert.True(isTour(best, n));
                 Assert.True(tourLength(cities, best) >= optimal - 1e-9);
             }
+            Assert.Equal("True True True", string.Join(" ", climbedOptimal));
         }
+
+        // the cities of the three instances of the community answer, and their optimal tours
+        private static readonly double[][,] ANSWER_CITIES =
+        {
+            new[,]
+            {
+                { 0.23796462709189137, 0.5442292252959519 }, { 0.36995516654807925, 0.6039200385961945 },
+                { 0.625720304108054, 0.06552885923981311 }, { 0.013167991554874137, 0.83746908209646 },
+                { 0.25935401432800764, 0.23433096104669637 }, { 0.9956448355104628, 0.47026350752244794 },
+                { 0.8364614512743888, 0.47635320869933495 }
+            },
+            new[,]
+            {
+                { 0.7953777363901549, 0.7710533444242457 }, { 0.2936375589891831, 0.3999248364301772 },
+                { 0.7572331227919857, 0.373923000357958 }, { 0.35061715748682687, 0.536956842403011 },
+                { 0.07617061945251735, 0.2614725429393774 }, { 0.9867893552508322, 0.2487353446641133 },
+                { 0.806722542500113, 0.005807666171849912 }
+            },
+            new[,]
+            {
+                { 0.05889783655064684, 0.20075055214988602 }, { 0.44029332129081866, 0.5713271788858642 },
+                { 0.41979170818884726, 0.6723452075327679 }, { 0.9906606717844875, 0.1260285590323753 },
+                { 0.1624145537526681, 0.4821152789124664 }, { 0.644515434616931, 0.7563054392595282 },
+                { 0.4996130806972451, 0.8830574894234556 }
+            }
+        };
+
+        private static readonly double[] ANSWER_OPTIMA = { 2.7012, 2.6456, 2.7664 };
 
         // a conditional plan: an action and the plan for each of its outcomes, or
         // the empty plan (no action) at a goal
@@ -681,6 +847,10 @@ namespace aima.test
                 }
             }
             Assert.Equal(states.Count, distance.Count);
+            // [Suck, L: Right, if State = 5 then L else Suck], as in the community answer
+            Assert.Equal(SUCK, policy[initial]);
+            Assert.Equal(RIGHT, policy[('A', false, true)]);
+            Assert.Equal(SUCK, policy[('B', false, true)]);
             // every state reachable under the plan has an action
             var reached = new HashSet<Object> { initial };
             var queue = new Queue<Object>();
@@ -799,6 +969,71 @@ namespace aima.test
                 Assert.True(functions.isGoalState(b));
             }
             Assert.Equal(4, new BreadthFirstSearch().search(functions.problem(beliefOf(all))).Count);
+            // as in the community answer
+            Assert.Equal(new List<int> { 0, 0, 1, 1, 2, 2, 3, 3 }, hStar.Values.OrderBy(x => x).ToList());
+            Assert.Equal(3.0, h(beliefOf(all)));
+            int exact = 0;
+            for (int mask = 1; mask < 1 << all.Count; mask++)
+            {
+                String subset = beliefOf(all.Where((s, i) => (mask & (1 << i)) != 0));
+                if (h(subset) == new BreadthFirstSearch().search(functions.problem(subset)).Count)
+                {
+                    exact++;
+                }
+            }
+            Assert.Equal(95, exact);
+            var expanded = new List<int>();
+            foreach (HeuristicFunction heuristic in new HeuristicFunction[] { functions, new FuncProblem(null, null, null, b => 0) })
+            {
+                var astar = new AStarSearch(new GraphSearch(), heuristic);
+                astar.search(functions.problem(beliefOf(all)));
+                expanded.Add(astar.getMetrics().getInt(QueueSearch.METRIC_NODES_EXPANDED));
+            }
+            Assert.Equal("10 10", string.Join(" ", expanded));
+        }
+
+        // the scene of the figure (geometric-scene), in the units of its drawing
+        private static readonly (double, double)[][] FIGURE_POLYGONS =
+        {
+            new[] { (1255.16, 585.992), (1073.1, 1214.09), (909.242, 585.992) },
+            new[] { (1592.2, 792.758), (1716.1, 221.57), (1979.44, 470.551) },
+            new[] { (1878.71, 672.465), (1878.71, 1491.73), (2402.12, 1491.73), (2402.12, 672.465) },
+            new[] { (281.148, 26.1602), (281.148, 422.141), (1532.79, 422.141), (1532.79, 26.1602) },
+            new[] { (221.973, 717.98), (656.637, 617.848), (893.313, 1136.71), (602.016, 1537.24), (146.875, 1127.61) },
+            new[] { (2677.48, 444.898), (2679.76, 133.121), (2424.87, 5.67969), (2179.1, 151.328), (2179.1, 442.621), (2461.29, 633.781) },
+            new[] { (2661.84, 1505.6), (2807.69, 1350.64), (2734.77, 584.961), (2470.41, 1387.1) },
+            new[] { (1590.6, 1537.33), (1809.38, 1309.44), (1280.67, 999.52), (1280.67, 1500.86) }
+        };
+
+        private static readonly (double, double) FIGURE_S = (165.02, 204.059), FIGURE_G = (2880.02, 1479.07);
+
+        // 4-Beyond-Classical-Search/ex_15
+        [Fact]
+        public void Ch04Ex15GreedyWalkOnTheSceneOfTheFigure()
+        {
+            List<PolygonObstacle> obstacles = FIGURE_POLYGONS.Select(p => new PolygonObstacle(p)).ToList();
+            Problem problem = PolygonNavigation.createProblem(FIGURE_S, FIGURE_G, obstacles);
+            (double, double) state = FIGURE_S;
+            var path = new List<(double, double)> { state };
+            while (state != FIGURE_G)
+            {
+                (double, double) best = problem.getActionsFunction().actions(state)
+                    .Select(a => ((PolygonNavigation.GoToPointAction)a).point)
+                    .OrderBy(q => PolygonObstacle.distance(q, FIGURE_G)).First();
+                // never stuck here
+                Assert.True(PolygonObstacle.distance(best, FIGURE_G) < PolygonObstacle.distance(state, FIGURE_G));
+                state = best;
+                path.Add(state);
+            }
+            // as in the community answer: pentagon left and top vertices, quadrilateral
+            // top-left corner, top of the thin quadrilateral, G; about 3816 against 3344
+            Assert.Equal(new List<(double, double)> { FIGURE_S, (146.875, 1127.61), (602.016, 1537.24),
+                (1590.6, 1537.33), (2661.84, 1505.6), FIGURE_G }, path);
+            double length = PolygonNavigation.length(FIGURE_S, path.Skip(1));
+            double shortest = PolygonNavigation.length(FIGURE_S, PolygonNavigation.shortestPath(FIGURE_S, FIGURE_G, obstacles));
+            Assert.Equal(3816.0, Math.Round(length));
+            Assert.Equal(3344.0, Math.Round(shortest));
+            Assert.Equal(0.14, Math.Round(length / shortest - 1, 2));
         }
 
         private class StatePercept : aima.core.agent.Percept
@@ -917,8 +1152,10 @@ namespace aima.test
                 s => ((int, int))s == goal, s => 0);
             var dfs = new OnlineDFSAgent(new OnlineSearchProblem(plane, plane), new StateOfPercept());
             (int x, int y) position = (0, 0);
+            var seen = new HashSet<(int, int)>();
             for (int i = 0; i < N; i++)
             {
+                seen.Add(position);
                 AAction a = dfs.execute(new StatePercept(position));
                 if (a.isNoOp())
                 {
@@ -928,14 +1165,19 @@ namespace aima.test
             }
             // online DFS keeps going right and never reaches (1, -1)
             Assert.Equal((N, 0), position);
+            // online DFS only walks along the positive x axis, as in the community answer
+            Assert.True(seen.SetEquals(Enumerable.Range(0, N).Select(x => (x, 0))));
 
             // online iterative deepening walks only between neighbours and reaches it
             var moves = new List<String>();
             int d = 0;
-            while (!walkDepthLimited((0, 0), d, new HashSet<(int, int)> { (0, 0) }, goal, moves))
+            HashSet<(int, int)> onPath;
+            while (!walkDepthLimited((0, 0), d, onPath = new HashSet<(int, int)> { (0, 0) }, goal, moves))
             {
                 d++;
             }
+            // the complete agent visits (0, 0), (1, 0), (1, -1), as in the community answer
+            Assert.True(onPath.SetEquals(new[] { (0, 0), (1, 0), (1, -1) }));
             position = (0, 0);
             foreach (String move in moves)
             {
