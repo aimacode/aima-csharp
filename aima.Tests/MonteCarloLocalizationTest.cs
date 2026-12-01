@@ -144,5 +144,21 @@ namespace aima.test
                 ((double, double))problem.result((-0.5, 2.5), new SlidingManipulatorsProblem.Move(0.5, 0)));
             Assert.True(problem.getGoalTest().isGoalState((-0.5, -7.0)));
         }
+
+        [Fact]
+        public void LocalizationWithASingleSample()
+        {
+            // one sample at the pose of the robot, which stays: the scan
+            // matches it, and it is resampled as it is
+            Random random = new Random(2);
+            RoomMap map = createRoom(random);
+            var mcl = new MonteCarloLocalization<Pose2D, Angle, Move2D, RangeReading>(map, random);
+            Pose2D robot = new Pose2D(1.5, 1.5, 0.0);
+            Move2D stay = new Move2D(0.0, 0.0, 0.0, 0.0, random);
+            List<Pose2D> samples = mcl.localize(new List<Pose2D> { robot }, stay, scan(map, robot));
+            Pose2D sample = Assert.Single(samples);
+            Assert.Equal(0.0, sample.distanceTo(robot), 9);
+            Assert.Single(mcl.generateCloud(1));
+        }
     }
 }
