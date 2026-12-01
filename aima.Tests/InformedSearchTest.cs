@@ -146,7 +146,7 @@ namespace aima.test
             Problem problem = mapProblem(deadEnds(), "A", "D");
             Assert.Empty(new AStarSearch(new GraphSearch(), new ZeroHeuristic()).search(problem));
             Assert.Empty(new GreedyBestFirstSearch(new GraphSearch(), new ZeroHeuristic()).search(problem));
-            // every successor fails with an infinite f, which used to loop forever
+            // every successor fails with an infinite f
             var rbfs = new RecursiveBestFirstSearch(new AStarEvaluationFunction(new ZeroHeuristic()));
             Assert.Empty(rbfs.search(problem));
             Assert.Empty(new SMAStarSearch(new ZeroHeuristic(), 10).search(problem));
