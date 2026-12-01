@@ -23,6 +23,8 @@
     <None Include="..\aima-data\EN-text\zola.txt" Link="aima-data\EN-text\zola.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\aima-data\EN-text\pride.txt" Link="aima-data\EN-text\pride.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\aima-data\EN-text\wordlist.txt" Link="aima-data\EN-text\wordlist.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\aima-data\EN-text\sense.txt" Link="aima-data\EN-text\sense.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\aima-data\EN-text\federalist.txt" Link="aima-data\EN-text\federalist.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
