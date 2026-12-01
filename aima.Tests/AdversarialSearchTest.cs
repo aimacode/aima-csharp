@@ -127,5 +127,28 @@ namespace aima.test
             var second = new MonteCarloTreeSearch<TicTacToeState, XYLocation, String>(ticTacToe, 500, new Random(3));
             Assert.Equal(first.makeDecision(state), second.makeDecision(state));
         }
+
+        [Fact]
+        public void MonteCarloTreeSearchRejectsATerminalState()
+        {
+            var search = new MonteCarloTreeSearch<TicTacToeState, XYLocation, String>(ticTacToe, 10, new Random(1));
+            Assert.Throws<ArgumentException>(() => search.makeDecision(new TicTacToeState("XXXOO----")));
+            Assert.Throws<ArgumentException>(() => search.makeDecision(new TicTacToeState("XOXXOOOXX")));
+        }
+
+        [Fact]
+        public void MonteCarloTreeSearchPlaysTheOnlyLegalMove()
+        {
+            var state = new TicTacToeState("XOXXOOOX-");
+            foreach (int iterations in new[] { 0, 1, 10 })
+            {
+                var search = new MonteCarloTreeSearch<TicTacToeState, XYLocation, String>(ticTacToe, iterations,
+                    new Random(5));
+                Assert.Equal(new XYLocation(2, 2), search.makeDecision(state));
+            }
+            // without iterations the first legal move is returned
+            Assert.Equal(new XYLocation(0, 0), new MonteCarloTreeSearch<TicTacToeState, XYLocation, String>(
+                ticTacToe, 0, new Random(5)).makeDecision(ticTacToe.getInitialState()));
+        }
     }
 }

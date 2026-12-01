@@ -47,5 +47,12 @@ namespace aima.test.adversarial
             MinimaxSearch<TicTacToeState, XYLocation, string> search = new MinimaxSearch<TicTacToeState, XYLocation, string>(game);
             Assert.Equal(new XYLocation(0, 0), search.makeDecision(game.getInitialState()));
         }
+
+        [Fact]
+        public void ValueOfATerminalStateIsItsUtility()
+        {
+            Assert.Equal(-14.0, figure52.minValue("d1", Figure52Game.MIN));
+            Assert.Equal(1, figure52.getMetrics().getInt(MinimaxSearch<string, string, string>.METRICS_NODES_EXPANDED));
+        }
     }
 }

@@ -83,5 +83,14 @@ namespace aima.test.adversarial
             Assert.True(first > 0);
             Assert.Equal(first, player.getMetrics().getInt(TestSearches.NODES_EXPANDED));
         }
+
+        [Theory]
+        [MemberData(nameof(TestSearches.All), MemberType = typeof(TestSearches))]
+        public void PlaysTheOnlyLegalMove(string search)
+        {
+            // X to move with (2, 2) the last empty cell, which does not win
+            TicTacToeState state = new TicTacToeState("XOX XOO OX-");
+            Assert.Equal(new XYLocation(2, 2), TestSearches.forTicTacToe(search).makeDecision(state));
+        }
     }
 }
