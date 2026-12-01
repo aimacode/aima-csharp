@@ -554,9 +554,9 @@ namespace aima.test
             double[] exact = Ask(new EnumerationAsk(), bn, ExampleRV.RAIN_RV,
                 Is(ExampleRV.SPRINKLER_RV, true), Is(ExampleRV.WET_GRASS_RV, true));
             AssertClose(exact[0], pi[0] + pi[2], 1e-9);
-            double[] cloudy = Ask(new EnumerationAsk(), bn, ExampleRV.CLOUDY_RV,
+            double[] cloudyPosterior = Ask(new EnumerationAsk(), bn, ExampleRV.CLOUDY_RV,
                 Is(ExampleRV.SPRINKLER_RV, true), Is(ExampleRV.WET_GRASS_RV, true));
-            AssertClose(cloudy[0], pi[0] + pi[1], 1e-9);
+            AssertClose(cloudyPosterior[0], pi[0] + pi[1], 1e-9);
         }
     }
 }
