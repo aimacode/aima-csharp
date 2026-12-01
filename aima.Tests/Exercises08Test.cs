@@ -89,6 +89,10 @@ namespace aima.test
                 frontier.ExceptWith(ancestors);
             }
             Assert.Equal(8, grandchildren.Count);
+            // as in the community answer
+            Assert.Equal(new HashSet<string> { "William", "Harry", "Peter", "Zara", "Beatrice", "Eugenie", "Louise", "James" },
+                grandchildren);
+            Assert.Equal(new HashSet<string> { "Andrew", "Sarah", "Elizabeth", "Philip", "George", "Mum" }, ancestors);
             Assert.Equal(new HashSet<string> { "George", "Mum" }, greatGrandparents);
 
             FOLKnowledgeBase bc = familyKB(new FOLBCAsk());
@@ -148,6 +152,115 @@ namespace aima.test
                     Assert.Equal(x + y, sum);
                 }
             }
+        }
+
+        // 8-First-Order-Logic/ex_33
+        [Fact]
+        public void Ch08Ex33ElevenPlusSixIsSeventeen()
+        {
+            // as in the community answer: 11 + 6 = 17
+            Proof proof = adderKB().ask("Adder4(1,0,1,1,0,1,1,0,0,s3,s2,s1,s0,c4)").getProofs()[0];
+            Assert.Equal("1 0 0 0 1", string.Join(" ", new[] { "c4", "s3", "s2", "s1", "s0" }.Select(v => bit(proof, v))));
+        }
+
+        // the number of tuples of the given length over an alphabet, by enumerating them
+        private static long tuples(int alphabet, int length)
+        {
+            if (length == 0)
+            {
+                return 1;
+            }
+            long count = 0;
+            for (int symbol = 0; symbol < alphabet; symbol++)
+            {
+                count += tuples(alphabet, length - 1);
+            }
+            return count;
+        }
+
+        // 8-First-Order-Logic/ex_6
+        [Fact]
+        public void Ch08Ex6NumberOfModelsOfAVocabulary()
+        {
+            // D objects, c constants, p[k] predicates and f[k] functions of arity k
+            var cases = new (int D, int c, int[] p, int[] f)[]
+            {
+                (2, 1, new[] { 0, 1, 0 }, new[] { 0, 1, 0 }), (2, 2, new[] { 0, 1, 1 }, new[] { 0, 0, 0 }),
+                (3, 1, new[] { 0, 1, 0 }, new[] { 0, 1, 0 }), (2, 0, new[] { 0, 0, 1 }, new[] { 0, 1, 0 })
+            };
+            foreach (var (D, c, p, f) in cases)
+            {
+                // D^c prod_k 2^(p_k D^k) (D + 1)^(f_k D^k), a partial function mapping to D + 1 values
+                double formula = Math.Pow(D, c);
+                long enumerated = tuples(D, c);
+                for (int k = 1; k < p.Length; k++)
+                {
+                    int rows = (int)Math.Pow(D, k);
+                    formula *= Math.Pow(2, p[k] * rows) * Math.Pow(D + 1, f[k] * rows);
+                    for (int i = 0; i < p[k]; i++)
+                    {
+                        enumerated *= tuples(2, rows);
+                    }
+                    for (int i = 0; i < f[k]; i++)
+                    {
+                        enumerated *= tuples(D + 1, rows);
+                    }
+                }
+                Assert.Equal(formula, (double)enumerated); // as in the community answer
+            }
+        }
+
+        // 8-First-Order-Logic/ex_13
+        [Fact]
+        public void Ch08Ex13SpeakingALanguageGivesUnderstandingBothWays()
+        {
+            // as in the community answer: the one-directional sentence (b) gives
+            // understanding both ways, and with mutual understanding leading to
+            // friendship and transitivity, friendship propagates
+            FOLKnowledgeBase kb = new FOLKnowledgeBase(domainOf(new[] { "Ann", "Bob", "Cid", "Italian", "Greek" },
+                new[] { "SpeaksLanguage", "Understands", "Friend" }), new FOLFCAsk());
+            kb.tell("((SpeaksLanguage(x,l) AND SpeaksLanguage(y,l)) => Understands(x,y))");
+            kb.tell("((Understands(x,y) AND Understands(y,x)) => Friend(x,y))");
+            kb.tell("((Friend(x,y) AND Friend(y,z)) => Friend(x,z))");
+            kb.tell("SpeaksLanguage(Ann,Italian)");
+            kb.tell("SpeaksLanguage(Bob,Italian)");
+            kb.tell("SpeaksLanguage(Bob,Greek)");
+            kb.tell("SpeaksLanguage(Cid,Greek)");
+            Assert.True(kb.ask("Understands(Bob,Ann)").isTrue());
+            Assert.True(kb.ask("Understands(Ann,Bob)").isTrue());
+            Assert.True(kb.ask("Friend(Ann,Cid)").isTrue());
+            Assert.False(kb.ask("Understands(Ann,Cid)").isTrue());
+        }
+
+        // 8-First-Order-Logic/ex_18
+        [Fact]
+        public void Ch08Ex18ACounterModelOfTheAxiomsOfAddition()
+        {
+            // the counter-model of the community answer, restricted to a finite slice:
+            // naturals ('n', k) and extra numbers ('a', k), all NatNum
+            const int N = 12;
+            Func<(char, int), (char, int)> S = x => (x.Item1, x.Item2 + 1);
+            Func<(char, int), (char, int), (char, int)> plus = (x, y) =>
+            {
+                if (x.Item1 == 'a')
+                {
+                    return x;
+                }
+                for (int i = 0; i < x.Item2; i++)
+                {
+                    y = S(y);
+                }
+                return y;
+            };
+            List<(char, int)> domain = "na".SelectMany(kind => Enumerable.Range(0, N).Select(k => (kind, k))).ToList();
+            (char, int) zero = ('n', 0);
+            Assert.True(domain.All(x => S(x) != zero));
+            Assert.True(domain.All(x => domain.All(y => x == y || S(x) != S(y))));
+            Assert.True(domain.All(m => plus(zero, m) == m));
+            Assert.True(domain.All(m => domain.All(n => plus(S(m), n) == S(plus(m, n)))));
+            (char, int) one = ('n', 1), a0 = ('a', 0);
+            Assert.Equal(a0, plus(a0, one)); // as in the community answer
+            Assert.Equal(('a', 1), plus(one, a0)); // as in the community answer
         }
 
         // 8-First-Order-Logic/ex_34
