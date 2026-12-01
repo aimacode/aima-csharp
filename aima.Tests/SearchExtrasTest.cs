@@ -431,5 +431,41 @@ namespace aima.test
             Assert.Equal("1, 2, 4, 8, 16, 32", string.Join(", ", aima.core.util.PowersOfTwo.generate().Take(6)));
             Assert.Equal("1267650600228229401496703205376", aima.core.util.PowersOfTwo.generate().ElementAt(100).ToString());
         }
+
+        [Fact]
+        public void PourProblemAlreadySolvedOrUnsolvable()
+        {
+            var solved = new PourProblem(new[] { 0, 4 }, new[] { 3, 5 }, new[] { 4 });
+            var actions = new BreadthFirstSearch().search(solved);
+            Assert.Single(actions);
+            Assert.True(actions[0].isNoOp());
+            // jugs of 2 and 4 only ever hold even amounts
+            var odd = new PourProblem(new[] { 0, 0 }, new[] { 2, 4 }, new[] { 3 });
+            Assert.Empty(new BreadthFirstSearch().search(odd));
+        }
+
+        [Fact]
+        public void TravelingSalesmanWithASingleCity()
+        {
+            var tsp = new TravelingSalesmanProblem(new double[,] { { 3, 4 } });
+            var actions = new AStarSearch(new GraphSearch(), tsp).search(tsp);
+            var tour = (Tour)apply(tsp, actions);
+            Assert.True(tsp.isGoalState(tour));
+            Assert.Equal(new List<int> { 0, 0 }, tour.getCities());
+            Assert.Equal(0.0, tsp.length(tour));
+            Assert.Equal(0.0, tsp.h(tsp.getInitialState()));
+        }
+
+        [Fact]
+        public void LocalBeamSearchStartingAtAGoal()
+        {
+            var problem = new GridProblem(at(2, 2), at(2, 2), 4, 4, new XYLocation[0]);
+            var search = new LocalBeamSearch(problem, 3);
+            var actions = search.search(problem);
+            Assert.Single(actions);
+            Assert.True(actions[0].isNoOp());
+            Assert.Equal(HillClimbingSearch.SearchOutcome.SOLUTION_FOUND, search.getOutcome());
+            Assert.Equal(at(2, 2), search.getLastSearchState());
+        }
     }
 }

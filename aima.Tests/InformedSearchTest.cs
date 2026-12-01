@@ -121,5 +121,59 @@ namespace aima.test
             Assert.Equal(9, actions.Count);
             assertSolves(problem, actions);
         }
+
+        private class ZeroHeuristic : HeuristicFunction
+        {
+            public double h(Object state)
+            {
+                return 0.0;
+            }
+        }
+
+        // a map whose goal D cannot be reached from A, without loops
+        private static Map deadEnds()
+        {
+            var map = new ExtendableMap();
+            map.addUnidirectionalLink("A", "B", 1.0);
+            map.addUnidirectionalLink("A", "C", 1.0);
+            map.addUnidirectionalLink("D", "A", 1.0);
+            return map;
+        }
+
+        [Fact]
+        public void InformedSearchesFailWhenTheGoalIsUnreachable()
+        {
+            Problem problem = mapProblem(deadEnds(), "A", "D");
+            Assert.Empty(new AStarSearch(new GraphSearch(), new ZeroHeuristic()).search(problem));
+            Assert.Empty(new GreedyBestFirstSearch(new GraphSearch(), new ZeroHeuristic()).search(problem));
+            // every successor fails with an infinite f, which used to loop forever
+            var rbfs = new RecursiveBestFirstSearch(new AStarEvaluationFunction(new ZeroHeuristic()));
+            Assert.Empty(rbfs.search(problem));
+            Assert.Empty(new SMAStarSearch(new ZeroHeuristic(), 10).search(problem));
+        }
+
+        [Fact]
+        public void AStarAndGreedySearchStartingAtTheGoal()
+        {
+            Problem problem = mapProblem(romania, R.BUCHAREST, R.BUCHAREST);
+            var astar = new AStarSearch(new GraphSearch(), toBucharest()).search(problem);
+            Assert.Single(astar);
+            Assert.True(astar[0].isNoOp());
+            var greedy = new GreedyBestFirstSearch(new GraphSearch(), toBucharest()).search(problem);
+            Assert.Single(greedy);
+            Assert.True(greedy[0].isNoOp());
+        }
+
+        [Fact]
+        public void EightPuzzleHeuristicsNearTheGoal()
+        {
+            var goal = new EightPuzzleBoard(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 });
+            Assert.Equal(0.0, new MisplacedTilleHeuristicFunction().h(goal));
+            Assert.Equal(0.0, new ManhattanHeuristicFunction().h(goal));
+            // one move from the goal: the blank is not counted as a misplaced tile
+            var oneMove = new EightPuzzleBoard(new[] { 1, 0, 2, 3, 4, 5, 6, 7, 8 });
+            Assert.Equal(1.0, new MisplacedTilleHeuristicFunction().h(oneMove));
+            Assert.Equal(1.0, new ManhattanHeuristicFunction().h(oneMove));
+        }
     }
 }

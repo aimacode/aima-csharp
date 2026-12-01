@@ -204,5 +204,28 @@ namespace aima.test
             var population = new List<Individual<int>> { new Individual<int>(new List<int> { 0, 1 }) };
             Assert.Throws<ArgumentException>(() => ga.geneticAlgorithm(population, NQueensGenAlgoUtil.getFitnessFunction(), 1));
         }
+
+        [Fact]
+        public void HillClimbingStartingAtThePeakMakesNoMove()
+        {
+            var search = new HillClimbingSearch(new DistanceToPeak());
+            var actions = search.search(line(7));
+            Assert.Single(actions);
+            Assert.True(actions[0].isNoOp());
+            Assert.Equal(HillClimbingSearch.SearchOutcome.SOLUTION_FOUND, search.getOutcome());
+            Assert.Equal(7, search.getLastSearchState());
+        }
+
+        [Fact]
+        public void SimulatedAnnealingWithAZeroTemperatureStaysAtTheStart()
+        {
+            var search = new SimulatedAnnealingSearch(new DistanceToPeak(), new Scheduler(0, 0.0, 100), new Random(1));
+            Assert.Empty(search.search(line(2)));
+            Assert.Equal(SimulatedAnnealingSearch.SearchOutcome.FAILURE, search.getOutcome());
+            Assert.Equal(2, search.getLastSearchState());
+            // at the goal it is a solution
+            Assert.Single(search.search(line(7)));
+            Assert.Equal(SimulatedAnnealingSearch.SearchOutcome.SOLUTION_FOUND, search.getOutcome());
+        }
     }
 }

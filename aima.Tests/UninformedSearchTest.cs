@@ -270,5 +270,53 @@ namespace aima.test
                 return n.PathCost + h.h(n.State);
             }
         }
+
+        private static Map disconnected()
+        {
+            var map = new ExtendableMap();
+            map.addBidirectionalLink("A", "B", 1.0);
+            map.addBidirectionalLink("C", "D", 1.0);
+            return map;
+        }
+
+        [Fact]
+        public void DepthLimitedSearchWithLimitZero()
+        {
+            // at the goal the root is the solution, otherwise the root is cut off
+            var search = new DepthLimitedSearch(0);
+            var actions = search.search(mapProblem(romania, R.ARAD, R.ARAD));
+            Assert.Single(actions);
+            Assert.True(actions[0].isNoOp());
+            Assert.True(search.isCutoffResult(search.findNode(mapProblem(romania, R.ARAD, R.BUCHAREST))));
+            Assert.Equal(0, search.getMetrics().getInt(DepthLimitedSearch.METRIC_NODES_EXPANDED));
+        }
+
+        [Fact]
+        public void UninformedSearchesFailOnADisconnectedMap()
+        {
+            Problem problem = mapProblem(disconnected(), "A", "D");
+            Assert.Empty(new BreadthFirstSearch().search(problem));
+            Assert.Empty(new UniformCostSearch().search(problem));
+            Assert.Empty(new DepthFirstSearch(new GraphSearch()).search(problem));
+            // the whole component of A is explored: failure, not cutoff
+            Assert.Null(new DepthLimitedSearch(5).findNode(problem));
+            Assert.Empty(new IterativeDeepeningSearch().search(problem));
+        }
+
+        [Fact]
+        public void UninformedSearchesStartingAtTheGoal()
+        {
+            Problem problem = mapProblem(romania, R.BUCHAREST, R.BUCHAREST);
+            foreach (var actions in new[]
+            {
+                new UniformCostSearch().search(problem),
+                new DepthFirstSearch(new GraphSearch()).search(problem),
+                new IterativeDeepeningSearch().search(problem),
+            })
+            {
+                Assert.Single(actions);
+                Assert.True(actions[0].isNoOp());
+            }
+        }
     }
 }
