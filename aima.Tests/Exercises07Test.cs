@@ -527,6 +527,17 @@ namespace aima.test
             }
         }
 
+        // 7-Logical-Agents/ex_17
+        [Fact]
+        public void Ch07Ex17OnlyOneCandidateSaysWhatThePunditsSay()
+        {
+            Sentence reference = S("R => (E <=> C)");
+            string[] candidates = { "(R & E) <=> C", "R => (E <=> C)", "R => ((C => E) | ~E)" };
+            Assert.Equal(new[] { false, true, false }, candidates.Select(c => valid(iff(S(c), reference))).ToArray());
+            // the third candidate is valid, so it says nothing
+            Assert.True(valid(S(candidates[2])));
+        }
+
         private static string implicationChain(int n)
         {
             return string.Join(" & ", Enumerable.Range(1, n - 1).Select(i => "(~X" + i + " | X" + (i + 1) + ")"));

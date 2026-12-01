@@ -130,6 +130,26 @@ namespace aima.test
             return int.Parse(proof.getAnswerBindings()[new Variable(variable)].ToString());
         }
 
+        // 8-First-Order-Logic/ex_33
+        [Fact]
+        public void Ch08Ex33FourBitAdderAddsEveryPair()
+        {
+            FOLKnowledgeBase kb = adderKB();
+            for (int x = 0; x < 16; x++)
+            {
+                for (int y = 0; y < 16; y++)
+                {
+                    string bits(int n) => ((n >> 3) & 1) + "," + ((n >> 2) & 1) + "," + ((n >> 1) & 1) + "," + (n & 1);
+                    InferenceResult result = kb.ask("Adder4(" + bits(x) + "," + bits(y) + ",0,s3,s2,s1,s0,c4)");
+                    Assert.Single(result.getProofs());
+                    Proof proof = result.getProofs()[0];
+                    int sum = 16 * bit(proof, "c4") + 8 * bit(proof, "s3") + 4 * bit(proof, "s2") + 2 * bit(proof, "s1")
+                        + bit(proof, "s0");
+                    Assert.Equal(x + y, sum);
+                }
+            }
+        }
+
         // 8-First-Order-Logic/ex_34
         [Fact]
         public void Ch08Ex34GatePredicateAddersAdd()
