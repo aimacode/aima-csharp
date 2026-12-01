@@ -152,11 +152,17 @@ namespace aima.core.learning.deep
 
         /**
          * @return the convolution of x with k, of the size of x and centered
-         *         on it.
+         *         on it; a kernel longer than x fits in no position of it, and,
+         *         as Figure 21.4 applies the kernel only where it fits, gives
+         *         the empty vector.
          */
         public static double[] convolve(double[] x, double[] k)
         {
-            int n = Math.Max(x.Length, k.Length);
+            if (k.Length > x.Length)
+            {
+                return new double[0];
+            }
+            int n = x.Length;
             int offset = (Math.Min(x.Length, k.Length) - 1) / 2;
             double[] full = new double[x.Length + k.Length - 1];
             for (int t = 0; t < full.Length; t++)
