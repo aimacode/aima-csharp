@@ -276,5 +276,25 @@ namespace aima.test
             values[1] = 0;
             Assert.Equal(ci, db.propagate(b, value, assign));
         }
+
+        [Fact]
+        public void SolversOnNoClausesTheEmptyClauseAndASingleVariable()
+        {
+            IReadOnlySet<Clause> none = new HashSet<Clause>();
+            IReadOnlySet<Clause> empty = cnf("False");
+            Assert.NotNull(new CDCL().solve(none));
+            Assert.Null(new CDCL().solve(empty));
+            assertValues(new CDCL().solve(cnf("~A")), "A=false");
+            foreach (BranchingHeuristic h in BranchingHeuristics.all())
+            {
+                Assert.NotNull(new DPLL(h).solve(none));
+                Assert.Null(new DPLL(h).solve(empty));
+                assertValues(new DPLL(h).solve(cnf("~A")), "A=false");
+            }
+            // one color is enough for a single region, not for two neighbors
+            Assert.NotNull(new CDCL().solve(MapColoringSAT.create(new[] { "R" }, "T: ")));
+            Assert.Null(new CDCL().solve(MapColoringSAT.create(new[] { "R" }, "SA: WA")));
+            Assert.NotNull(new CDCL().solve(MapColoringSAT.create(new[] { "R", "G" }, "SA: WA")));
+        }
     }
 }

@@ -162,5 +162,26 @@ namespace aima.test
             Assert.Equal(6, kb.asCNF().Count);
             Assert.Equal(6, kb.getSymbols().Count);
         }
+
+        [Fact]
+        public void TheConstantsTheEmptyModelAndTheEmptyKnowledgeBase()
+        {
+            Model empty = new Model();
+            Assert.True(empty.isTrue(parser.parse("True")));
+            Assert.True(empty.isFalse(parser.parse("False")));
+            Assert.True(empty.isUnknown(parser.parse("A")));
+            // a known disjunct or conjunct decides the sentence
+            Assert.True(empty.isTrue(parser.parse("A | True")));
+            Assert.True(empty.isFalse(parser.parse("A & False")));
+            // False gives the empty clause, which is false
+            Assert.Contains(new Clause(), ConvertToConjunctionOfClauses.apply(parser.parse("False")).getClauses());
+            Assert.True(new Clause().isEmpty());
+            Assert.True(new Clause().isFalse());
+            KnowledgeBase kb = new KnowledgeBase();
+            Assert.Equal(0, kb.size());
+            Assert.Empty(kb.asCNF());
+            Assert.Empty(kb.getSymbols());
+            Assert.Equal(PropositionSymbol.TRUE, kb.asSentence());
+        }
     }
 }

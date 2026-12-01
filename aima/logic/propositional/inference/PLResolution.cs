@@ -68,6 +68,11 @@ namespace aima.core.logic.propositional.inference
             // clauses <- the set of clauses in the CNF representation
             // of KB & ~alpha
             LinkedHashSet<Clause> clauses = convertKBAndNotAlphaIntoCNF(kb, alpha);
+            // a False in KB & ~alpha is already the empty clause
+            if (clauses.Contains(Clause.EMPTY))
+            {
+                return true;
+            }
             // new <- {}
             LinkedHashSet<Clause> newClauses = new LinkedHashSet<Clause>();
             // while true do
