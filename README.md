@@ -123,6 +123,7 @@ The table has one row per algorithm, in the order of the book, and the same rows
 | §9.5.5 | Paramodulation | [`Paramodulation`](aima/logic/fol/inference/Paramodulation.cs) | [`FOLResolutionExtrasTest.cs`](aima.Tests/FOLResolutionExtrasTest.cs) |
 | §9.5.6 | Subsumption | [`SubsumptionElimination`](aima/logic/fol/SubsumptionElimination.cs) | [`FirstOrderLogicTest.cs`](aima.Tests/FirstOrderLogicTest.cs) |
 | — | Unify-MM | [`MartelliMontanariUnifier`](aima/logic/fol/MartelliMontanariUnifier.cs) | [`UnifyMMTest.cs`](aima.Tests/UnifyMMTest.cs) |
+| — | Symbolic differentiation (exercise 9.21) | [`SymbolicDifferentiation`](aima/logic/symbolic/Expr.cs) | [`SymbolicDifferentiationTest.cs`](aima.Tests/SymbolicDifferentiationTest.cs) |
 | 11.1 | [AIR-CARGO-TRANSPORT-PROBLEM](https://github.com/aimacode/aima-pseudocode/blob/master/md/Air-Cargo-Transport-Problem.md) | [`airCargoTransportProblem`](aima/logic/planning/PlanningProblemFactory.cs) | [`StateSpacePlanningTest.cs`](aima.Tests/StateSpacePlanningTest.cs) |
 | 11.2 | [SPARE-TIRE-PROBLEM](https://github.com/aimacode/aima-pseudocode/blob/master/md/Spare-Tire-Problem.md) | [`spareTireProblem`](aima/logic/planning/PlanningProblemFactory.cs) | [`StateSpacePlanningTest.cs`](aima.Tests/StateSpacePlanningTest.cs) |
 | 11.4 | [BLOCKS-WORLD](https://github.com/aimacode/aima-pseudocode/blob/master/md/Blocks-World.md) | [`blocksWorldProblem`](aima/logic/planning/PlanningProblemFactory.cs) | [`StateSpacePlanningTest.cs`](aima.Tests/StateSpacePlanningTest.cs) |
