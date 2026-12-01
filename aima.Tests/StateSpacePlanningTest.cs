@@ -273,5 +273,26 @@ namespace aima.test
                     PlanningProblemFactory.haveCakeAndEatCakeTooProblem().getActionSchemas());
             Assert.Empty(new SATPlanner().plan(problem, 2));
         }
+
+        [Fact]
+        public void PlannersReturnTheEmptyPlanWhenTheGoalHoldsInitially()
+        {
+            PlanningProblem cake = PlanningProblemFactory.haveCakeAndEatCakeTooProblem();
+            PlanningProblem solved = new PlanningProblem(new State("Have(Cake)"), Utils.parse("Have(Cake)"), cake.getActionSchemas());
+            Assert.Empty(forwardPlan(solved));
+            Assert.Empty(backwardPlan(solved));
+            // the empty goal holds everywhere
+            Assert.Empty(forwardPlan(new PlanningProblem(new State("Have(Cake)"), Utils.parse(""), cake.getActionSchemas())));
+        }
+
+        [Fact]
+        public void ForwardPlanFailsOnAnUnsolvableProblem()
+        {
+            // eating without baking cannot give both
+            PlanningProblem problem = new PlanningProblem(new State("Have(Cake)"), Utils.parse("Have(Cake)^Eaten(Cake)"),
+                new ActionSchema("Eat", null, "Have(Cake)", "Eaten(Cake)^~Have(Cake)"));
+            Assert.True(aima.core.search.framework.SearchUtils.isFailure(
+                new aima.core.search.uninformed.BreadthFirstSearch().search(new ForwardPlan(problem))));
+        }
     }
 }

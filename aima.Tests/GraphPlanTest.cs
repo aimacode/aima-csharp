@@ -158,5 +158,14 @@ namespace aima.test
             Assert.True(plan.IndexOf("LeftSock()") < plan.IndexOf("LeftShoe()"));
             Assert.True(plan.IndexOf("RightSock()") < plan.IndexOf("RightShoe()"));
         }
+
+        [Fact]
+        public void GraphPlanOfAProblemSolvedInTheInitialState()
+        {
+            PlanningProblem solved = new PlanningProblem(new State("Have(Cake)"), Utils.parse("Have(Cake)"),
+                PlanningProblemFactory.haveCakeAndEatCakeTooProblem().getActionSchemas());
+            Assert.Empty(new GraphPlan(solved).execute());
+            Assert.Empty(new Linearize(solved).execute());
+        }
     }
 }

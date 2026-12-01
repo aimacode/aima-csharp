@@ -59,5 +59,16 @@ namespace aima.test
             Assert.Equal(new List<string> { "Go(A, RightBaseline, LeftBaseline)", "Hit(A, RightBaseline)" },
                     solution.Select(a => a.getFullName()).ToList());
         }
+
+        [Fact]
+        public void HierarchicalSearchReturnsTheEmptyPlanWhenTheGoalHoldsInitially()
+        {
+            PlanningProblem tennis = PlanningProblemFactory.doublesTennisProblem();
+            PlanningProblem solved = new PlanningProblem(tennis.getInitialState(), tennis.getInitialState().getFluents(),
+                tennis.getActionSchemas());
+            List<ActionSchema> solution = new HierarchicalSearchAlgorithm().hierarchicalSearch(solved);
+            Assert.NotNull(solution);
+            Assert.Empty(solution);
+        }
     }
 }

@@ -289,5 +289,19 @@ namespace aima.test
             // an action is not done twice
             Assert.Throws<System.InvalidOperationException>(() => problem.act(problem.getJobs()[0][0]));
         }
+
+        [Fact]
+        public void TheEmptyPlanReachesOnlyItsStartState()
+        {
+            AngelicSearchAlgorithm search = new AngelicSearchAlgorithm();
+            State home = new State("At(Home)^Have(Cash)^Have(Car)");
+            ISet<State> optimistic = search.reachOptimistic(home, new List<ActionSchema>());
+            Assert.Single(optimistic);
+            Assert.Contains(home, optimistic);
+            Assert.Single(search.reachPessimistic(home, new List<ActionSchema>()));
+            Assert.True(search.isPrimitive(new List<ActionSchema>()));
+            // an HLA whose precondition fails reaches nothing
+            Assert.Empty(search.reachOptimistic(new State("At(SFO)"), new List<ActionSchema> { angelicGo() }));
+        }
     }
 }
