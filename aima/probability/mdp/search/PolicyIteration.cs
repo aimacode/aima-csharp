@@ -79,6 +79,23 @@ namespace aima.core.probability.mdp.search
          */
         public Policy<S, A> policyIteration(MarkovDecisionProcess<S, A> mdp)
         {
+            // pi, a policy vector indexed by state, initially random
+            return policyIteration(mdp, initialPolicyVector(mdp, random));
+        }
+
+        /**
+         * Policy iteration from a given initial policy.
+         *
+         * @param mdp
+         *            an MDP with states S, actions A(s), transition model
+         *            P(s'|s,a)
+         * @param initialPolicy
+         *            the initial policy vector, with an action for each
+         *            nonterminal state (it is not modified)
+         * @return an optimal policy
+         */
+        public Policy<S, A> policyIteration(MarkovDecisionProcess<S, A> mdp, Dictionary<S, A> initialPolicy)
+        {
             // local variables: U, a vector of utilities for states in S,
             // initially zero
             Dictionary<S, double> U = new Dictionary<S, double>();
@@ -86,8 +103,7 @@ namespace aima.core.probability.mdp.search
             {
                 U[s] = 0.0;
             }
-            // pi, a policy vector indexed by state, initially random
-            Dictionary<S, A> pi = initialPolicyVector(mdp, random);
+            Dictionary<S, A> pi = new Dictionary<S, A>(initialPolicy);
             bool unchanged;
             // repeat
             do

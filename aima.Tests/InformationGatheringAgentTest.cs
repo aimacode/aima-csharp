@@ -162,5 +162,15 @@ namespace aima.test
             UmbrellaAgent agent = new UmbrellaAgent(20.0);
             Assert.Same(TAKE, agent.execute(new ForecastPercept(null)));
         }
+
+        [Fact]
+        public void AgentRequestsOnlyWhenTheInformationIsWorthStrictlyMore()
+        {
+            double vpi = new UmbrellaNetwork().getVPI(FORECAST, new List<AssignmentProposition>());
+            // a forecast that costs exactly its value is not requested
+            Assert.Same(TAKE, new UmbrellaAgent(vpi).execute(new ForecastPercept(null)));
+            // a free forecast is
+            Assert.Same(UmbrellaAgent.REQUEST_FORECAST, new UmbrellaAgent(0.0).execute(new ForecastPercept(null)));
+        }
     }
 }

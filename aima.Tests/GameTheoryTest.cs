@@ -210,5 +210,54 @@ namespace aima.test
             Assert.True(patient.shareA > patient.shareB);
             Assert.Equal(1, patient.shareA + patient.shareB, 9);
         }
+
+        [Fact]
+        public void EdgeCases()
+        {
+            // a single strategy for each player
+            double[][] one = { new double[] { -2 } };
+            Assert.Equal(0, NormalFormGame.dominantStrategy(one));
+            Assert.Equal(new List<(int, int)> { (0, 0) }, NormalFormGame.pureNashEquilibria(one, one));
+            var survivors = NormalFormGame.iteratedDominance(one, one);
+            Assert.Equal(new List<int> { 0 }, survivors.rows);
+            Assert.Equal(new List<int> { 0 }, survivors.cols);
+            var solution = NormalFormGame.solveZeroSumGame(one);
+            Assert.Equal(-2, solution.value, 9);
+            AssertClose(new[] { 1.0 }, solution.rowStrategy);
+            AssertClose(new[] { 1.0 }, solution.colStrategy);
+
+            // ties: identical strategies dominate neither strongly nor
+            // weakly, and every profile is an equilibrium
+            double[][] flat = { new double[] { 1, 1 }, new double[] { 1, 1 } };
+            Assert.False(NormalFormGame.dominates(flat, 0, 1));
+            Assert.False(NormalFormGame.dominates(flat, 0, 1, false));
+            Assert.Null(NormalFormGame.dominantStrategy(flat, false));
+            Assert.Equal(4, NormalFormGame.pureNashEquilibria(flat, flat).Count);
+            Assert.Equal(1, NormalFormGame.solveZeroSumGame(flat).value, 9);
+
+            // a tie in an auction: the first of the highest bidders wins and
+            // pays the tied bid
+            var tie = Mechanisms.vickreyAuction(new List<(string, double)> { ("a", 5), ("b", 5), ("c", 1) });
+            Assert.Equal("a", tie.winner);
+            Assert.Equal(5, tie.price);
+
+            // a single ballot elects its first choice by every rule, while two
+            // opposite ballots have no Condorcet winner
+            List<List<string>> single = Ballots((1, "a b c"));
+            Assert.Equal("a", SocialChoice.pluralityWinner(single));
+            Assert.Equal("a", SocialChoice.bordaWinner(single));
+            Assert.True(SocialChoice.condorcetWinner(single, out string winner));
+            Assert.Equal("a", winner);
+            Assert.False(SocialChoice.condorcetWinner(Ballots((1, "a b"), (1, "b a")), out winner));
+
+            // a single player receives the value of its coalition
+            CooperativeGame<int> alone = new CooperativeGame<int>(new[] { 1 }, c => 3.0 * c.Count);
+            Assert.Equal(3, alone.shapleyValue()[1], 9);
+            Assert.True(alone.isInCore(new Dictionary<int, double> { { 1, 3 } }));
+
+            // with no agents a task is not allocated
+            var nobody = Mechanisms.contractNet(new List<string> { "paint" }, new List<string>(), (agent, task) => (double?)1.0);
+            Assert.Null(nobody["paint"]);
+        }
     }
 }

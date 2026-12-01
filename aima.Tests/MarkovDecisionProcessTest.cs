@@ -331,5 +331,35 @@ namespace aima.test
             AssertClose(1.0, U["B"], 1e-4);
             AssertClose(0.81 / 0.91, U["A"], 1e-4);
         }
+
+        [Fact]
+        public void EdgeCases()
+        {
+            // the discount must be in (0, 1]
+            Assert.Throws<ArgumentException>(() => new ValueIteration<String, String>(0));
+            Assert.Throws<ArgumentException>(() => new ValueIteration<String, String>(1.1));
+            Assert.Throws<ArgumentException>(() => new ModifiedPolicyEvaluation<String, String>(10, 0));
+
+            // a single terminal state: its utility is its reward, and the
+            // policy has no action for it
+            var terminal = new MDP<String, String>(new HashSet<String> { "T" }, "T", s => new HashSet<String>(),
+                (sDelta, s, a) => 0.0, s => 2.5);
+            AssertClose(2.5, new ValueIteration<String, String>(0.9).valueIteration(terminal, 1e-6)["T"], 1e-9);
+            Policy<String, String> policy = new PolicyIteration<String, String>(
+                new ModifiedPolicyEvaluation<String, String>(10, 0.9), new Random(1)).policyIteration(terminal);
+            Assert.Null(policy.action("T"));
+
+            // a single state that loops forever: U = R / (1 - gamma)
+            var loop = new MDP<String, String>(new HashSet<String> { "S" }, "S", s => new HashSet<String> { "Stay" },
+                (sDelta, s, a) => 1.0, s => 1.0);
+            AssertClose(2.0, new ValueIteration<String, String>(0.5).valueIteration(loop, 1e-9)["S"], 1e-6);
+            // zero evaluation steps leave the utilities as they are
+            var U = new Dictionary<String, double> { ["S"] = 7.0 };
+            Assert.Equal(7.0, new ModifiedPolicyEvaluation<String, String>(0, 0.5).evaluate(
+                new Dictionary<String, String> { ["S"] = "Stay" }, U, loop)["S"]);
+            // and policy iteration from a given policy that is already optimal
+            Assert.Equal("Stay", new PolicyIteration<String, String>(new ModifiedPolicyEvaluation<String, String>(20, 0.5))
+                .policyIteration(loop, new Dictionary<String, String> { ["S"] = "Stay" }).action("S"));
+        }
     }
 }
