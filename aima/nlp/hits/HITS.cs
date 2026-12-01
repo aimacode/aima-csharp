@@ -116,7 +116,7 @@ namespace aima.core.nlp.hits
                 p.authority = 1;
                 p.hub = 1;
             }
-            ConvergenceDetector convergence = new ConvergenceDetector(this);
+            ConvergenceDetector convergence = new ConvergenceDetector(this, pages.Values);
             while (!convergence.detect())
             {
                 Dictionary<String, double> authority = pages.ToDictionary(p => p.Key, p => p.Value.authority);
@@ -247,25 +247,25 @@ namespace aima.core.nlp.hits
         }
 
         /**
-         * Detects when the hub and authority scores of the indexed pages no
-         * longer change: the average change of both, since the last call, is
-         * below 0.01.
+         * Detects when the hub and authority scores of the pages (all the
+         * indexed pages by default) no longer change: the average change of
+         * both, since the last call, is below 0.01.
          */
         public class ConvergenceDetector
         {
-            private readonly HITS hits;
+            private readonly List<Page> pages;
             private List<double> hubHistory;
             private List<double> authHistory;
 
-            public ConvergenceDetector(HITS hits)
+            public ConvergenceDetector(HITS hits, IEnumerable<Page> pages = null)
             {
-                this.hits = hits;
+                this.pages = (pages ?? hits.addresses.Select(a => hits.pagesIndex.GetValueOrDefault(a))).ToList();
             }
 
             public bool detect()
             {
-                List<double> hubs = hits.addresses.Select(a => hits.pagesIndex.GetValueOrDefault(a).hub).ToList();
-                List<double> auths = hits.addresses.Select(a => hits.pagesIndex.GetValueOrDefault(a).authority).ToList();
+                List<double> hubs = pages.Select(p => p.hub).ToList();
+                List<double> auths = pages.Select(p => p.authority).ToList();
                 bool converged = false;
                 if (hubHistory != null)
                 {

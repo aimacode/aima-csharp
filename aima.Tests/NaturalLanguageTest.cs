@@ -119,7 +119,7 @@ namespace aima.test
             href=""/wiki/TestLiving"" href=""/wiki/TestMan"" >";
         private const string TEST_HTML2 = "a mom and a dad";
 
-        private static HITS Pages()
+        private static HITS Pages(int others = 0)
         {
             List<Page> pages = new List<Page>
             {
@@ -134,6 +134,12 @@ namespace aima.test
             {
                 { "A", TEST_HTML }, { "B", TEST_HTML2 }, { "C", TEST_HTML }, { "D", TEST_HTML2 }, { "E", TEST_HTML }, { "F", TEST_HTML2 }
             };
+            // other indexed pages, not linked to the first ones
+            for (int i = 0; i < others; i++)
+            {
+                pages.Add(new Page("X" + i, new List<string>(), new List<string>()));
+                content["X" + i] = "";
+            }
             return new HITS(pages, content);
         }
 
@@ -202,6 +208,23 @@ namespace aima.test
             Page bestHub = pages.OrderByDescending(p => p.hub).First();
             Assert.Equal("D", bestAuthority.getAddress());
             Assert.Equal("E", bestHub.getAddress());
+        }
+
+        [Fact]
+        public void HITSConvergesOnTheQueryPages()
+        {
+            // convergence is measured on the pages of the query: many other
+            // indexed pages, whose scores never change, must not stop the
+            // iterations early
+            List<Page> expected = Pages().run("inherit");
+            List<Page> pages = Pages(1000).run("inherit");
+            Assert.Equal(expected.Count, pages.Count);
+            for (int i = 0; i < expected.Count; i++)
+            {
+                Assert.Equal(expected[i].getAddress(), pages[i].getAddress());
+                Assert.Equal(expected[i].authority, pages[i].authority, 12);
+                Assert.Equal(expected[i].hub, pages[i].hub, 12);
+            }
         }
 
         [Fact]
