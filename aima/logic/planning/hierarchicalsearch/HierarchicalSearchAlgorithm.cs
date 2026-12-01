@@ -87,7 +87,12 @@ namespace aima.core.logic.planning.hierarchicalsearch
                 // prefix,suffix <- the action subsequences before and after hla in plan
                 List<ActionSchema> prefix = plan.GetRange(0, i);
                 List<ActionSchema> suffix = i < plan.Count ? plan.GetRange(i + 1, plan.Count - i - 1) : new List<ActionSchema>();
-                // outcome <- RESULT(problem.INITIAL, prefix)
+                // outcome <- RESULT(problem.INITIAL, prefix), a failure (and
+                // the plan is dropped) when the prefix cannot be executed
+                if (!Linearize.isExecutable(problem.getInitialState(), prefix))
+                {
+                    continue;
+                }
                 State outcome = problem.getInitialState().result(prefix);
                 // if hla is null then /* so plan is primitive and outcome is its result */
                 if (hla == null)

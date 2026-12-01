@@ -43,28 +43,29 @@ namespace aima.core.logic.planning
          *
          * @param action
          *            The applicable action.
-         * @return The new state, or this state if the action is not
-         *         applicable.
+         * @return The new state; RESULT(s, a) is defined only for an action
+         *         applicable in s (section 11.1), so an action whose
+         *         preconditions do not hold raises an ArgumentException.
          */
         public State result(ActionSchema action)
         {
-            if (isApplicable(action))
+            if (!isApplicable(action))
             {
-                List<Literal> result = new List<Literal>(fluents);
-                foreach (Literal literal in action.getEffect())
-                {
-                    if (literal.isNegativeLiteral())
-                    {
-                        result.Remove(literal.getComplementaryLiteral());
-                    }
-                    else if (!result.Contains(literal))
-                    {
-                        result.Add(literal);
-                    }
-                }
-                return new State(result);
+                throw new ArgumentException("The action " + action.getFullName() + " is not applicable in " + this);
             }
-            return this;
+            List<Literal> result = new List<Literal>(fluents);
+            foreach (Literal literal in action.getEffect())
+            {
+                if (literal.isNegativeLiteral())
+                {
+                    result.Remove(literal.getComplementaryLiteral());
+                }
+                else if (!result.Contains(literal))
+                {
+                    result.Add(literal);
+                }
+            }
+            return new State(result);
         }
 
         /**

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using aima.core.logic.fol.kb.data;
@@ -53,8 +54,10 @@ namespace aima.test
                     "At(P1,JFK)^Plane(P1)^Airport(SFO)^Airport(JFK)", "~At(P1,JFK)^At(P1,SFO)");
             Assert.True(initState.isApplicable(flyActionOne));
             Assert.False(initState.isApplicable(flyActionTwo));
-            // a not applicable action leaves the state as it is
-            Assert.Equal(initState, initState.result(flyActionTwo));
+            // RESULT(s, a) is defined only for an applicable a (section 11.1):
+            // an action whose preconditions do not hold is a failure
+            Assert.Throws<ArgumentException>(() => initState.result(flyActionTwo));
+            Assert.Throws<ArgumentException>(() => initState.result(new List<ActionSchema> { flyActionTwo, flyActionOne }));
             Assert.Equal(finalState, initState.result(flyActionOne));
             Assert.Equal(initState, initState.result(flyActionOne).result(flyActionTwo));
         }

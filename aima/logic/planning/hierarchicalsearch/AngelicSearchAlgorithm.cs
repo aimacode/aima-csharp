@@ -128,7 +128,12 @@ namespace aima.core.logic.planning.hierarchicalsearch
                     // prefix,suffix <- the action subsequences before and after hla in plan
                     List<ActionSchema> prefix = plan.GetRange(0, i);
                     List<ActionSchema> suffix = plan.GetRange(i + 1, plan.Count - i - 1);
-                    // outcome <- RESULT(problem.INITIAL, prefix)
+                    // outcome <- RESULT(problem.INITIAL, prefix), a failure
+                    // (and the plan is dropped) when the prefix cannot be executed
+                    if (!Linearize.isExecutable(initial, prefix))
+                    {
+                        continue;
+                    }
                     State outcome = initial.result(prefix);
                     // for each sequence in REFINEMENTS(hla, outcome, hierarchy) do
                     foreach (List<ActionSchema> sequence in hierarchicalSearch.refinements(hla, outcome))
