@@ -107,5 +107,48 @@ namespace aima.test
                 Assert.Equal(1.0, agent.getUtility()[cw.getCellAt(4, 3)], 9);
             }
         }
+
+        // the corridor of two cells of ReinforcementLearningTest, U(1, 1) = 0.95
+        private static CellWorldEnvironment corridor(int seed)
+        {
+            CellWorld<double> cw = new CellWorld<double>(2, 1, -0.04);
+            cw.getCellAt(2, 1).setContent(1.0);
+            return new CellWorldEnvironment(cw, cw.getCellAt(1, 1), new List<Cell<double>> { cw.getCellAt(2, 1) },
+                new Random(seed));
+        }
+
+        [Fact]
+        public void DirectUtilityEstimationWithoutTrialsAndInACorridorOfOneStep()
+        {
+            CellWorldEnvironment cwe = corridor(4);
+            Cell<double> start = cwe.getCellWorld().getCellAt(1, 1);
+            var policy = new Dictionary<Cell<double>, ActionEnum> { [start] = ActionEnum.Right };
+            var due = new PassiveDUEAgent<Cell<double>, ActionEnum>(policy, 1.0);
+            // no trial, no estimate
+            Assert.Empty(due.getUtility());
+            cwe.executeTrials(due, 2000);
+            Assert.InRange(due.getUtility()[start], 0.94, 0.96);
+            Assert.Equal(1.0, due.getUtility()[cwe.getCellWorld().getCellAt(2, 1)], 9);
+        }
+
+        [Fact]
+        public void ExploratoryADPAgentInACorridorOfOneStep()
+        {
+            // Right is the best action; the others leave the agent in place
+            CellWorldEnvironment cwe = corridor(5);
+            Cell<double> start = cwe.getCellWorld().getCellAt(1, 1);
+            var agent = new ExploratoryADPAgent<Cell<double>, ActionEnum>(cwe.actions, 1.0, 5, 2.0, 10);
+            cwe.executeTrials(agent, 300);
+            Assert.InRange(agent.getUtility()[start], 0.92, 0.98);
+        }
+
+        [Fact]
+        public void SARSABreaksTiesInTheOrderOfTheActions()
+        {
+            CellWorldEnvironment cwe = CellWorldEnvironment.createForFig17_1(new Random(1));
+            Cell<double> start = cwe.getCellWorld().getCellAt(1, 1);
+            var sarsa = new SARSAAgent<Cell<double>, ActionEnum>(cwe.actions, 0.2, 1.0, 5, 2.0);
+            Assert.Equal(cwe.actions(start)[0], sarsa.act(new CellWorldPercept(start)));
+        }
     }
 }

@@ -229,5 +229,48 @@ namespace aima.test
                     TDSelfPlay.linearEvaluationPlayer(game, new double[8], TDSelfPlay.ticTacToeFeatures, depth)(win));
             }
         }
+
+        // a corridor of two cells: from (1, 1), of reward -0.04, Right reaches
+        // the terminal (2, 1), of reward +1, with probability 0.8, and the
+        // walls keep the agent in place otherwise; with gamma = 1,
+        // U(1, 1) = -0.04 + 0.8 + 0.2 U(1, 1), i.e. 0.95
+        private static CellWorldEnvironment corridor(int seed)
+        {
+            CellWorld<double> cw = new CellWorld<double>(2, 1, -0.04);
+            cw.getCellAt(2, 1).setContent(1.0);
+            return new CellWorldEnvironment(cw, cw.getCellAt(1, 1), new List<Cell<double>> { cw.getCellAt(2, 1) },
+                new Random(seed));
+        }
+
+        private static Dictionary<Cell<double>, ActionEnum> right(CellWorldEnvironment cwe)
+        {
+            return new Dictionary<Cell<double>, ActionEnum> { [cwe.getCellWorld().getCellAt(1, 1)] = ActionEnum.Right };
+        }
+
+        [Fact]
+        public void PassiveAgentsInACorridorOfOneStep()
+        {
+            CellWorldEnvironment cwe = corridor(3);
+            Cell<double> start = cwe.getCellWorld().getCellAt(1, 1);
+            var adp = new PassiveADPAgent<Cell<double>, ActionEnum>(right(cwe), 1.0, 10);
+            cwe.executeTrials(adp, 500);
+            Assert.InRange(adp.getUtility()[start], 0.93, 0.97);
+            Assert.InRange(adp.transitionProbability(cwe.getCellWorld().getCellAt(2, 1), start, ActionEnum.Right), 0.75, 0.85);
+            var td = new PassiveTDAgent<Cell<double>, ActionEnum>(right(cwe), 0.05, 1.0);
+            cwe.executeTrials(td, 2000);
+            Assert.InRange(td.getUtility()[start], 0.9, 1.0);
+            Assert.Equal(2, td.getUtility().Count);
+        }
+
+        [Fact]
+        public void QLearningBreaksTiesInTheOrderOfTheActions()
+        {
+            // at the start every action is unexplored and worth R+ alike: the
+            // first action of the state is taken
+            CellWorldEnvironment cwe = CellWorldEnvironment.createForFig17_1(new Random(1));
+            Cell<double> start = cwe.getCellWorld().getCellAt(1, 1);
+            var q = new QLearningAgent<Cell<double>, ActionEnum>(cwe.actions, 0.2, 1.0, 5, 2.0);
+            Assert.Equal(cwe.actions(start)[0], q.act(new CellWorldPercept(start)));
+        }
     }
 }
