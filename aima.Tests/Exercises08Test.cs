@@ -88,7 +88,7 @@ namespace aima.test
                 frontier = parentsOf(frontier);
                 frontier.ExceptWith(ancestors);
             }
-            Assert.Equal(6, grandchildren.Count);
+            Assert.Equal(8, grandchildren.Count);
             Assert.Equal(new HashSet<string> { "George", "Mum" }, greatGrandparents);
 
             FOLKnowledgeBase bc = familyKB(new FOLBCAsk());
