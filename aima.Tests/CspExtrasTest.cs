@@ -273,5 +273,78 @@ namespace aima.test
             Assert.Equal(new List<Variable> { A }, inferred.getVariables());
             Assert.Equal(2, inferred.getValue(A));
         }
+
+        // edge cases
+
+        [Fact]
+        public void ArcConsistencyWithoutConstraintsChangesNothing()
+        {
+            foreach (var strategy in arcConsistencyStrategies())
+            {
+                var csp = new CSP<Variable, int>(new List<Variable> { A, B });
+                csp.setDomain(A, new Domain<int>(ZERO_TO_FOUR));
+                csp.setDomain(B, new Domain<int>(1));
+                InferenceLog<Variable, int> log = strategy.apply(csp);
+                Assert.False(log.inconsistencyFound());
+                Assert.True(log.isEmpty());
+                Assert.Equal(new Domain<int>(ZERO_TO_FOUR), csp.getDomain(A));
+            }
+        }
+
+        [Fact]
+        public void ArcConsistencyDetectsAnEmptyDomain()
+        {
+            foreach (var strategy in arcConsistencyStrategies())
+            {
+                var csp = twoVariables(new int[0], ZERO_TO_FOUR, (a, b) => true);
+                Assert.True(strategy.apply(csp).inconsistencyFound());
+            }
+        }
+
+        [Fact]
+        public void MapColoringWithASingleColor()
+        {
+            var edge = new MapColoringCSP(new[] { "R" }, "A: B");
+            Assert.Null(new FlexibleBacktrackingSolver<Variable, String>().solve(edge));
+            Assert.Null(new FlexibleBacktrackingSolver<Variable, String>().set(new AC3Strategy<Variable, String>())
+                .solve(edge));
+            var island = new MapColoringCSP(new[] { "R" }, "T: ");
+            Assignment<Variable, String> result = new FlexibleBacktrackingSolver<Variable, String>().solve(island);
+            Assert.NotNull(result);
+            Assert.Equal("R", result.getValue(new Variable("T")));
+        }
+
+        [Fact]
+        public void SolversKeepAnAlreadySolvedSudoku()
+        {
+            const String solved = "483921657967345821251876493548132976729564138136798245372689514814253769695417382";
+            var sudoku = new SudokuCSP(solved);
+            Assert.True(sudoku.inferAssignment().isSolution(sudoku));
+            foreach (CspSolver<Variable, int> solver in new List<CspSolver<Variable, int>>
+            {
+                new FlexibleBacktrackingSolver<Variable, int>(),
+                new FlexibleBacktrackingSolver<Variable, int>().set(new AC3Strategy<Variable, int>()),
+                new MinConflictsSolver<Variable, int>(0, new Random(1)),
+            })
+            {
+                Assignment<Variable, int> result = solver.solve(sudoku);
+                Assert.NotNull(result);
+                Assert.Equal(solved, String.Concat(Enumerable.Range(0, 81)
+                    .Select(i => result.getValue(SudokuCSP.cell(i / 9, i % 9)))));
+            }
+        }
+
+        [Fact]
+        public void HeuristicsKeepTheOrderOnTies()
+        {
+            var csp = twoVariables(new[] { 1, 2 }, new[] { 3, 4 }, (a, b) => true);
+            var vars = new List<Variable> { A, B };
+            Assert.Equal(vars, CspHeuristics.mrv<Variable, int>().apply(csp, vars));
+            Assert.Equal(vars, CspHeuristics.deg<Variable, int>().apply(csp, vars));
+            Assert.Equal(vars, CspHeuristics.mrvDeg<Variable, int>().apply(csp, vars));
+            // no value of A rules out a value of B
+            Assert.Equal(new List<int> { 1, 2 },
+                CspHeuristics.lcv<Variable, int>().apply(csp, new Assignment<Variable, int>(), A));
+        }
     }
 }

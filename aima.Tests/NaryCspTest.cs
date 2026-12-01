@@ -267,5 +267,52 @@ namespace aima.test
                 Assert.Equal(new Domain<int>(1), domains[new Variable("M")]);
             }
         }
+
+        // edge cases
+
+        [Fact]
+        public void ArcConsistencySolversOnTrivialCSPs()
+        {
+            foreach (var solver in intSolvers())
+            {
+                Assignment<Variable, int> empty = solver(new NaryCSP<int>());
+                Assert.NotNull(empty);
+                Assert.Empty(empty.getVariables());
+
+                var single = new NaryCSP<int>();
+                single.addVariable("a", 7);
+                Assert.Equal(7, solver(single).getValue(new Variable("a")));
+
+                // a variable without values, outside every constraint
+                var noValues = new NaryCSP<int>();
+                noValues.addVariable("a", 1, 2);
+                noValues.addVariable("b");
+                Assert.Null(solver(noValues));
+            }
+        }
+
+        [Fact]
+        public void PartitionDomainOfOneAndNoValues()
+        {
+            (Domain<int> first, Domain<int> second) = ACSolver<Variable, int>.partitionDomain(new Domain<int>(1));
+            Assert.True(first.isEmpty());
+            Assert.Equal(new Domain<int>(1), second);
+            (first, second) = ACSolver<Variable, int>.partitionDomain(new Domain<int>(new List<int>()));
+            Assert.True(first.isEmpty());
+            Assert.True(second.isEmpty());
+        }
+
+        [Fact]
+        public void NaryConstraintOverASingleVariable()
+        {
+            var csp = new NaryCSP<int>();
+            csp.addVariable("a", 1, 2, 3);
+            csp.addConstraint(new NaryConstraint<Variable, int>(new List<Variable> { new Variable("a") },
+                NaryConstraints.equalTo(2)));
+            foreach (var solver in intSolvers())
+            {
+                Assert.Equal(2, solver(csp).getValue(new Variable("a")));
+            }
+        }
     }
 }

@@ -53,6 +53,11 @@ namespace aima.core.search.csp.solver
         // function MIN-CONFLICTS(csp, max_steps) returns a solution or failure
         public override Assignment<VAR, VAL> solve(CSP<VAR, VAL> csp)
         {
+            // a variable without values cannot be assigned
+            if (csp.getVariables().Any(var => csp.getDomain(var).isEmpty()))
+            {
+                return null;
+            }
             // current <- an initial complete assignment for csp
             Assignment<VAR, VAL> current = generateRandomAssignment(csp);
             fireStateChanged(csp, current, null);

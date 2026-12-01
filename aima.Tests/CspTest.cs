@@ -285,5 +285,91 @@ namespace aima.test
             }
             Assert.Null(new ChronologicalBacktrackingSolver().solve(twoColors));
         }
+
+        // edge cases
+
+        [Fact]
+        public void SolversOnACspWithoutVariables()
+        {
+            var csp = new CSP<Variable, String>();
+            foreach (CspSolver<Variable, String> solver in new List<CspSolver<Variable, String>>
+            {
+                new FlexibleBacktrackingSolver<Variable, String>(),
+                new FlexibleBacktrackingSolver<Variable, String>().setAll(),
+                new MinConflictsSolver<Variable, String>(0, new Random(1)),
+                new TreeCspSolver<Variable, String>(),
+            })
+            {
+                Assignment<Variable, String> result = solver.solve(csp);
+                Assert.NotNull(result);
+                Assert.Empty(result.getVariables());
+            }
+        }
+
+        [Fact]
+        public void SolversFailOnAnEmptyDomain()
+        {
+            var csp = new CSP<Variable, String>(new List<Variable> { X, Y });
+            csp.setDomain(X, new Domain<String>(new List<String>()));
+            csp.setDomain(Y, colors);
+            csp.addConstraint(new NotEqualConstraint<Variable, String>(X, Y));
+            Assert.Null(new FlexibleBacktrackingSolver<Variable, String>().solve(csp));
+            Assert.Null(new FlexibleBacktrackingSolver<Variable, String>().set(new ForwardCheckingStrategy<Variable, String>())
+                .solve(csp));
+            Assert.Null(new FlexibleBacktrackingSolver<Variable, String>().setAll().solve(csp));
+            Assert.Null(new MinConflictsSolver<Variable, String>(100, new Random(1)).solve(csp));
+            Assert.Null(new TreeCspSolver<Variable, String>().solve(csp));
+        }
+
+        [Fact]
+        public void SolversOnASingleVariable()
+        {
+            var csp = new CSP<Variable, String>(new List<Variable> { X });
+            csp.setDomain(X, colors);
+            Assert.Equal("red", new FlexibleBacktrackingSolver<Variable, String>().solve(csp).getValue(X));
+            Assert.Equal("red", new TreeCspSolver<Variable, String>().solve(csp).getValue(X));
+            // any value is a solution, even without steps
+            Assignment<Variable, String> result = new MinConflictsSolver<Variable, String>(0, new Random(1)).solve(csp);
+            Assert.NotNull(result);
+            Assert.True(colors.contains(result.getValue(X)));
+        }
+
+        [Fact]
+        public void TreeCspSolverRejectsADisconnectedGraph()
+        {
+            var csp = new CSP<Variable, String>(variables);
+            foreach (Variable var in variables)
+            {
+                csp.setDomain(var, colors);
+            }
+            csp.addConstraint(new NotEqualConstraint<Variable, String>(X, Y));
+            Assert.Throws<ArgumentException>(() => new TreeCspSolver<Variable, String>().solve(csp));
+        }
+
+        [Fact]
+        public void NQueensWithOneAndTwoQueens()
+        {
+            var one = new NQueensCSP(1);
+            Assignment<Variable, int> result = new FlexibleBacktrackingSolver<Variable, int>().solve(one);
+            Assert.NotNull(result);
+            Assert.True(result.isSolution(one));
+            Assert.Null(new FlexibleBacktrackingSolver<Variable, int>().setAll().solve(new NQueensCSP(2)));
+        }
+
+        [Fact]
+        public void ForwardCheckingEmptiesTheDomainOfANeighbor()
+        {
+            var csp = new CSP<Variable, String>(new List<Variable> { X, Y });
+            csp.setDomain(X, new Domain<String>("red"));
+            csp.setDomain(Y, new Domain<String>("red"));
+            csp.addConstraint(new NotEqualConstraint<Variable, String>(X, Y));
+            var assignment = new Assignment<Variable, String>();
+            assignment.add(X, "red");
+            InferenceLog<Variable, String> log = new ForwardCheckingStrategy<Variable, String>().apply(csp, assignment, X);
+            Assert.True(log.inconsistencyFound());
+            Assert.True(csp.getDomain(Y).isEmpty());
+            log.undo(csp);
+            Assert.Equal(new Domain<String>("red"), csp.getDomain(Y));
+        }
     }
 }
