@@ -183,6 +183,70 @@ namespace aima.test
             first.add("a1", "1");
             Assert.Equal(first, learner.getDecisionList().getTests()[0]);
             Assert.Equal("1", learner.getDecisionList().getOutcome(0));
+            // as in the community answer: the list built with the tie-breaking rules of the
+            // exercise (the learner of the library takes the first consistent test, not the
+            // one covering the most examples); a test is written attribute=value, from A1 = 0
+            int[][] rows =
+            {
+                new[] { 1, 0, 0, 0, 1 }, new[] { 1, 0, 1, 1, 1 }, new[] { 0, 1, 0, 0, 1 }, new[] { 0, 1, 1, 0, 0 },
+                new[] { 1, 1, 0, 1, 1 }, new[] { 0, 1, 0, 1, 0 }, new[] { 0, 0, 1, 1, 1 }, new[] { 0, 0, 1, 0, 0 }
+            };
+            Assert.Equal(new List<string> { "0=1 -> 1", "2=1 3=0 -> 0", "1=0 -> 1", "3=0 -> 1", "0=0 -> 0" }, ExerciseDecisionList(rows));
+        }
+
+        // the decision list of the exercise: the smallest consistent test first; among
+        // those, the one covering most examples; then the lower attribute indices, and
+        // values
+        private static List<string> ExerciseDecisionList(int[][] examples)
+        {
+            int n = examples[0].Length - 1;
+            var rules = new List<string>();
+            List<int[]> rest = examples.ToList();
+            while (rest.Count > 0)
+            {
+                (int covered, int[] attrs, int[] values, List<int[]> matched)? best = null;
+                for (int size = 1; size <= n && best == null; size++)
+                {
+                    foreach (int[] attrs in Combinations(n, size))
+                    {
+                        for (int bits = 0; bits < 1 << size; bits++)
+                        {
+                            // the values in the order of itertools.product, the first attribute the slowest
+                            int[] values = Enumerable.Range(0, size).Select(k => bits >> (size - 1 - k) & 1).ToArray();
+                            List<int[]> matched = rest.Where(e => Enumerable.Range(0, size).All(k => e[attrs[k]] == values[k])).ToList();
+                            if (matched.Count == 0 || matched.Select(e => e[n]).Distinct().Count() != 1)
+                            {
+                                continue;
+                            }
+                            if (best == null || matched.Count > best.Value.covered)
+                            {
+                                best = (matched.Count, attrs, values, matched);
+                            }
+                        }
+                    }
+                }
+                var chosen = best.Value;
+                rules.Add(string.Join(" ", chosen.attrs.Select((a, k) => a + "=" + chosen.values[k])) + " -> " + chosen.matched[0][n]);
+                rest = rest.Where(e => !chosen.matched.Contains(e)).ToList();
+            }
+            return rules;
+        }
+
+        // the combinations of size k of 0..n-1 in lexicographic order
+        private static IEnumerable<int[]> Combinations(int n, int k, int start = 0)
+        {
+            if (k == 0)
+            {
+                yield return new int[0];
+                yield break;
+            }
+            for (int i = start; i <= n - k; i++)
+            {
+                foreach (int[] rest in Combinations(n, k - 1, i + 1))
+                {
+                    yield return new[] { i }.Concat(rest).ToArray();
+                }
+            }
         }
 
         // 18-Learning-From-Examples/ex_21
@@ -400,12 +464,15 @@ namespace aima.test
             perceptron.train(numeric);
             Assert.Equal(0.0, numeric.errorRatio(perceptron));
 
-            // as in the community answer: output 1 when w . x > 0, zero initial weights (bias
-            // first); the epoch after the last one listed is error-free (4 epochs with rate
-            // 1, 10 with rate 0.1)
-            (double[], int) Train(double rate)
+            // output 1 when w . x > 0, zero initial weights (bias first), in exact decimal
+            // arithmetic: the epoch after the last one listed is error-free, 4 epochs with
+            // rate 1 as in the community answer. From zero weights the rate only scales them,
+            // so with rate 0.1 the epochs are the same and the weights one tenth; the 10
+            // epochs of the answer with rate 0.1 come from the rounding of binary floating
+            // point, where a w . x that should be 0 is about 1e-17
+            (decimal[], int) Train(decimal rate)
             {
-                double[] w = new double[7];
+                decimal[] w = new decimal[7];
                 Func<int[], int> out1 = r => w[0] + Enumerable.Range(0, 6).Sum(i => w[i + 1] * r[i]) > 0 ? 1 : 0;
                 int epochs = 0;
                 while (true)
@@ -427,11 +494,11 @@ namespace aima.test
                 }
             }
             var (w1, epochs1) = Train(1);
-            Assert.Equal(new double[] { 0, 2, 0, 1, -1, -2, 1 }, w1);
+            Assert.Equal(new decimal[] { 0, 2, 0, 1, -1, -2, 1 }, w1);
             Assert.Equal(3, epochs1);
-            var (w01, epochs01) = Train(0.1);
-            Assert.Equal(new[] { -0.1, 0.4, 0, 0.2, -0.1, -0.3, 0.1 }, w01.Select(x => Math.Round(x, 9)));
-            Assert.Equal(9, epochs01);
+            var (w01, epochs01) = Train(0.1m);
+            Assert.Equal(new decimal[] { 0, 0.2m, 0, 0.1m, -0.1m, -0.2m, 0.1m }, w01);
+            Assert.Equal(3, epochs01);
             // the information gains at the root, and the tree of the answer below I1 = 1
             Assert.Equal(new[] { 0.408, 0.015, 0.061, 0.015, 0.015, 0.015 }, ds.getNonTargetAttributes()
                 .Select(a => Math.Round(ds.calculateGainFor(a), 3)));
@@ -546,6 +613,19 @@ namespace aima.test
             DenseLayer wide = new DenseLayer(2, 10, new Linear(), new Random(5));
             Assert.Equal(40, new[] { narrow, wide }.Sum(layer => layer.getWeights().Sum(row => row.Length - 1)));
             Assert.Equal(100, 10 * 10);
+            // and the product W2 W1 of the two layers, a 10 x 10 matrix, has rank 2
+            double[,] product = new double[10, 10];
+            for (int i = 0; i < 10; i++)
+            {
+                for (int j = 0; j < 10; j++)
+                {
+                    for (int k = 0; k < 2; k++)
+                    {
+                        product[i, j] += wide.getWeights()[i][k] * narrow.getWeights()[k][j];
+                    }
+                }
+            }
+            Assert.Equal(2, Rank(product));
         }
 
         // 18-Learning-From-Examples/ex_30
@@ -722,11 +802,52 @@ namespace aima.test
                 perceptron.train(ds);
                 Assert.Equal(0.0, ds.errorRatio(perceptron));
             }
-            double[] apexes = { 0.5 * 0 + 0.5 * 0, 0.5 * 0 + 0.5 * 0, 0.5 * 1 + 0.5 * -1 };
-            double[] middle = { 0.5 * 1 + 0.25 * -1 + 0.25 * -1, 0.5 * 0 + 0.25 * 1 + 0.25 * -1, 0 };
-            Assert.Equal(apexes, middle);
+            // the same by linear separability, with the bias first
+            double[][] withBias(double[][] points) => points.Select(p => new[] { 1.0 }.Concat(p).ToArray()).ToArray();
+            Assert.False(LinearlySeparable(withBias(XOR_INPUTS), XOR_OUTPUTS.Select(o => (int)o).ToArray()));
+            for (int labels = 0; labels < 8; labels++)
+            {
+                Assert.True(LinearlySeparable(withBias(points), Enumerable.Range(0, 3).Select(i => labels >> i & 1).ToArray()));
+            }
+            for (int labels = 0; labels < 16; labels++)
+            {
+                Assert.True(LinearlySeparable(withBias(tetrahedron), Enumerable.Range(0, 4).Select(i => labels >> i & 1).ToArray()));
+            }
+            double[][] bipyramid =
+            {
+                new[] { 0.0, 0, 1 }, new[] { 0.0, 0, -1 }, new[] { 1.0, 0, 0 }, new[] { -1.0, 1, 0 }, new[] { -1.0, -1, 0 }
+            };
+            Assert.False(LinearlySeparable(withBias(bipyramid), new[] { 1, 1, 0, 0, 0 }));
             // and a point inside the triangle of the other three, labelled differently from them
-            Assert.Equal(new[] { 1.0, 1 }, new[] { (0 + 3 + 0) / 3.0, (0 + 0 + 3) / 3.0 });
+            Assert.False(LinearlySeparable(withBias(new[] { new[] { 0.0, 0 }, new[] { 3.0, 0 }, new[] { 0.0, 3 }, new[] { 1.0, 1 } }),
+                new[] { 0, 0, 0, 1 }));
+        }
+
+        // whether some w has (2 y - 1) w . x >= 1 for every example, by Fourier-Motzkin
+        // elimination of the weights from the inequalities -(2 y - 1) x . w <= -1
+        private static bool LinearlySeparable(double[][] X, int[] y)
+        {
+            int d = X[0].Length;
+            // each inequality a . w <= b as (a, b)
+            List<(double[] a, double b)> rows = X.Select((x, i) => (x.Select(v => -(2 * y[i] - 1) * v).ToArray(), -1.0)).ToList();
+            for (int k = 0; k < d; k++)
+            {
+                var next = rows.Where(r => Math.Abs(r.a[k]) < 1e-12).ToList();
+                var positive = rows.Where(r => r.a[k] > 1e-12).ToList();
+                var negative = rows.Where(r => r.a[k] < -1e-12).ToList();
+                foreach (var p in positive)
+                {
+                    foreach (var q in negative)
+                    {
+                        // p / p_k + q / (-q_k) has no w_k
+                        double cp = p.a[k], cq = -q.a[k];
+                        next.Add((p.a.Zip(q.a, (u, v) => u / cp + v / cq).ToArray(), p.b / cp + q.b / cq));
+                    }
+                }
+                rows = next;
+            }
+            // what is left reads 0 <= b
+            return rows.All(r => r.b >= -1e-9);
         }
 
         // 18-Learning-From-Examples/ex_5
@@ -911,6 +1032,35 @@ namespace aima.test
 
         // the number of tests (internal nodes) of a decision tree over binary
         // attributes
+        // the rank of a matrix, by Gaussian elimination with partial pivoting
+        private static int Rank(double[,] matrix)
+        {
+            double[,] m = (double[,])matrix.Clone();
+            int rows = m.GetLength(0), cols = m.GetLength(1), rank = 0;
+            for (int c = 0; c < cols && rank < rows; c++)
+            {
+                int pivot = Enumerable.Range(rank, rows - rank).OrderByDescending(r => Math.Abs(m[r, c])).First();
+                if (Math.Abs(m[pivot, c]) < 1e-9)
+                {
+                    continue;
+                }
+                for (int j = 0; j < cols; j++)
+                {
+                    (m[rank, j], m[pivot, j]) = (m[pivot, j], m[rank, j]);
+                }
+                for (int r = rank + 1; r < rows; r++)
+                {
+                    double f = m[r, c] / m[rank, c];
+                    for (int j = 0; j < cols; j++)
+                    {
+                        m[r, j] -= f * m[rank, j];
+                    }
+                }
+                rank++;
+            }
+            return rank;
+        }
+
         private static int Forks(DecisionTree tree)
         {
             if (tree is ConstantDecisionTree)
@@ -1170,16 +1320,58 @@ namespace aima.test
             Dictionary<string, double> blind = ClassifyWithMissing(tree, new Dictionary<string, string>(), ds.examples, ds);
             Assert.Equal(0.5, blind["Yes"], 9);
             Assert.Equal(0.5, blind["No"], 9);
-            // X1 with Patrons missing is Yes with weight 10/12: the 4/12 of the Some branch, as
-            // in the community answer, and the 6/12 of the Full branch, where X1 (hungry,
-            // French) reaches the leaf of French under Hungry, which no example of the branch
-            // reaches and the tie of its parent (2 Yes, 2 No) makes Yes as in Figure 18.6;
-            // the tree of the community answer makes it No, for a weight of 4/12
+            // X1 with Patrons missing is Yes with weight 10/12: the 4/12 of the Some branch and
+            // the 6/12 of the Full branch, where the tree of Figure 18.6 tests Hungry and then
+            // Type, and sends a hungry customer of a French restaurant to Yes. Under Full,
+            // Hungry and Type have the same gain (0.252), and the tree of the community
+            // answer, which tests Type there and sends French to No, gives 4/12
             Example x1 = ds.examples[0];
             Dictionary<string, string> noPatrons = inputs.Where(a => a != "patrons").ToDictionary(a => a, a => x1.getAttributeValueAsString(a));
             Dictionary<string, double> x1Weights = ClassifyWithMissing(tree, noPatrons, ds.examples, ds);
             Assert.Equal(10.0 / 12, x1Weights["Yes"], 9);
             Assert.Equal(2.0 / 12, x1Weights["No"], 9);
+            Assert.Equal("hungry", tree.getNode("Full").getAttributeName());
+            // the same with the tree of Figure 18.6, built by hand
+            DecisionTree friSat = new DecisionTree("fri/sat");
+            friSat.addLeaf("Yes", "Yes");
+            friSat.addLeaf("No", "No");
+            DecisionTree type = new DecisionTree("type");
+            type.addLeaf("French", "Yes");
+            type.addLeaf("Italian", "No");
+            type.addNode("Thai", friSat);
+            type.addLeaf("Burger", "Yes");
+            DecisionTree hungry = new DecisionTree("hungry");
+            hungry.addLeaf("No", "No");
+            hungry.addNode("Yes", type);
+            DecisionTree figure = new DecisionTree("patrons");
+            figure.addLeaf("None", "No");
+            figure.addLeaf("Some", "Yes");
+            figure.addNode("Full", hungry);
+            Assert.All(ds.examples, e => Assert.Equal(e.targetValue(), figure.predict(e)));
+            Dictionary<string, double> figureWeights = ClassifyWithMissing(figure, noPatrons, ds.examples, ds);
+            Assert.Equal(10.0 / 12, figureWeights["Yes"], 9);
+            Assert.Equal(2.0 / 12, figureWeights["No"], 9);
+            // and the tree of the community answer, whose Full branch tests Type first
+            DecisionTree waitEstimate = new DecisionTree("wait_estimate");
+            foreach (string v in new[] { "0-10", "30-60", ">60" })
+            {
+                waitEstimate.addLeaf(v, "No");
+            }
+            waitEstimate.addLeaf("10-30", "Yes");
+            DecisionTree burger = new DecisionTree("hungry");
+            burger.addLeaf("Yes", "Yes");
+            burger.addLeaf("No", "No");
+            DecisionTree typeFirst = new DecisionTree("type");
+            typeFirst.addNode("Thai", waitEstimate);
+            typeFirst.addNode("Burger", burger);
+            typeFirst.addLeaf("French", "No");
+            typeFirst.addLeaf("Italian", "No");
+            DecisionTree answer = new DecisionTree("patrons");
+            answer.addLeaf("None", "No");
+            answer.addLeaf("Some", "Yes");
+            answer.addNode("Full", typeFirst);
+            Assert.All(ds.examples, e => Assert.Equal(e.targetValue(), answer.predict(e)));
+            Assert.Equal(4.0 / 12, ClassifyWithMissing(answer, noPatrons, ds.examples, ds)["Yes"], 9);
             // as in the community answer: the gain of Patrons, and with the value of X1 missing
             List<string> attributes = ds.getAttributeNames();
             List<int[]> examples = ds.examples.Select(e => attributes.Select(a =>
