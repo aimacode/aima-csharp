@@ -14,6 +14,7 @@ using aima.core.probability.bayes.exact;
 using aima.core.probability.bayes.impl;
 using aima.core.probability.domain;
 using aima.core.probability.proposition;
+using aima.core.probability.util;
 using Xunit;
 
 namespace aima.test
