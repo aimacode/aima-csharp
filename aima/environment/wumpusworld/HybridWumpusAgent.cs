@@ -275,8 +275,8 @@ namespace aima.core.environment.wumpusworld
          *            a set of squares that can form part of the route
          *
          * @return the sequence of actions to reach the nearest square that is in
-         *         line with a possible wumpus position. The last action is a
-         *         shot.
+         *         line with a possible wumpus position, whose last action is a
+         *         shot, or the empty sequence if no such square can be reached.
          */
         public List<WumpusAction> planShot(ISet<Room> possibleWumpus, ISet<Room> allowed)
         {
@@ -322,6 +322,11 @@ namespace aima.core.environment.wumpusworld
             }
 
             List<WumpusAction> actions = new List<WumpusAction>(planRoute(shootingPositions, allowed));
+            // no route to a shooting position, and none to stand on: no shot
+            if (actions.Count == 0 && !shootingPositions.Contains(currentPosition))
+            {
+                return actions;
+            }
             actions.Add(WumpusAction.SHOOT);
             return actions;
         }

@@ -453,5 +453,54 @@ namespace aima.test
             Assert.Null(new SATPlan(new DPLL(), new MoveExtractor()).satPlan(init, transition,
                 new Describe(t => parser.parse($"~At_A_{t}")), 0));
         }
+
+        // a KB-AGENT whose action query is never entailed: ASK finds no action,
+        // and the agent does nothing
+        private class IdleKBAgent : KBAgent
+        {
+            public IdleKBAgent() : base(new KnowledgeBase())
+            {
+
+            }
+
+            public KnowledgeBase getKB()
+            {
+                return KB;
+            }
+
+            public override Sentence makePerceptSentence(aima.core.agent.Percept percept, int t)
+            {
+                return new PropositionSymbol("Percept" + t);
+            }
+
+            public override Sentence makeActionQuery(int t)
+            {
+                return new PropositionSymbol("Go" + t);
+            }
+
+            public override Sentence makeActionSentence(aima.core.agent.Action action, int t)
+            {
+                return new PropositionSymbol((action.isNoOp() ? "NoOp" : "Go") + t);
+            }
+
+            public override aima.core.agent.Action ask(KnowledgeBase KB, Sentence actionQuery)
+            {
+                return KB.askWithTTEntails(actionQuery.ToString()) ? new DynamicAction("Go") : NoOpAction.NO_OP;
+            }
+        }
+
+        [Fact]
+        public void KBAgentWithoutAnEntailedAction()
+        {
+            var agent = new IdleKBAgent();
+            var percept = new VacuumPercept(VacuumEnvironment.LOCATION_A, VacuumEnvironment.LocationState.Clean);
+            Assert.True(agent.execute(percept).isNoOp());
+            Assert.True(agent.execute(percept).isNoOp());
+            // the percepts and the NoOps are told all the same, one per step
+            KnowledgeBase kb = agent.getKB();
+            Assert.Equal(4, kb.size());
+            Assert.True(kb.askWithTTEntails("Percept0 & NoOp0 & Percept1 & NoOp1"));
+            Assert.False(kb.askWithTTEntails("Go0"));
+        }
     }
 }
