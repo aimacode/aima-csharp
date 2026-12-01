@@ -5,6 +5,9 @@ using Xunit;
 
 namespace aima.test.adversarial
 {
+    /**
+     * @author Federico Stella
+     */
     public class IterativeDeepeningAlphaBetaSearchTest : IterativeDeepeningSearchTest
     {
         protected override AdversarialSearch<S, A> create<S, A, P>(Game<S, A, P> game, double utilMin, double utilMax,

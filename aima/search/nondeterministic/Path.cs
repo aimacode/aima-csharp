@@ -4,6 +4,7 @@ namespace aima.core.search.nondeterministic
      * Represents the path from the root node to the current node in an AND-OR
      * search; it is used to detect cycles.
      * 
+     * @author Donato Meoli
      * @author Andrew Brown
      */
     public class Path : List<Object>

@@ -5,6 +5,7 @@ namespace aima.core.logic.common
      * provides information to help in identifying where in the input character
      * sequence the exception occurred.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

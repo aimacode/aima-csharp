@@ -18,6 +18,7 @@ namespace aima.core.logic.propositional.kb.data
      * value of null means that the value of a symbol, or of a sentence, is
      * unknown under the model.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      * @author Ruediger Lunde

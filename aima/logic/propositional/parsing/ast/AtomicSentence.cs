@@ -5,6 +5,7 @@ namespace aima.core.logic.propositional.parsing.ast
      * <br>
      * The <b>atomic sentences</b> consist of a single proposition symbol.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      * 

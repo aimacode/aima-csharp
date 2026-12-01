@@ -9,6 +9,7 @@ namespace aima.core.search.local
      * <br>
      * Here, we assume that all values are greater or equal to zero.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      * @param <A>

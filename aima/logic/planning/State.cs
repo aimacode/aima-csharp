@@ -11,6 +11,7 @@ namespace aima.core.logic.planning
      * be At(Truck1, Melbourne) &and; At(Truck2, Sydney). The fluents are kept
      * sorted, so that equal states have equal lists of fluents.
      *
+     * @author Donato Meoli
      * @author samagra
      * @author Ruediger Lunde
      */

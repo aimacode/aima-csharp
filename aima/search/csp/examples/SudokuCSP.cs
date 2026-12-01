@@ -12,6 +12,8 @@ namespace aima.core.search.csp.examples
      * a binary not-equal constraint for each pair of cells sharing a unit. The
      * grid is given as a string where the digits 1-9 are filled cells, '.' or '0'
      * empty ones and the other characters are ignored.
+     *
+     * @author Donato Meoli
      */
     public class SudokuCSP : CSP<Variable, int>
     {

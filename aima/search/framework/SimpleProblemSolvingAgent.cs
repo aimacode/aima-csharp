@@ -32,6 +32,7 @@ namespace aima.core.search.framework
      * then executes the actions one at a time. When this is complete, it formulates
      * another goal and starts over.<br>
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Mike Stampone
      */

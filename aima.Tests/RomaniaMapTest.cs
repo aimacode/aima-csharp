@@ -3,6 +3,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class RomaniaMapTest
     {
         private readonly SimplifiedRoadMapOfPartOfRomania map = new SimplifiedRoadMapOfPartOfRomania();

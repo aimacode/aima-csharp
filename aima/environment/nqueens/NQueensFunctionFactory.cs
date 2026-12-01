@@ -8,6 +8,7 @@ namespace aima.core.environment.nqueens
      * incremental formulation and the complete-state formulation share the same
      * RESULT function but use different ACTIONS functions.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      * @author Ciaran O'Reilly
      */

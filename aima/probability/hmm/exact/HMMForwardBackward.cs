@@ -34,6 +34,7 @@ namespace aima.core.probability.hmm.exact
      * <b>Note:</b> an implementation of FORWARD-BACKWARD on the matrix form of
      * a hidden Markov model (Section 14.3.1 of the 4th edition).
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      */

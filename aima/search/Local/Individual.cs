@@ -6,6 +6,7 @@ namespace aima.core.search.local
      * A state in a genetic algorithm is represented as an individual from the
      * population.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      * @param <A>

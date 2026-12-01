@@ -60,6 +60,7 @@ namespace aima.core.logic.fol.inference
  * Library for Automated Theorem Proving</b>:<br>
  * <a href="http://www.cs.miami.edu/~tptp/">http://www.cs.miami.edu/~tptp/</a><br>
  * 
+ * @author Shobhit Lamba
  * @author Ciaran O'Reilly
  * 
  */

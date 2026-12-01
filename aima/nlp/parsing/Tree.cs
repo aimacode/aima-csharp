@@ -5,6 +5,8 @@ namespace aima.core.nlp.parsing
     /**
      * A parse tree: a root label, such as S or NP, and a list of leaves, each
      * either a word (a string) or a subtree.
+     *
+     * @author Donato Meoli
      */
     public class Tree
     {

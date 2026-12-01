@@ -8,6 +8,7 @@ namespace aima.core.probability.bayes
      * Parents(X<sub>i</sub>)) on a random variable X<sub>i</sub>, which
      * quantifies the effect of the parents on X<sub>i</sub>.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public interface ConditionalProbabilityDistribution

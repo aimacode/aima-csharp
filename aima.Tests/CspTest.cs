@@ -9,6 +9,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class CspTest
     {
         private static readonly Variable X = new Variable("x");

@@ -7,6 +7,7 @@ namespace aima.core.probability.domain
      * Base implementation of a finite domain, which indexes its possible
      * values in the order they are given.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public abstract class AbstractFiniteDomain : FiniteDomain

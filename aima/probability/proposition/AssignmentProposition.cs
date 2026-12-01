@@ -10,6 +10,7 @@ namespace aima.core.probability.proposition
      * The proposition that a random variable has a given value, e.g.
      * <i>Weather = snow</i>; observed evidence is a list of them.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class AssignmentProposition

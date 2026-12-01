@@ -20,6 +20,7 @@ namespace aima.core.search.framework.problem
  * reach state s' is denoted by c(s,a,s')</li>
  * </ul>
  * 
+ * @author Shobhit Lamba
  * @author Ravi Mohan
  * @author Ciaran O'Reilly
  * @author Mike Stampone

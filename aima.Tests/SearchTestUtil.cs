@@ -7,7 +7,11 @@ using Xunit;
 
 namespace aima.test
 {
-    /** Helpers shared by the search tests. */
+    /**
+     * Helpers shared by the search tests.
+     *
+     * @author Donato Meoli
+     */
     public static class SearchTestUtil
     {
         /** The problem of travelling on the map from one location to another. */

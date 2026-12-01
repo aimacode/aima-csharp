@@ -6,8 +6,9 @@
      * <b>Complex Sentence:</b> are constructed from simpler sentences, using
      * parentheses (and square brackets) and logical connectives.
      *
+     * @author manu4rhyme
      * @author Ciaran O'Reilly
-     * @author Ravi Mohan 
+     * @author Ravi Mohan
      */
     public class ComplexSentence : Sentence
     {

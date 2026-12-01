@@ -8,6 +8,7 @@ namespace aima.test.adversarial
     /// <summary>
     ///     Behaviour that every <see cref="aima.core.search.adversarial.AdversarialSearch{S, A}" /> must have.
     /// </summary>
+    /// @author Federico Stella
     public class AdversarialSearchTest
     {
         private readonly TicTacToeGame game = new TicTacToeGame();

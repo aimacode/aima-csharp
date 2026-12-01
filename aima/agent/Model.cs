@@ -7,6 +7,7 @@ namespace aima.core.agent
      * or in complete scientific theories - is called a model of the world. An Agent that uses such a
      * model is called a model-based agent.
      *
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      */
     public interface Model

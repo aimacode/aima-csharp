@@ -9,6 +9,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class WumpusWorldTest
     {
         private static EntailmentChecker newChecker(bool optimized)

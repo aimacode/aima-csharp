@@ -6,6 +6,7 @@ namespace aima.core.learning.reinforcement.example
      * A percept of the cell world: the cell of the agent and the reward of
      * the cell, its content.
      *
+     * @author Donato Meoli
      * @author oreilly
      */
     public class CellWorldPercept : PerceptStateReward<Cell<double>>

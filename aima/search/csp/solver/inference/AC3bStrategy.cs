@@ -17,6 +17,8 @@ namespace aima.core.search.csp.solver.inference
      * which are not binary are ignored), popped as the {@link ArcHeuristic} says,
      * by default dom_j_up. The strategy can be used as inference of the
      * backtracking search (MAC, maintaining arc consistency).
+     *
+     * @author Donato Meoli
      */
     public class AC3bStrategy<VAR, VAL> : InferenceStrategy<VAR, VAL> where VAR : Variable
     {

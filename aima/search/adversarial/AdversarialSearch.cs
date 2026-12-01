@@ -14,6 +14,7 @@ namespace aima.core.search.adversarial
     /// </remarks>
     /// <typeparam name="S">Type which is used for states in the game.</typeparam>
     /// <typeparam name="A">Type which is used for actions in the game.</typeparam>
+    /// @author Donato Meoli
     public interface AdversarialSearch<S, A>
     {
         /// <summary>

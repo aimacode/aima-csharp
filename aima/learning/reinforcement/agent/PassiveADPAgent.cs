@@ -44,6 +44,7 @@ namespace aima.core.learning.reinforcement.agent
      * @param <A>
      *            the action type.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      * @author Ruediger Lunde

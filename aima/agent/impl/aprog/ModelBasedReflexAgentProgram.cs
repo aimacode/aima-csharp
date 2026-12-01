@@ -24,6 +24,7 @@ namespace aima.core.agent.impl.aprog
  * of the world using an internal model. It then chooses an action in the same
  * way as the reflex agent.
  * 
+ * @author Shobhit Lamba
  * @author Ciaran O'Reilly
  * @author Mike Stampone
  * 

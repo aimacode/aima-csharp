@@ -11,6 +11,7 @@ namespace aima.core.logic.propositional.inference
      * pure symbols and unit clauses, and it updates the model in place,
      * undoing the assignment on backtracking, instead of copying it.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ruediger Lunde
      */

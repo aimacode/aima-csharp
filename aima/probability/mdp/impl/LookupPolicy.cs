@@ -11,6 +11,7 @@ namespace aima.core.probability.mdp.impl
      * @param <A>
      *            the action type.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class LookupPolicy<S, A> : Policy<S, A>

@@ -35,6 +35,7 @@ namespace aima.core.search.online
      * agent is applicable only in state spaces in which every action can be
      * "undone" by some other action.<br>
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

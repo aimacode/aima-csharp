@@ -38,6 +38,8 @@ namespace aima.core.probability.programming
      * <b>Note:</b> RENDER draws the letters with a 3 * 5 pixel font, one
      * letter every 4 columns; the image has width rows and height columns, as
      * the names of the book have it.
+     *
+     * @author Donato Meoli
      */
     public class GenerateImage
     {

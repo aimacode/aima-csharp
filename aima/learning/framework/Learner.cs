@@ -4,6 +4,7 @@ namespace aima.core.learning.framework
      * A learner: it induces a hypothesis from a training set and uses it to
      * predict the target value of examples.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      */
     public interface Learner

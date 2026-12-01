@@ -42,6 +42,7 @@ namespace aima.core.probability.mdp.search
      * @param <A>
      *            the action type.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      */

@@ -28,6 +28,7 @@ namespace aima.core.search.informed
      * expansion based on an evaluation function, f(n): the node with the lowest
      * evaluation is expanded first.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      * @author Ciaran O'Reilly
      * @author Mike Stampone

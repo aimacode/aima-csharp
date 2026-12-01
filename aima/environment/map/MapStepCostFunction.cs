@@ -8,6 +8,7 @@ namespace aima.core.environment.map
      * locations to calculate the cost in addition to a constant cost, so that it
      * may be used in conjunction with a Uniform-cost search.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

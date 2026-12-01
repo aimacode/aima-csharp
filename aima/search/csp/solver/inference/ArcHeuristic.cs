@@ -6,6 +6,8 @@ namespace aima.core.search.csp.solver.inference
      * (4th Edition): section 6.2.2): given the second variable Xj of each queued
      * arc, it chooses the arc to pop next. The heuristics are those of
      * aima-python's csp.py, no_arc_heuristic and dom_j_up.
+     *
+     * @author Donato Meoli
      */
     public interface ArcHeuristic<VAR, VAL> where VAR : Variable
     {

@@ -13,6 +13,7 @@ namespace aima.core.logic.fol.inference
      * href="http://logic.stanford.edu/classes/cs157/2008/lectures/lecture13.pdf">
      * http://logic.stanford.edu/classes/cs157/2008/lectures/lecture13.pdf</a>
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

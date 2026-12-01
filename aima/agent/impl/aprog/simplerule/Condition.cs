@@ -3,6 +3,7 @@ namespace aima.core.agent.impl.aprog.simplerule
     /**
      * Base abstract class for describing conditions.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

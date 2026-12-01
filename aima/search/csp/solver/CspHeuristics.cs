@@ -4,6 +4,7 @@ namespace aima.core.search.csp.solver
      * Defines variable selection and value ordering heuristics for the
      * backtracking search (section 6.3.1).
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class CspHeuristics

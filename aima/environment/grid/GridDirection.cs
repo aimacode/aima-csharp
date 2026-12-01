@@ -9,6 +9,8 @@ namespace aima.core.environment.grid
      * 8-connected grid, also NW, NE, SE and SW. The cell (x, y) has (x, y + 1) to
      * the north. The directions are singletons, so they are compared by
      * reference.
+     *
+     * @author Donato Meoli
      */
     public class GridDirection : DynamicAction
     {

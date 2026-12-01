@@ -8,6 +8,7 @@ namespace aima.core.probability.bayes.impl
      * <i>Alarm</i> with parents <i>Burglary</i> and <i>Earthquake</i>:
      * P(a | b, e), P(&not;a | b, e), P(a | b, &not;e), ...
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class FullCPTNode : AbstractNode, FiniteNode

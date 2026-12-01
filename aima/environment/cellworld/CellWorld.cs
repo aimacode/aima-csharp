@@ -17,6 +17,7 @@ namespace aima.core.environment.cellworld
      * @param <C>
      *            the type of content for the Cells in the world.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      */

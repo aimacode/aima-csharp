@@ -6,6 +6,7 @@ namespace aima.core.search.framework
      * place of the java.util.Queue used by the Java implementation; instances are
      * created by {@link QueueFactory}.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public abstract class Frontier

@@ -6,6 +6,7 @@ namespace aima.core.environment.vacuum
      * Represents a percept in the Vacuum World: the name of the current location
      * and its state.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class VacuumPercept : Percept

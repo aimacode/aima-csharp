@@ -9,6 +9,7 @@ namespace aima.core.robotics.datatypes
      * @param <V>
      *            the vector of an angle between two rays in the environment.
      *
+     * @author Donato Meoli
      * @author Arno von Borries
      * @author Jan Phillip Kretzschmar
      * @author Andreas Walscheid

@@ -6,6 +6,7 @@ namespace aima.core.learning.learners
      * A learner that predicts for every example the most common target value
      * of the training set.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      */
     public class MajorityLearner : Learner

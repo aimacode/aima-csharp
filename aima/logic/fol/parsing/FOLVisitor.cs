@@ -3,6 +3,8 @@ using aima.core.logic.fol.parsing.ast;
 namespace aima.core.logic.fol.parsing
 {
     /**
+     * @author Shobhit Lamba
+     * @author bugged84
      * @author Ravi Mohan
      * 
      */

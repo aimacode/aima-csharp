@@ -8,6 +8,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class DeepLearningTest
     {
         private static readonly (double[] x, string y)[] IRIS_TESTS =

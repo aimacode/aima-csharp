@@ -46,6 +46,7 @@ namespace aima.core.search.adversarial
     /// <typeparam name="S">Type which is used for states in the game.</typeparam>
     /// <typeparam name="A">Type which is used for actions in the game.</typeparam>
     /// <typeparam name="P">Type which is used for players in the game.</typeparam>
+    /// @author Donato Meoli
     public class AlphaBetaSearch<S, A, P> : AdversarialSearch<S, A>
     {
         public const string METRICS_NODES_EXPANDED = "nodesExpanded";

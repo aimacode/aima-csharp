@@ -14,6 +14,7 @@ namespace aima.core.logic.propositional.parsing.ast
     * of letters, digits and underscores, starting with a letter or an
     * underscore, to stand in for a proposition symbol.
     *
+    * @author manu4rhyme
     * @author Ciaran O'Reilly
     * @author Ravi Mohan
     *

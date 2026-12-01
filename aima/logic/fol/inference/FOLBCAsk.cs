@@ -28,6 +28,7 @@ namespace aima.core.logic.fol.inference
      * 
      * Figure 9.6 A simple backward-chaining algorithm.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Mike Stampone
      */

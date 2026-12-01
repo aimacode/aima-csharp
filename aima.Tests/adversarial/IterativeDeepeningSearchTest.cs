@@ -12,6 +12,7 @@ namespace aima.test.adversarial
     ///     <see cref="IterativeDeepeningAlphaBetaSearch{S, A, P}" />. xUnit runs them once
     ///     for each derived test class.
     /// </summary>
+    /// @author Federico Stella
     public abstract class IterativeDeepeningSearchTest
     {
         protected readonly TicTacToeGame game = new TicTacToeGame();

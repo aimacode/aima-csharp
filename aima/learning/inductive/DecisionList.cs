@@ -8,6 +8,7 @@ namespace aima.core.learning.inductive
      * gets the outcome of the first test it matches, or the default outcome
      * if it matches none.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      */
     public class DecisionList

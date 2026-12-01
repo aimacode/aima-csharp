@@ -9,6 +9,7 @@ namespace aima.core.search.framework
      * the execution strategy (tree search, graph search, ...) by the
      * {@link QueueSearch} implementation it delegates to.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public abstract class QueueBasedSearch : SearchForActions

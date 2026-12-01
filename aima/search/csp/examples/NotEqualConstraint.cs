@@ -3,6 +3,7 @@ namespace aima.core.search.csp.examples
     /**
      * Represents a binary constraint which forbids equal values.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class NotEqualConstraint<VAR, VAL> : Constraint<VAR, VAL> where VAR : Variable

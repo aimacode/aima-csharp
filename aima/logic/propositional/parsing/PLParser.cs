@@ -42,6 +42,7 @@ namespace aima.core.logic.propositional.parsing
      *
      * </pre>
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      */

@@ -1,6 +1,7 @@
 namespace aima.core.search.local
 {
     /**
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * 
      */

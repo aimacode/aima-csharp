@@ -5,6 +5,7 @@ namespace aima.core.environment.map
     /**
      * Provides a general interface for maps.
      * 
+     * @author Shobhit Lamba
      * @author Ruediger Lunde
      */
     public interface Map

@@ -45,6 +45,7 @@ namespace aima.core.logic.propositional.inference
      *
      * @see Clause#isTautology()
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      * @author Mike Stampone

@@ -11,6 +11,7 @@ namespace aima.core.logic.propositional.kb.data
      * each clause is a set of literals. In addition, a conjunction of clauses,
      * as implemented, are immutable.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class ConjunctionOfClauses

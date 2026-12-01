@@ -2,6 +2,7 @@ namespace aima.core.environment.cellworld
 {
     /**
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

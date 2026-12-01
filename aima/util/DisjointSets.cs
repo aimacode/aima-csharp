@@ -21,6 +21,7 @@ namespace aima.core.util
      * all the techniques outlined in section 21.3 in order to get optimal
      * performance.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      * @param <E>

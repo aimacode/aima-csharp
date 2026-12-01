@@ -6,6 +6,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class NLPTest
     {
         private static List<string> words(string sentence)

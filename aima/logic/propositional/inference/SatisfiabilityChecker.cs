@@ -5,6 +5,8 @@ namespace aima.core.logic.propositional.inference
     /**
      * An algorithm that decides the satisfiability of a sentence in
      * propositional logic.
+     *
+     * @author Donato Meoli
      */
     public interface SatisfiabilityChecker
     {

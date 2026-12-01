@@ -13,7 +13,11 @@ using LocState = aima.core.environment.vacuum.VacuumEnvironment.LocationState;
 
 namespace aima.test
 {
-    /** The agents of aima-python's agents module missing before, in the two-location vacuum world. */
+    /**
+     * The agents of aima-python's agents module missing before, in the two-location vacuum world.
+     *
+     * @author Donato Meoli
+     */
     public class AgentsExtrasTest
     {
         private static VacuumEnvironment run(Agent agent, LocState a, LocState b, int steps)

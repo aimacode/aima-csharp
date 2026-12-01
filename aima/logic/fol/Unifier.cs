@@ -40,6 +40,7 @@ namespace aima.core.logic.fol
      * In a compound expression, such as F(A, B), the OP field picks out the
      * function symbol F and the ARGS field picks out the argument list (A, B).
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      * @author Mike Stampone

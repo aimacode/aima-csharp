@@ -5,6 +5,7 @@ namespace aima.core.search.framework.problem
      * <br>
      * The goal test, which determines whether a given state is a goal state.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Mike Stampone
      */

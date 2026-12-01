@@ -3,6 +3,8 @@ namespace aima.core.nlp.parsing
     /**
      * Trees in the bracketed notation of the Penn Treebank, with the
      * annotated tree of Figure 23.8.
+     *
+     * @author Donato Meoli
      */
     public class Treebank
     {

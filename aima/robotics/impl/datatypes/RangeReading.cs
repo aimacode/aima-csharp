@@ -8,6 +8,7 @@ namespace aima.core.robotics.impl.datatypes
      * Gaussian: the weight of a range z against the true range z* is
      * exp(-(z - z*)<sup>2</sup> / (2 &sigma;<sup>2</sup>)).
      *
+     * @author Donato Meoli
      * @author Arno von Borries
      * @author Jan Phillip Kretzschmar
      * @author Andreas Walscheid

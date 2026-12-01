@@ -5,6 +5,7 @@ namespace aima.core.probability.domain
     /**
      * A finite domain of integers, e.g. {1,...,6} for a die.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class FiniteIntegerDomain : AbstractFiniteDomain

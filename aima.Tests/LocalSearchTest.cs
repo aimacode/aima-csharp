@@ -11,6 +11,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class LocalSearchTest
     {
         // A line of positions 0..10, whose single peak is at 7.

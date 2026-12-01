@@ -6,6 +6,8 @@ namespace aima.core.search.csp.solver
      * lowest priority are popped first, and those with the same priority in the
      * order in which they were added. The heuristics are those of aima-python's
      * csp.py, no_heuristic and sat_up.
+     *
+     * @author Donato Meoli
      */
     public interface GacHeuristic<VAR, VAL> where VAR : Variable
     {

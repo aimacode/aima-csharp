@@ -10,6 +10,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class PropositionalLogicTest
     {
         private readonly PLParser parser = new PLParser();

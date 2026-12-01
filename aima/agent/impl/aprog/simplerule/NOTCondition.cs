@@ -6,6 +6,7 @@ namespace aima.core.agent.impl.aprog.simplerule
     /**
      * Implementation of a NOT condition.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

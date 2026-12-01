@@ -28,6 +28,7 @@ namespace aima.core.agent
      * actions it can do now and the probabilities of their outcomes given the
      * belief state) and the utility of the outcomes.
      *
+     * @author Donato Meoli
      * @author Ritwik Sharma
      * @author samagra
      */

@@ -5,6 +5,7 @@ namespace aima.core.environment.map
      * environment, and the agents initial location. It can be used to specify
      * settings for route planning agent applications.
      * 
+     * @author Shobhit Lamba
      * @author Ruediger Lunde
      */
     public class Scenario

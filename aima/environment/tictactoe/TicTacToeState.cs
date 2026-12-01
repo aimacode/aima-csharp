@@ -12,6 +12,8 @@ namespace aima.core.environment.tictactoe
     ///     <para />
     ///     @author Federico Stella
     /// </remarks>
+    /// @author Federico Stella
+    /// @author Donato Meoli
     public class TicTacToeState
     {
         public const string X = "X";

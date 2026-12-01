@@ -27,6 +27,7 @@ namespace aima.core.probability.bayes.approx
      * Figure 13.17 The rejection-sampling algorithm for answering queries given
      * evidence in a Bayesian network.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class RejectionSampling : BayesSampleInference

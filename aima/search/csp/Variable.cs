@@ -3,6 +3,7 @@ namespace aima.core.search.csp
     /**
      * A variable is a distinguishable object with a name.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class Variable

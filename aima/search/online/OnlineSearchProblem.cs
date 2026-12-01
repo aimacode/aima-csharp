@@ -16,6 +16,7 @@ namespace aima.core.search.online
      * <li>GOAL-TEST(s).</li>
      * </ul>
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Mike Stampone
      */

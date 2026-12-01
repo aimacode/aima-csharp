@@ -6,6 +6,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class MultiagentPlanningTest
     {
         private static ActionSchema ground(PlanningProblem problem, string fullName)

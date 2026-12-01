@@ -33,6 +33,7 @@ namespace aima.core.search.informed
      * current path are stored in a hash set if the loop avoidance option is
      * enabled.
      * 
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Mike Stampone
      * @author Ruediger Lunde

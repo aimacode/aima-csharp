@@ -7,6 +7,7 @@ namespace aima.core.logic.planning
     /**
      * A problem factory to generate planning problems.
      *
+     * @author Donato Meoli
      * @author samagra
      */
     public class PlanningProblemFactory

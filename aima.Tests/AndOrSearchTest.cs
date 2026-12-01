@@ -11,6 +11,8 @@ namespace aima.test
      * two-square office is cleaned by a vacuum that randomly (1) cleans the
      * square, (2) cleans both squares, or (3) dirties the square it meant to
      * clean.
+     *
+     * @author Donato Meoli
      */
     public class AndOrSearchTest
     {

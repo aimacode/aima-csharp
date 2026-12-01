@@ -27,6 +27,7 @@ namespace aima.core.logic.propositional.agent
      * the percept to its knowledge base, asks the knowledge base for the best
      * action, and tells the knowledge base that it has in fact taken that action.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      */
     public abstract class KBAgent : AbstractAgent

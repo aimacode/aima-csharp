@@ -13,6 +13,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class HybridAndDiscreteBayesNetTest
     {
         [Fact]

@@ -5,6 +5,7 @@ using aima.core.logic.fol.parsing.ast;
 namespace aima.core.logic.fol.parsing
 {
     /**
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * 
      */

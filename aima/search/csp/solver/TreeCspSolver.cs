@@ -28,6 +28,7 @@ namespace aima.core.search.csp.solver
      * ArgumentException is thrown. The root is the first variable of the CSP, or
      * a random one if {@link #useRandom(bool)} is set.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      * @author Anurag Rai
      */

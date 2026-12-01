@@ -6,6 +6,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class KnowledgeInLearningTest
     {
         private static KnowledgeExample E(object goal, params (string, object)[] attributes)

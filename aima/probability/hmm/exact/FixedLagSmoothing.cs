@@ -44,6 +44,7 @@ namespace aima.core.probability.hmm.exact
      * e<sub>t-d-1</sub> is removed only when it exists, i.e. from t = d + 2
      * on.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      */

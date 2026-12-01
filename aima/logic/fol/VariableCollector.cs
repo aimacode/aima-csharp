@@ -5,6 +5,7 @@ using aima.core.logic.fol.kb.data;
 namespace aima.core.logic.fol
 {
     /**
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      */

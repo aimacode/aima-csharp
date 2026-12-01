@@ -6,6 +6,8 @@ namespace aima.core.robotics.impl.datatypes
      * A move in the plane: a rotation of the heading followed by a straight
      * movement of a distance. Its motion noise model adds a Gaussian noise
      * to the rotation and to the distance.
+     *
+     * @author Donato Meoli
      */
     public class Move2D : IMclMove<Move2D>
     {

@@ -12,6 +12,7 @@ namespace aima.core.logic.propositional.kb.data
      * resulting clause should contain only 1 copy of a resulting literal. In
      * addition, clauses, as implemented, are immutable.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class Clause

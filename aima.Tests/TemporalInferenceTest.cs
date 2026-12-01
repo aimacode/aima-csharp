@@ -14,6 +14,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class TemporalInferenceTest
     {
         private const double DELTA_THRESHOLD = 1e-3;

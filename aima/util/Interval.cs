@@ -6,6 +6,7 @@ namespace aima.core.util
      * @see <a href="http://en.wikipedia.org/wiki/Interval_%28mathematics%29"
      *      >Interval</a>
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Mike Stampone
      */

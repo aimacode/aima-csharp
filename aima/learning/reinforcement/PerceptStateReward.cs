@@ -14,6 +14,7 @@ namespace aima.core.learning.reinforcement
      * @param <S>
      *            the state type.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      */

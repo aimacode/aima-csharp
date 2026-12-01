@@ -5,6 +5,7 @@ namespace aima.core.robotics.impl.datatypes
     /**
      * An angle in radians, passed from a range reading to a pose.
      *
+     * @author Donato Meoli
      * @author Arno von Borries
      * @author Jan Phillip Kretzschmar
      * @author Andreas Walscheid

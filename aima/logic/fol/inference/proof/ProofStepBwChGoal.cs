@@ -6,6 +6,7 @@ using aima.core.logic.fol.parsing.ast;
 namespace aima.core.logic.fol.inference.proof
 {
     /**
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

@@ -5,6 +5,7 @@ namespace aima.core.logic.propositional.inference
     /**
      * Basic interface to a SAT Solver.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public interface SATSolver

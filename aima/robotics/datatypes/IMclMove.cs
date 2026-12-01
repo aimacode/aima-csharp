@@ -7,6 +7,7 @@ namespace aima.core.robotics.datatypes
      * @param <M>
      *            the class that is implementing this interface.
      *
+     * @author Donato Meoli
      * @author Arno von Borries
      * @author Jan Phillip Kretzschmar
      * @author Andreas Walscheid

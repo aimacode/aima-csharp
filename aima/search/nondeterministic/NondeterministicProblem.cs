@@ -7,6 +7,7 @@ namespace aima.core.search.nondeterministic
      * action; this class handles these results by mimicking Problem and replacing
      * ResultFunction (one result) with ResultsFunction (a set of results).
      * 
+     * @author Donato Meoli
      * @author Andrew Brown
      * @author Ruediger Lunde
      */

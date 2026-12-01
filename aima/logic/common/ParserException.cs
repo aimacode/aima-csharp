@@ -5,6 +5,7 @@ namespace aima.core.logic.common
      * it provides information to help in identifying which tokens proved
      * problematic in the parse.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

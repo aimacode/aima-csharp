@@ -7,6 +7,7 @@ namespace aima.core.environment.nqueens
      * Represents a quadratic board with a matrix of squares on which queens can be
      * placed (only one per square) and moved.
      * 
+     * @author Donato Meoli
      * @author Ravi Mohan
      * @author Ruediger Lunde
      */

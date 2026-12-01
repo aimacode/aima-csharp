@@ -9,6 +9,7 @@ namespace aima.core.search.csp
      * <b>Note:</b> Implementations of this interface define the different kinds
      * of relations that constraints can represent.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public interface Constraint<VAR, VAL> where VAR : Variable

@@ -16,6 +16,7 @@ namespace aima.core.logic.planning
      * also an action of the agent framework, so that the state-space planners
      * of section 10.2 (4th Edition: section 11.2) can search with it.
      *
+     * @author Donato Meoli
      * @author samagra
      * @author Ruediger Lunde
      */

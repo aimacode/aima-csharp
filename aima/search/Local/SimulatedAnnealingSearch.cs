@@ -31,6 +31,7 @@ namespace aima.core.search.local
      * is the increase of the energy. The successors are drawn from the given
      * random number generator, so that a seeded one gives reproducible runs.
      * 
+     * @author Donato Meoli
      * @author Ravi Mohan
      * @author Mike Stampone
      * @author Ruediger Lunde

@@ -7,6 +7,7 @@ namespace aima.core.search.framework
      * for a problem solver within a specific environment. This arises in the
      * description of the Online Search algorithms from Chapter 4.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

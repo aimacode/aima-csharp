@@ -48,6 +48,7 @@ namespace aima.core.learning.inductive
      * previous error rates by more than a given increase; sizes stop anyway at
      * a given maximum.
      *
+     * @author Donato Meoli
      * @author samagra
      */
     public class CrossValidation

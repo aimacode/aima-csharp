@@ -16,6 +16,8 @@ namespace aima.core.search.informed
      * (iterative_deepening_astar_search), the states already on the current path
      * are not expanded again, so that the search terminates on graphs with
      * cycles.
+     *
+     * @author Donato Meoli
      */
     public class IterativeDeepeningAStarSearch : SearchForActions
     {

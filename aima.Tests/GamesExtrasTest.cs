@@ -8,7 +8,11 @@ using Xunit;
 
 namespace aima.test
 {
-    /** The game-playing algorithms of aima-python's games module missing before. */
+    /**
+     * The game-playing algorithms of aima-python's games module missing before.
+     *
+     * @author Donato Meoli
+     */
     public class GamesExtrasTest
     {
         /**

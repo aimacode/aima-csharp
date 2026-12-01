@@ -5,6 +5,8 @@ namespace aima.core.robotics.impl.datatypes
     /**
      * A pose in the plane: the coordinates (x, y) and the heading, in radians
      * counterclockwise from the x axis.
+     *
+     * @author Donato Meoli
      */
     public class Pose2D : IMclPose<Pose2D, Angle, Move2D>
     {

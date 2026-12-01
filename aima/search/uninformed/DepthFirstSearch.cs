@@ -13,6 +13,7 @@ namespace aima.core.search.uninformed
      * <b>Note:</b> Supports TreeSearch and GraphSearch. Just provide an instance
      * of the desired QueueSearch implementation to the constructor!
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      * @author Ravi Mohan
      */

@@ -21,6 +21,7 @@ namespace aima.core.search.framework.qsearch
      * {@link #search(Problem, Frontier)} from superclass {@link QueueSearch} and
      * provides implementations for the needed primitive operations.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Ruediger Lunde
      * 

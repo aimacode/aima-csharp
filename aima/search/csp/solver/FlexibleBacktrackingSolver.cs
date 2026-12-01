@@ -13,6 +13,7 @@ namespace aima.core.search.csp.solver
      * (AC-3 then makes the whole CSP arc-consistent), and after each assignment
      * (AC-3 then maintains arc consistency, which is the MAC algorithm).
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class FlexibleBacktrackingSolver<VAR, VAL> : AbstractBacktrackingSolver<VAR, VAL> where VAR : Variable

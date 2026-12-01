@@ -34,6 +34,7 @@ namespace aima.core.search.local
      * values for each individual, and fitness is a function to compute these
      * values.
      * 
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Mike Stampone
      * @author Ruediger Lunde

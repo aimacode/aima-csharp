@@ -10,6 +10,9 @@ namespace aima.test
 {
     // Ported from aima-python's tests/test_planning.py: the planning problems,
     // ForwardPlan, BackwardPlan and SATPlan.
+    /**
+     * @author Donato Meoli
+     */
     public class StateSpacePlanningTest
     {
         private static List<ActionSchema> ground(PlanningProblem problem, params string[] fullNames)

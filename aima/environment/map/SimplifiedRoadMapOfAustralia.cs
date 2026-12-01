@@ -6,6 +6,7 @@ namespace aima.core.environment.map
      * subclasses of {@link ExtendableMap} with road map data from Australia. The
      * data was extracted from a class developed by Felix Knittel.
      * 
+     * @author Shobhit Lamba
      * @author Ruediger Lunde
      */
     public class SimplifiedRoadMapOfAustralia : ExtendableMap

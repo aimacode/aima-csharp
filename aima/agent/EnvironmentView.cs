@@ -4,6 +4,7 @@ namespace aima.core.agent
      * Allows external applications/logic to view the interaction of Agent(s) with
      * an Environment.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      * @author Mike Stampone

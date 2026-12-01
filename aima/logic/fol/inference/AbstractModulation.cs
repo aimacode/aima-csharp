@@ -6,6 +6,7 @@ namespace aima.core.logic.fol.inference
     /**
      * Abstract base class for Demodulation and Paramodulation algorithms.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

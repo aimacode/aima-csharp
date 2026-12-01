@@ -5,6 +5,7 @@ namespace aima.core.search.framework
      * exploration history as search tree and return a list of actions which lead
      * from the initial state to a goal state.
      * 
+     * @author Shobhit Lamba
      * @author Ruediger Lunde
      *
      */

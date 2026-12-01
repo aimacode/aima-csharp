@@ -13,6 +13,8 @@ namespace aima.core.environment.onedim
      * costing 1, and labelled with the heuristic estimates h = 8, 9, 2, 2, 4, 3
      * of the cost to reach the goal. The same space is one_dim_state_space in
      * aima-python, where the goal is State_5.
+     *
+     * @author Donato Meoli
      */
     public class OneDimStateSpace
     {

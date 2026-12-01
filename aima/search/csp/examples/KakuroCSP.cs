@@ -11,6 +11,8 @@ namespace aima.core.search.csp.examples
      * digits of each run are all different (Alldiff) and add up to the clue.
      * {@link #KAKURO1} and {@link #KAKURO2} are of difficulty 0, {@link #KAKURO3}
      * of difficulty 1 and {@link #KAKURO4} of difficulty 2.
+     *
+     * @author Donato Meoli
      */
     public class KakuroCSP : NaryCSP<int>
     {

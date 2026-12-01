@@ -38,6 +38,7 @@ namespace aima.core.probability.bayes.approx
      * parents(E<sub>j</sub>)) over the evidence variables, whose parents are
      * in slice 1.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class ParticleFiltering

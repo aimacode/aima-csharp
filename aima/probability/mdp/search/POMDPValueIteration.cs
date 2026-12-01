@@ -51,6 +51,8 @@ namespace aima.core.probability.mdp.search
      *            the state type.
      * @param <A>
      *            the action type.
+     *
+     * @author Donato Meoli
      */
     public class POMDPValueIteration<S, A>
     {

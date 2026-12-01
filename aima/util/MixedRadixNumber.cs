@@ -5,6 +5,7 @@ namespace aima.core.util
      * href="http://demonstrations.wolfram.com/MixedRadixNumberRepresentations/"
      * >Mixed Radix Number Representations.</a>
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Mike Stampone
      */

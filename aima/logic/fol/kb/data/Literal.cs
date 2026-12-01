@@ -9,6 +9,7 @@ namespace aima.core.logic.fol.kb.data
      * A literal is either an atomic sentence (a positive literal) or a negated
      * atomic sentence (a negative literal).
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

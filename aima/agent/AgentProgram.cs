@@ -6,6 +6,7 @@ namespace aima.core.agent
     * percept sequence to an action. Internally, the agent function for an
     * artificial agent will be implemented by an agent program.
     * 
+    * @author Shobhit Lamba
     * @author Ravi Mohan
     * @author Ciaran O'Reilly
     */

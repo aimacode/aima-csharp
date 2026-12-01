@@ -5,6 +5,7 @@ namespace aima.core.logic.fol
     /**
      * This class ensures unique standardize apart indexicals are created.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

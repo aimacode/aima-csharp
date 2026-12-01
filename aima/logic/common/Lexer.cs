@@ -6,6 +6,7 @@ namespace aima.core.logic.common
      * of characters to a sequence of tokens that are meaningful in the
      * representation language of interest.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      * @author Mike Stampone

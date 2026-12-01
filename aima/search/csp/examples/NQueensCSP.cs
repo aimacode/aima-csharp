@@ -5,6 +5,7 @@ namespace aima.core.search.csp.examples
      * queen in column i, and two queens must be neither in the same row nor on the
      * same diagonal.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class NQueensCSP : CSP<Variable, int>

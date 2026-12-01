@@ -16,6 +16,9 @@ namespace aima.test
     // Forward and backward chaining, SUBST, the conversion to CNF and
     // subsumption of chapter 9, after aima-java's FOLFCAskTest, FOLBCAskTest,
     // SubstVisitorTest, CNFConverterTest and SubsumptionEliminationTest.
+    /**
+     * @author Donato Meoli
+     */
     public class FirstOrderLogicTest
     {
         private static Predicate query(String predicate, Term term)

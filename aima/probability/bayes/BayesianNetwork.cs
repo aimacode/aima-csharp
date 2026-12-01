@@ -12,6 +12,7 @@ namespace aima.core.probability.bayes
      * quantifies the effect of the parents on the node. It can represent any
      * full joint probability distribution, and in many cases very concisely.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public interface BayesianNetwork

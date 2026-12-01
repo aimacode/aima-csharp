@@ -20,6 +20,7 @@ namespace aima.core.agent.impl.aprog
      * returns an action each time. It retains the complete percept sequence in
      * memory.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * @author Mike Stampone
      * 

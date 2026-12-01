@@ -9,6 +9,7 @@ namespace aima.core.logic.propositional.transformations
      * Eliminate =>, replacing &alpha; => &beta;<br>
      * with ~&alpha; | &beta;
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ruediger Lunde
      */

@@ -7,6 +7,7 @@ namespace aima.core.learning.inductive
     /**
      * A leaf of a decision tree, such as "Yes" or "No".
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      */
     public class ConstantDecisionTree : DecisionTree

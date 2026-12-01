@@ -38,6 +38,7 @@ namespace aima.core.probability.bayes.exact
      * <b>Note:</b> The implementation has been extended to handle queries with
      * multiple variables. <br>
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public class EnumerationAsk : BayesInference

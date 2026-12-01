@@ -39,6 +39,7 @@ namespace aima.core.search.csp.solver.inference
      * order); {@link #getChecks()} counts the consistency checks, as aima-python
      * does to compare AC-3 with AC-3b and AC-4.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class AC3Strategy<VAR, VAL> : InferenceStrategy<VAR, VAL> where VAR : Variable

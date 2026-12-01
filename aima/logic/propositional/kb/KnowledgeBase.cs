@@ -11,6 +11,7 @@ namespace aima.core.logic.propositional.kb
      * A knowledge base of sentences in propositional logic, which keeps also
      * their conjunctive normal form and the set of their proposition symbols.
      *
+     * @author Donato Meoli
      * @author Ravi Mohan
      * @author Mike Stampone
      */

@@ -5,6 +5,7 @@ namespace aima.core.agent
     * 
     * Figure 2.1 Agents interact with environments through sensors and actuators.
     * 
+    * @author Shobhit Lamba
     * @author Ravi Mohan
     * @author Ciaran O'Reilly
     */

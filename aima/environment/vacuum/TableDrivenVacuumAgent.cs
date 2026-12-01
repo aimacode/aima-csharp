@@ -13,6 +13,8 @@ namespace aima.core.environment.vacuum
      * and 3 which the agent meets when it starts from a dirty square. As in
      * aima-python's TableDrivenVacuumAgent, a percept sequence which is not in the
      * table gives NoOp, which ends the run in the {@link VacuumEnvironment}.
+     *
+     * @author Donato Meoli
      */
     public class TableDrivenVacuumAgent : AbstractAgent
     {

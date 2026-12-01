@@ -14,6 +14,9 @@ namespace aima.test
     // Resolution, demodulation and paramodulation of section 9.5, after
     // aima-python's test_fol_resolution and test_demodulation_and_paramodulation
     // (with the examples of aima-java's DemodulationTest and ParamodulationTest).
+    /**
+     * @author Donato Meoli
+     */
     public class FOLResolutionExtrasTest
     {
         private static FOLParser parserOf(string[] constants, string[] predicates, string[] functions)

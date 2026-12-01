@@ -10,6 +10,7 @@ namespace aima.core.search.nondeterministic
      * plan can be implemented as a sequence of actions followed by a list of
      * if-then-else statements, each of which leads to a further plan.
      * 
+     * @author Donato Meoli
      * @author Andrew Brown
      * @author Ruediger Lunde
      */

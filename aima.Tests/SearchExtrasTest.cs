@@ -23,7 +23,11 @@ using R = aima.core.environment.map.SimplifiedRoadMapOfPartOfRomania;
 
 namespace aima.test
 {
-    /** The search algorithms and problems of aima-python's search module missing before. */
+    /**
+     * The search algorithms and problems of aima-python's search module missing before.
+     *
+     * @author Donato Meoli
+     */
     public class SearchExtrasTest
     {
         private readonly Map romania = new R();

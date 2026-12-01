@@ -6,6 +6,7 @@ namespace aima.core.probability
      * The probabilistic beliefs of an agent about the current state of the
      * world, which it updates after each action and percept.
      *
+     * @author Donato Meoli
      * @author Ritwik Sharma
      * @author samagra
      */

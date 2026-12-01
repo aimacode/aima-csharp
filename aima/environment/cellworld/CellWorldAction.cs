@@ -13,6 +13,7 @@ namespace aima.core.environment.cellworld
      * 1, 'Left' x to decrease by 1, and 'Right' x to increase by 1 within a Cell
      * World.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

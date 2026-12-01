@@ -6,6 +6,7 @@ namespace aima.core.probability.domain
      * A domain over a countable and finite set of values, which have a
      * consistent ordering (whether they are ordered by value or not).
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public interface FiniteDomain : Domain

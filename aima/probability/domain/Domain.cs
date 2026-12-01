@@ -9,6 +9,7 @@ namespace aima.core.probability.domain
      * {2,...,12} and the domain of Die<sub>1</sub> is {1,...,6}. A Boolean
      * random variable has the domain {true, false}.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public interface Domain

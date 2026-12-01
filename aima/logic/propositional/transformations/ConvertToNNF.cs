@@ -8,6 +8,7 @@ namespace aima.core.logic.propositional.transformations
      * conjunction, disjunction, and negation are the only allowed boolean
      * connectives.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ruediger Lunde
      */

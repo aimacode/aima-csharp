@@ -7,6 +7,7 @@ namespace aima.core.search.framework.qsearch
      * Base class for queue-based search implementations, especially for {@link TreeSearch},
      * {@link GraphSearch}, and {@link BidirectionalSearch}.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      * @author Mike Stampone

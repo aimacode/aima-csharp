@@ -16,6 +16,8 @@ namespace aima.core.environment.tsp
      * of the cities not yet visited (the MST heuristic of the exercises of chapter 3), computed with
      * Kruskal's algorithm; this underestimates the cost of the rest of the tour,
      * so it is admissible.
+     *
+     * @author Donato Meoli
      */
     public class TravelingSalesmanProblem : Problem, ActionsFunction, ResultFunction, GoalTest, StepCostFunction,
         HeuristicFunction

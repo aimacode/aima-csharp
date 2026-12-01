@@ -3,6 +3,7 @@ namespace aima.core.search.framework
     /**
      * Stores key-value pairs for efficiency analysis.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Ruediger Lunde
      */

@@ -13,6 +13,7 @@ namespace aima.core.probability
      * are enumerated with the first variable varying slowest and the values of
      * each domain in their order, as in the tables of the book.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public interface CategoricalDistribution

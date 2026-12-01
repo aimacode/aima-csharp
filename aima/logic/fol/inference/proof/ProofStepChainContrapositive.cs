@@ -4,6 +4,7 @@ using aima.core.logic.fol.kb.data;
 namespace aima.core.logic.fol.inference.proof
 {
     /**
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

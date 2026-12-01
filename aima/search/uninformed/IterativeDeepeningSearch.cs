@@ -20,6 +20,7 @@ namespace aima.core.search.uninformed
      * limits. It terminates when a solution is found or if the depth-limited
      * search returns failure, meaning that no solution exists.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      * @author Ravi Mohan
      * @author Ciaran O'Reilly

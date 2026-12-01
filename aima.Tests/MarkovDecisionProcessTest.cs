@@ -9,6 +9,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class MarkovDecisionProcessTest
     {
         private const double DELTA_THRESHOLD = 1e-3;

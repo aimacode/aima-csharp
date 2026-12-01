@@ -3,6 +3,7 @@ namespace aima.core.search.csp.solver.inference
     /**
      * Implements forward checking. Constraints which are not binary are ignored.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class ForwardCheckingStrategy<VAR, VAL> : InferenceStrategy<VAR, VAL> where VAR : Variable

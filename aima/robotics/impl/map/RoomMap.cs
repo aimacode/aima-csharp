@@ -6,6 +6,8 @@ namespace aima.core.robotics.impl.map
      * A two-dimensional map for MONTE-CARLO-LOCALIZATION: a rectangular room
      * [0, width] &times; [0, height] with rectangular obstacles, whose walls
      * stop the rays of the range sensor.
+     *
+     * @author Donato Meoli
      */
     public class RoomMap : IMclMap<Pose2D, Angle, Move2D, RangeReading>
     {

@@ -12,6 +12,7 @@ namespace aima.core.search.csp
      * values.</li>
      * </ul>
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class CSP<VAR, VAL> where VAR : Variable

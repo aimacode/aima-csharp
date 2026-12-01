@@ -7,6 +7,7 @@ namespace aima.core.environment.wumpusworld
      * left or right by 90 degrees, Grab the gold, Shoot its only arrow in the
      * direction it is facing, and Climb out of the cave from square [1,1].
      *
+     * @author Donato Meoli
      * @author Federico Baron
      * @author Alessandro Daniele
      * @author Ciaran O'Reilly

@@ -11,6 +11,7 @@ namespace aima.core.search.informed
      * goal, on the grounds that this is likely to lead to a solution quickly.
      * Thus, it evaluates nodes by using just the heuristic function: f(n) = h(n).
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      * @author Ravi Mohan
      * @author Mike Stampone

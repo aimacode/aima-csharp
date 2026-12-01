@@ -14,6 +14,8 @@ namespace aima.core.environment.tictactoe
     ///     <para />
     ///     @author Federico Stella
     /// </remarks>
+    /// @author Donato Meoli
+    /// @author Federico Stella
     public class TicTacToeGame : Game<TicTacToeState, XYLocation, string>
     {
         public const double UTILITY_WIN = 1;

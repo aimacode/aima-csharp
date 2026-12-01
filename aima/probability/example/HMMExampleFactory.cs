@@ -8,6 +8,7 @@ namespace aima.core.probability.example
     /**
      * The hidden Markov models of the examples of the book.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      */

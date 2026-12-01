@@ -6,6 +6,9 @@ using Xunit;
 
 namespace aima.test.connectfour
 {
+    /**
+     * @author Federico Stella
+     */
     public class ConnectFourGameTest
     {
         private const string FullDrawnBoard =

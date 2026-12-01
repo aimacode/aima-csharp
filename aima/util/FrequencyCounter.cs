@@ -4,6 +4,7 @@ namespace aima.core.util
      * A utility class for keeping counts of objects. Will return 0 for any object
      * for which it has not recorded a count against.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Mike Stampone
      */

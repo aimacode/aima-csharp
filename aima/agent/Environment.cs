@@ -4,6 +4,7 @@ namespace aima.core.agent
      * An abstract description of possible discrete Environments in which Agent(s)
      * can perceive and act.
      * 
+     * @author Shobhit Lamba
      * @author Ravi Mohan
      * @author Ciaran O'Reilly
      * @author Mike Stampone

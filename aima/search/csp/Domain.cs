@@ -9,6 +9,7 @@ namespace aima.core.search.csp
      * been created. Domain restriction is implemented by replacement of old
      * domains by new domains.
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      */
     public class Domain<VAL> : IEnumerable<VAL>

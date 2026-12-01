@@ -46,6 +46,7 @@ namespace aima.core.logic.propositional.inference
      * a SAT solver (used, e.g., by SATPlan), which returns the (possibly
      * partial) model under which DPLL found every clause true.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      * @author Mike Stampone

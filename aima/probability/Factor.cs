@@ -10,6 +10,7 @@ namespace aima.core.probability
      * <b>factors</b>, one value for each assignment to their argument
      * variables, which are combined by the pointwise product and summed out.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public interface Factor

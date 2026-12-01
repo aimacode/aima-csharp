@@ -8,6 +8,9 @@ using Xunit;
 
 namespace aima.test
 {
+    /**
+     * @author Donato Meoli
+     */
     public class MonteCarloLocalizationTest
     {
         // a room of 10 x 6 with an obstacle that breaks its symmetries

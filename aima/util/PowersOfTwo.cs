@@ -18,6 +18,8 @@ namespace aima.core.util
      *
      * The generator yields 1, 2, 4, 8, ... for as long as it is asked; the
      * numbers are BigInteger, so they never overflow.
+     *
+     * @author Donato Meoli
      */
     public static class PowersOfTwo
     {

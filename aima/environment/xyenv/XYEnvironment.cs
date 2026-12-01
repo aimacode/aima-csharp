@@ -16,8 +16,8 @@ namespace aima.core.environment.xyenv
      * and whether its last move bumped, as the attributes {@link #LOCATION} and
      * {@link #BUMP} of a {@link DynamicPercept}.
      *
-     * @author Ravi Mohan
      * @author Donato Meoli
+     * @author Ravi Mohan
      */
     public class XYEnvironment : AbstractEnvironment
     {

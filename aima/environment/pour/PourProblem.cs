@@ -9,6 +9,8 @@ namespace aima.core.environment.pour
      * jug to its capacity, dump it, or pour it into another jug until the first
      * is empty or the second is full. The goal is reached when any jug holds one
      * of the goal levels. Every action costs 1.
+     *
+     * @author Donato Meoli
      */
     public class PourProblem : Problem, ActionsFunction, ResultFunction, GoalTest
     {

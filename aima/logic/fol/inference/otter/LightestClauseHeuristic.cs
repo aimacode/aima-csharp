@@ -8,6 +8,7 @@ namespace aima.core.logic.fol.inference.otter
      * sos and updates to that set so that it can maintain its own internal data
      * structures to allow for incremental re-calculation of the lightest clause.
      * 
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

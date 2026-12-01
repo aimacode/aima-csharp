@@ -8,6 +8,7 @@ namespace aima.test.adversarial
     ///     MAX moves in A with a1, a2, a3; MIN replies in B, C and D. The leaves hold
     ///     the utilities for MAX; MIN's utilities are their opposite.
     /// </summary>
+    /// @author Federico Stella
     public class Figure52Game : Game<string, string, string>
     {
         public const string MAX = "MAX";

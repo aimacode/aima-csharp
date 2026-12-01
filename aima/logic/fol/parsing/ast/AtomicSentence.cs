@@ -1,6 +1,7 @@
 namespace aima.core.logic.fol.parsing.ast
 {
     /**
+     * @author Shobhit Lamba
      * @author Ciaran O'Reilly
      * 
      */

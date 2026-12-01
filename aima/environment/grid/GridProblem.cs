@@ -12,6 +12,8 @@ namespace aima.core.environment.grid
      * {@link GridDirection#EIGHT}. Every step costs 1, and as a heuristic
      * function it gives the Manhattan distance to the goal, which is admissible
      * for the 4-connected grid.
+     *
+     * @author Donato Meoli
      */
     public class GridProblem : Problem, ActionsFunction, ResultFunction, HeuristicFunction
     {

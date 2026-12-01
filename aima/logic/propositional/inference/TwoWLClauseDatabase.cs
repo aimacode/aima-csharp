@@ -12,6 +12,8 @@ namespace aima.core.logic.propositional.inference
      * A literal is an int, 2 v for the positive literal of the variable v and
      * 2 v + 1 for the negative one; the value of a literal is 1 (true), 0
      * (false) or -1 (unassigned).
+     *
+     * @author Donato Meoli
      */
     public class TwoWLClauseDatabase
     {

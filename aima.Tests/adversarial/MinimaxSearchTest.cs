@@ -5,6 +5,9 @@ using Xunit;
 
 namespace aima.test.adversarial
 {
+    /**
+     * @author Federico Stella
+     */
     public class MinimaxSearchTest
     {
         private readonly MinimaxSearch<string, string, string> figure52 =

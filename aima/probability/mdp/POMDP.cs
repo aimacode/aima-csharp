@@ -22,6 +22,8 @@ namespace aima.core.probability.mdp
      *            the state type.
      * @param <A>
      *            the action type.
+     *
+     * @author Donato Meoli
      */
     public class POMDP<S, A>
     {

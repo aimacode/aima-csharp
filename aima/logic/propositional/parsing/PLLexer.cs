@@ -8,6 +8,7 @@ namespace aima.core.logic.propositional.parsing
      * A concrete implementation of a lexical analyzer for the propositional
      * language.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ravi Mohan
      * @author Mike Stampone

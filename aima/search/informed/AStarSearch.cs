@@ -11,6 +11,7 @@ namespace aima.core.search.informed
      * evaluates nodes by combining g(n), the cost to reach the node, and h(n),
      * the cost to get from the node to the goal: f(n) = g(n) + h(n).
      * 
+     * @author Donato Meoli
      * @author Ruediger Lunde
      * @author Ravi Mohan
      * @author Mike Stampone

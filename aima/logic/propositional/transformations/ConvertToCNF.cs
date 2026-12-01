@@ -7,6 +7,7 @@ namespace aima.core.logic.propositional.transformations
      * Sentence. A Sentence is in CNF if it is a conjunction of disjunction of
      * literals.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      * @author Ruediger Lunde
      */

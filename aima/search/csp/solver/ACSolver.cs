@@ -17,6 +17,8 @@ namespace aima.core.search.csp.solver
      * CSP, which is left untouched, but maps from the variables to their domains.
      * If GAC leaves some domain with more than one value, the first such domain
      * is split in two halves and each half is solved in turn.
+     *
+     * @author Donato Meoli
      */
     public class ACSolver<VAR, VAL> : CspSolver<VAR, VAL> where VAR : Variable
     {

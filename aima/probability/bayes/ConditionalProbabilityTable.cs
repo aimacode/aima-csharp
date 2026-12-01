@@ -11,6 +11,7 @@ namespace aima.core.probability.bayes
      * contains the conditional probability of each value of the node for a
      * <b>conditioning case</b>.
      *
+     * @author Donato Meoli
      * @author Ciaran O'Reilly
      */
     public interface ConditionalProbabilityTable : ConditionalProbabilityDistribution
