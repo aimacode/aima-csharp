@@ -282,5 +282,43 @@ namespace aima.test
             // FOIL with no positive examples learns no clause
             Assert.Empty(SmallFamily().foil(new List<Dictionary<string, string>>(), ParentNegative(), PARENT));
         }
+
+        [Fact]
+        public void LearnersOnContradictoryExamples()
+        {
+            // two examples with the same attributes and different goals: no
+            // hypothesis is consistent with both, so CURRENT-BEST-LEARNING
+            // fails and the version space collapses
+            List<KnowledgeExample> contradictory = new List<KnowledgeExample>
+            {
+                E(true, ("Pizza", "Yes"), ("Soda", "No")), E(false, ("Pizza", "Yes"), ("Soda", "No"))
+            };
+            Assert.Null(CurrentBestLearning.learn(contradictory, new Hypothesis(), new Random(1)));
+            Assert.Null(CurrentBestLearning.learn(contradictory, new Hypothesis(D(("Pizza", "Yes"))), new Random(1)));
+            Assert.Empty(aima.core.learning.knowledge.VersionSpaceLearning.learn(contradictory));
+        }
+
+        [Fact]
+        public void VersionSpaceOfNoExamples()
+        {
+            // every hypothesis is consistent with no examples: the version
+            // space holds at least the one always true and the one always false
+            List<Hypothesis> V = aima.core.learning.knowledge.VersionSpaceLearning.learn(new List<KnowledgeExample>());
+            Assert.Contains(new Hypothesis(), V);
+            Assert.Contains(new Hypothesis(D()), V);
+            Assert.True(V.Single(h => h.Equals(new Hypothesis(D()))).guess(PARTY[2]));
+            Assert.False(new Hypothesis().guess(PARTY[0]));
+        }
+
+        [Fact]
+        public void FOILWithoutNegativeExamples()
+        {
+            // nothing to exclude: the clause with an empty body covers all
+            // the positive examples
+            List<HornClause> clauses = SmallFamily().foil(ParentPositive(), new List<Dictionary<string, string>>(), PARENT);
+            Assert.Single(clauses);
+            Assert.Empty(clauses[0].getBody());
+            Assert.Equal(PARENT, clauses[0].getHead());
+        }
     }
 }
