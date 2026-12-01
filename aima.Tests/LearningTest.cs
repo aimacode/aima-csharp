@@ -391,5 +391,70 @@ namespace aima.test
             one.train(ds);
             Assert.Equal(new[] { 10, 2 }, one.test(ds));
         }
+
+        // Edge cases
+
+        [Fact]
+        public void InformationOfEmptyAndSingleExampleSets()
+        {
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            Assert.Equal(0.0, ds.emptyDataSet().getInformationFor(), 12);
+            Assert.Equal(0.0, ds.emptyDataSet().calculateGainFor("patrons"), 12);
+            Assert.Empty(ds.emptyDataSet().splitByAttribute("patrons"));
+            DataSet one = ds.emptyDataSet();
+            one.add(ds.getExample(0));
+            Assert.Equal(0.0, one.getInformationFor(), 12);
+            Assert.Equal(0.0, one.calculateGainFor("patrons"), 12);
+        }
+
+        [Fact]
+        public void LearnersOnASingleExample()
+        {
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            DataSet one = ds.emptyDataSet();
+            // x2 is a negative example
+            one.add(ds.getExample(1));
+            DecisionTreeLearner tree = new DecisionTreeLearner();
+            tree.train(one);
+            Assert.Equal(new ConstantDecisionTree(NO), tree.getDecisionTree());
+            MajorityLearner majority = new MajorityLearner();
+            majority.train(one);
+            Assert.Equal(NO, majority.predict(ds.getExample(0)));
+            DecisionListLearner dlist = new DecisionListLearner(YES, NO, new DLTestFactory());
+            dlist.train(one);
+            Assert.Equal(new[] { 1, 0 }, dlist.test(one));
+        }
+
+        [Fact]
+        public void DecisionListTestsOfSeveralAttributes()
+        {
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            DLTestFactory factory = new DLTestFactory();
+            // the 26 values give 26^2 - 74 ordered pairs of values of two
+            // different attributes, 74 being the pairs of the same attribute
+            Assert.Equal((26 * 26 - 74) / 2, factory.createDLTestsWithAttributeCount(ds, 2).Count);
+            Assert.Throws<ArgumentException>(() => factory.createDLTestsWithAttributeCount(ds, 0));
+            // all the attributes: one test for each example of the values
+            Assert.Equal(2 * 2 * 2 * 2 * 3 * 3 * 2 * 2 * 4 * 4,
+                factory.createDLTestsWithAttributeCount(ds, ds.getNonTargetAttributes().Count).Count);
+
+            // tests of one attribute are enough for the restaurant examples,
+            // so larger ones are never used
+            DecisionListLearner single = new DecisionListLearner(YES, NO, factory);
+            single.train(ds);
+            DecisionListLearner pairs = new DecisionListLearner(YES, NO, factory, 2);
+            pairs.train(ds);
+            Assert.Equal(single.getDecisionList().getTests(), pairs.getDecisionList().getTests());
+        }
+
+        [Fact]
+        public void ModelSelectionWithASingleSize()
+        {
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            SizeLearner learner = new SizeLearner();
+            new CrossValidation(0.1, 1).modelSelection(learner, ds, 3);
+            Assert.Equal(1, learner.size);
+            Assert.Equal(3 + 1, learner.sizesTried.Count);
+        }
     }
 }

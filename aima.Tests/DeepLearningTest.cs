@@ -215,5 +215,38 @@ namespace aima.test
             List<double> losses = autoencoder.getLosses();
             Assert.True(losses[losses.Count - 1] < losses[0]);
         }
+
+        // Edge cases
+
+        [Fact]
+        public void TrainingForZeroEpochsChangesNothing()
+        {
+            foreach (Optimizer optimizer in new Optimizer[]
+            {
+                new StochasticGradientDescent(0.1, 0, 1, new Random(1)), new Adam(0.1, 0, 1, random: new Random(1))
+            })
+            {
+                DenseLayer layer = new DenseLayer(2, 1, new Sigmoid(), new Random(1));
+                double[] before = (double[])layer.getWeights()[0].Clone();
+                DenseNetwork net = new DenseNetwork(new[] { layer });
+                List<double> losses = optimizer.train(net, new List<double[]> { new[] { 1.0, 0 } }, new List<double[]> { new[] { 1.0 } });
+                Assert.Empty(losses);
+                Assert.Equal(before, layer.getWeights()[0]);
+            }
+        }
+
+        [Fact]
+        public void NetworkWithoutLayersIsTheIdentity()
+        {
+            DenseNetwork net = new DenseNetwork(new List<DenseLayer>());
+            Assert.Equal(new[] { 0.5, -2 }, net.forward(new[] { 0.5, -2 }));
+            // a zero target already reached gives a zero loss
+            DenseLayer layer = new DenseLayer(1, 1, new Linear(), new Random(1));
+            layer.getWeights()[0][0] = 0;
+            layer.getWeights()[0][1] = 0;
+            new DenseNetwork(new[] { layer }).backPropagation(new List<double[]> { new[] { 3.0 } },
+                new List<double[]> { new[] { 0.0 } }, out double loss);
+            Assert.Equal(0, loss, 12);
+        }
     }
 }

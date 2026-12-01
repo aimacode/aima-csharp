@@ -285,5 +285,63 @@ namespace aima.test
             Assert.Throws<ArgumentException>(() => LearningCurve.learningCurve(() => new DecisionTreeLearner(), ds,
                 new[] { 40 }, 1, new Random(1)));
         }
+
+        // Edge cases
+
+        [Fact]
+        public void KNearestNeighborsTiesAndLargeK()
+        {
+            NumericDataSet ds = new NumericDataSet();
+            ds.add(new[] { 0.0 }, "a");
+            ds.add(new[] { 1.0 }, "a");
+            ds.add(new[] { 3.0 }, "b");
+            KNearestNeighborsLearner one = new KNearestNeighborsLearner(1);
+            one.train(ds);
+            // with k = 1 every training example is classified as itself
+            Assert.Equal(0.0, ds.errorRatio(one));
+            // a tie of votes goes to the nearest neighbor
+            KNearestNeighborsLearner two = new KNearestNeighborsLearner(2);
+            two.train(ds);
+            Assert.Equal("b", two.predict(new[] { 2.4 }));
+            // with k larger than the data set, the majority of all the examples
+            KNearestNeighborsLearner all = new KNearestNeighborsLearner(10);
+            all.train(ds);
+            Assert.Equal("a", all.predict(new[] { 3.0 }));
+        }
+
+        [Fact]
+        public void LinearRegressionOfASingleExample()
+        {
+            LinearRegression h = new LinearRegression(0.1, 2000, new Random(1));
+            h.train(new List<double[]> { new[] { 2.0 } }, new List<double> { 3.0 });
+            Assert.Equal(3.0, h.predict(new[] { 2.0 }), 6);
+        }
+
+        [Fact]
+        public void PerceptronOfASingleClass()
+        {
+            NumericDataSet ds = new NumericDataSet();
+            ds.add(new[] { 0.0, 1 }, "only");
+            ds.add(new[] { 1.0, 0 }, "only");
+            PerceptronLearner perceptron = new PerceptronLearner(0.1, 10, new Random(1));
+            perceptron.train(ds);
+            Assert.Single(perceptron.outputs(new[] { 5.0, 5 }));
+            Assert.Equal("only", perceptron.predict(new[] { -3.0, 7 }));
+        }
+
+        [Fact]
+        public void WeightedReplicateEdgeCases()
+        {
+            Assert.Empty(ReplicatedWeightedLearner.weightedReplicate("AB".ToList(), new List<double> { 1, 1 }, 0, new Random(0)));
+            // an element of weight 0 is never chosen
+            Assert.Equal(new List<char> { 'B', 'B', 'B' },
+                ReplicatedWeightedLearner.weightedReplicate("AB".ToList(), new List<double> { 0, 1 }, 3, new Random(0)));
+            // a single learner is the ensemble
+            DataSet ds = DataSetFactory.getRestaurantDataSet();
+            EnsembleLearner ensemble = new EnsembleLearner(new Learner[] { new MajorityLearner() });
+            ensemble.train(ds);
+            Assert.Equal(new[] { 6, 6 }, ensemble.test(ds));
+            Assert.Equal("Yes", EnsembleLearner.vote(new List<string> { "Yes" }));
+        }
     }
 }

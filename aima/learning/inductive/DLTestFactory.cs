@@ -11,26 +11,47 @@ namespace aima.core.learning.inductive
     public class DLTestFactory
     {
         /**
-         * @return a test attribute = value for each value of each attribute,
-         *         attributes and values in the order of the specification.
+         * @return a test attribute<sub>1</sub> = value<sub>1</sub> &and; ...
+         *         &and; attribute<sub>i</sub> = value<sub>i</sub> for each
+         *         set of i distinct attributes and each combination of their
+         *         values, attributes and values in the order of the
+         *         specification.
          */
         public virtual List<DLTest> createDLTestsWithAttributeCount(DataSet ds, int i)
         {
-            if (i != 1)
+            if (i < 1)
             {
-                throw new ArgumentException("For now DLTests with only 1 attribute can be created, not " + i);
+                throw new ArgumentException("DLTests need at least 1 attribute, not " + i);
             }
             List<DLTest> tests = new List<DLTest>();
-            foreach (String ntAttribute in ds.getNonTargetAttributes())
+            addTests(ds, ds.getNonTargetAttributes(), 0, i, new List<KeyValuePair<String, String>>(), tests);
+            return tests;
+        }
+
+        // adds the tests that extend the chosen pairs with attributes from
+        // the index from on
+        private static void addTests(DataSet ds, List<String> attributes, int from, int i,
+            List<KeyValuePair<String, String>> chosen, List<DLTest> tests)
+        {
+            if (chosen.Count == i)
             {
-                foreach (String ntaValue in ds.getPossibleAttributeValues(ntAttribute))
+                DLTest test = new DLTest();
+                foreach (KeyValuePair<String, String> av in chosen)
                 {
-                    DLTest test = new DLTest();
-                    test.add(ntAttribute, ntaValue);
-                    tests.Add(test);
+                    test.add(av.Key, av.Value);
+                }
+                tests.Add(test);
+                return;
+            }
+            for (int a = from; a < attributes.Count; a++)
+            {
+                foreach (String value in ds.getPossibleAttributeValues(attributes[a]))
+                {
+                    chosen.Add(new KeyValuePair<String, String>(attributes[a], value));
+                    addTests(ds, attributes, a + 1, i, chosen, tests);
+                    chosen.RemoveAt(chosen.Count - 1);
                 }
             }
-            return tests;
         }
     }
 }
