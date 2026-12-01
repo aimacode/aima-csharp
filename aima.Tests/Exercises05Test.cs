@@ -693,9 +693,20 @@ namespace aima.test
             setsSearch.maxValue(sets.getInitialState(), "X");
             Assert.Equal(262, setsSearch.getMetrics().getInt(MinimaxSearch<string, int, string>.METRICS_NODES_EXPANDED));
             // the largest N searched in 1 second, 1 minute and 1 hour at 2 GHz and 100 N
-            // instructions per node, visiting the whole tree or its square root
+            // instructions per node, visiting the whole tree or its square root (the size
+            // of the tree in doubles, as it exceeds a long beyond N = 20)
+            Func<int, double> size = k =>
+            {
+                double sum = 0, product = 1;
+                for (int i = 0; i <= k; i++)
+                {
+                    sum += product;
+                    product *= k - i;
+                }
+                return sum;
+            };
             Func<double, Func<double, double>, int> largest = (seconds, visited) =>
-                Enumerable.Range(1, 39).Where(k => visited(treeBound(k)) * 100 * k <= 2e9 * seconds).Max();
+                Enumerable.Range(1, 39).Where(k => visited(size(k)) * 100 * k <= 2e9 * seconds).Max();
             Assert.Equal(new List<int> { 9, 11, 12 }, new[] { 1.0, 60, 3600 }.Select(t => largest(t, s => s)).ToList());
             Assert.Equal(new List<int> { 14, 17, 20 }, new[] { 1.0, 60, 3600 }.Select(t => largest(t, Math.Sqrt)).ToList());
         }
