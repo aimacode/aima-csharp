@@ -84,21 +84,23 @@ namespace aima.core.probability.full
         /**
          * ENUMERATE-JOINT-ASK: the distribution of the query variable given
          * the evidence, obtained by summing out the hidden variables and
-         * normalizing.
+         * normalizing. When the query variable is also observed, the events
+         * X = x_i with x_i different from the observed value contradict the
+         * evidence and have probability 0, so all the probability goes to the
+         * observed value (equation 12.9).
          */
         public CategoricalDistribution enumerateJointAsk(RandomVariable X, params AssignmentProposition[] e)
         {
-            foreach (AssignmentProposition ap in e)
-            {
-                if (ap.getTermVariable().Equals(X))
-                {
-                    throw new ArgumentException("Query variable must be distinct from evidence");
-                }
-            }
             ProbabilityTable Q = new ProbabilityTable(X);
             IList<object> values = ((FiniteDomain)X.getDomain()).getPossibleValues();
+            AssignmentProposition observed = e.FirstOrDefault(ap => ap.getTermVariable().Equals(X));
             for (int i = 0; i < values.Count; i++)
             {
+                if (observed != null)
+                {
+                    Q.getValues()[i] = observed.getValue().Equals(values[i]) ? enumerateJoint(e) : 0;
+                    continue;
+                }
                 List<AssignmentProposition> extended = new List<AssignmentProposition>(e);
                 extended.Add(new AssignmentProposition(X, values[i]));
                 Q.getValues()[i] = enumerateJoint(extended.ToArray());
