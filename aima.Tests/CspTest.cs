@@ -296,7 +296,7 @@ namespace aima.test
             {
                 new FlexibleBacktrackingSolver<Variable, String>(),
                 new FlexibleBacktrackingSolver<Variable, String>().setAll(),
-                new MinConflictsSolver<Variable, String>(0, new Random(1)),
+                new MinConflictsSolver<Variable, String>(1, new Random(1)),
                 new TreeCspSolver<Variable, String>(),
             })
             {
@@ -304,6 +304,8 @@ namespace aima.test
                 Assert.NotNull(result);
                 Assert.Empty(result.getVariables());
             }
+            // with max_steps = 0 the loop of Figure 6.9 never runs: failure
+            Assert.Null(new MinConflictsSolver<Variable, String>(0, new Random(1)).solve(csp));
         }
 
         [Fact]
@@ -328,10 +330,13 @@ namespace aima.test
             csp.setDomain(X, colors);
             Assert.Equal("red", new FlexibleBacktrackingSolver<Variable, String>().solve(csp).getValue(X));
             Assert.Equal("red", new TreeCspSolver<Variable, String>().solve(csp).getValue(X));
-            // any value is a solution, even without steps
-            Assignment<Variable, String> result = new MinConflictsSolver<Variable, String>(0, new Random(1)).solve(csp);
+            // any value is a solution, found at the first step
+            Assignment<Variable, String> result = new MinConflictsSolver<Variable, String>(1, new Random(1)).solve(csp);
             Assert.NotNull(result);
             Assert.True(colors.contains(result.getValue(X)));
+            // but without steps the solution test never runs, and Figure 6.9
+            // returns failure
+            Assert.Null(new MinConflictsSolver<Variable, String>(0, new Random(1)).solve(csp));
         }
 
         [Fact]
