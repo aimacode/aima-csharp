@@ -394,6 +394,8 @@ namespace aima.test
                 assignment.add(X, "blue");
                 InferenceLog<Variable, String> log = inference.apply(csp, assignment, X);
                 Assert.False(log.inconsistencyFound());
+                log.undo(csp);
+                Assert.Equal(colors, csp.getDomain(X));
                 Assignment<Variable, String> result =
                     new FlexibleBacktrackingSolver<Variable, String>().set(inference).solve(csp);
                 Assert.Equal("green", result.getValue(X));
