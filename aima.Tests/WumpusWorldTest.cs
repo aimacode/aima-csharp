@@ -365,5 +365,116 @@ namespace aima.test
             Assert.Equal(new Room(1, 1), env.getAgentPosition(agent).getRoom());
             Assert.Empty(agent.getRisks());
         }
+    
+
+        [Fact]
+        public void RandomCaveKeepsTheStartFreeAndEverythingInsideTheCave()
+        {
+            for (int seed = 0; seed < 50; seed++)
+            {
+                WumpusCave cave = WumpusCave.random(4, 0.2, new System.Random(seed));
+                Assert.False(cave.isPit(new Room(1, 1)));
+                Assert.False(cave.isPit(cave.getGold()));
+                foreach (Room r in new[] { cave.getWumpus(), cave.getGold() })
+                {
+                    Assert.NotEqual(new Room(1, 1), r);
+                    Assert.InRange(r.getX(), 1, 4);
+                    Assert.InRange(r.getY(), 1, 4);
+                }
+                Assert.All(cave.getAllRooms().Where(cave.isPit), r => Assert.InRange(r.getX(), 1, 4));
+            }
+        }
+
+        [Fact]
+        public void WumpusEntailedLiteralsAgreeWithModelChecking()
+        {
+            // every world of a 3 x 3 cave: a set of pits and a wumpus square
+            const int n = 3;
+            var squares = new List<(int, int)>();
+            for (int x = 1; x <= n; x++)
+            {
+                for (int y = 1; y <= n; y++)
+                {
+                    squares.Add((x, y));
+                }
+            }
+            var random = new System.Random(7);
+            for (int trial = 0; trial < 5; trial++)
+            {
+                var pits = new HashSet<(int, int)>(squares.Skip(1).Where(s => random.NextDouble() < 0.3));
+                (int, int) wumpus = squares[1 + random.Next(squares.Count - 1)];
+                var literals = new Dictionary<(char, int, int), bool> { [('P', 1, 1)] = false, [('W', 1, 1)] = false };
+                foreach ((int, int) s in squares.OrderBy(q => random.Next()).Take(3))
+                {
+                    literals[('B', s.Item1, s.Item2)] = WumpusBeliefs.neighbours(s, n).Any(pits.Contains);
+                    literals[('S', s.Item1, s.Item2)] = WumpusBeliefs.neighbours(s, n).Contains(wumpus);
+                }
+                // the worlds consistent with the literals, by enumeration
+                var worlds = new List<(HashSet<(int, int)>, (int, int))>();
+                for (int mask = 0; mask < 1 << squares.Count; mask++)
+                {
+                    var p = new HashSet<(int, int)>(squares.Where((s, i) => (mask >> i & 1) == 1));
+                    foreach ((int, int) w in squares)
+                    {
+                        bool consistent = literals.All(l =>
+                        {
+                            (int, int) s = (l.Key.Item2, l.Key.Item3);
+                            switch (l.Key.Item1)
+                            {
+                                case 'P': return p.Contains(s) == l.Value;
+                                case 'W': return w.Equals(s) == l.Value;
+                                case 'B': return WumpusBeliefs.neighbours(s, n).Any(p.Contains) == l.Value;
+                                default: return WumpusBeliefs.neighbours(s, n).Contains(w) == l.Value;
+                            }
+                        });
+                        if (consistent)
+                        {
+                            worlds.Add((p, w));
+                        }
+                    }
+                }
+                Assert.NotEmpty(worlds);
+                var entailed = WumpusBeliefs.entailedLiterals(n, literals);
+                foreach ((int, int) s in squares)
+                {
+                    foreach (char kind in new[] { 'P', 'W' })
+                    {
+                        var values = worlds.Select(m => kind == 'P' ? m.Item1.Contains(s) : m.Item2.Equals(s))
+                            .Distinct().ToList();
+                        bool known = entailed.TryGetValue((kind, s.Item1, s.Item2), out bool v);
+                        if (values.Count == 1)
+                        {
+                            Assert.True(known && v == values[0], kind + "" + s);
+                        }
+                        else
+                        {
+                            Assert.False(known, kind + "" + s);
+                        }
+                    }
+                }
+            }
+        }
+
+        [Fact]
+        public void OneCnfWumpusAgentFirstMoves()
+        {
+            var nothing = new AgentPercept(false, false, false, false, false);
+            var breeze = new AgentPercept(false, true, false, false, false);
+            var agent = new OneCNFWumpusAgent(4);
+            // nothing in [1,1]: [2,1] and [1,2] are safe, and the agent heads east to [2,1]
+            Assert.Equal(WumpusAction.TURN_RIGHT, agent.execute(nothing));
+            Assert.True(agent.isSafe((2, 1)) && agent.isSafe((1, 2)));
+            Assert.Equal(WumpusAction.FORWARD, agent.execute(nothing));
+            Assert.Equal((2, 1), agent.getLocation());
+            // a breeze in [2,1]: P(3,1) | P(2,2), lost in 1-CNF
+            agent.execute(breeze);
+            Assert.False(agent.getBelief().ContainsKey(('P', 3, 1)));
+            Assert.False(agent.getBelief().ContainsKey(('P', 2, 2)));
+            agent = new OneCNFWumpusAgent(4, true);
+            agent.execute(nothing);
+            agent.execute(nothing);
+            agent.execute(breeze);
+            Assert.True(agent.getBelief()[('B', 2, 1)]);
+        }
     }
 }

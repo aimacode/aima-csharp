@@ -112,6 +112,41 @@ namespace aima.core.environment.wumpusworld
             return this;
         }
 
+        /**
+         * A random dimension x dimension cave: the wumpus and the gold in random
+         * rooms other than the start [1,1], and a pit with the given probability
+         * in every other room except the start and the gold.
+         */
+        public static WumpusCave random(int dimension, double pitProbability, Random random)
+        {
+            WumpusCave cave = new WumpusCave(dimension, dimension);
+            Room start = cave.getStart().getRoom();
+            Func<Room> room = () =>
+            {
+                while (true)
+                {
+                    Room r = new Room(random.Next(1, dimension + 1), random.Next(1, dimension + 1));
+                    if (!r.Equals(start))
+                    {
+                        return r;
+                    }
+                }
+            };
+            cave.setWumpus(room());
+            cave.setGold(room());
+            for (int x = 1; x <= dimension; x++)
+            {
+                for (int y = 1; y <= dimension; y++)
+                {
+                    if (random.NextDouble() < pitProbability)
+                    {
+                        cave.setPit(new Room(x, y), true);
+                    }
+                }
+            }
+            return cave;
+        }
+
         public void setWumpus(Room room)
         {
             wumpus = room;
