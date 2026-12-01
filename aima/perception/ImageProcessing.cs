@@ -254,7 +254,8 @@ namespace aima.core.perception
         /**
          * The sum of squared differences for optical flow: the shift (dx, dy)
          * of the second frame, cyclic and between -30 and 30 in each
-         * direction, that best matches the first one.
+         * direction, that best matches the first one, the smallest such shift
+         * when several match equally well.
          *
          * @param ssd
          *            on return, the sum of squared differences of the best
@@ -285,7 +286,9 @@ namespace aima.core.perception
                             diff += (pic1[i, j] - shifted) * (pic1[i, j] - shifted);
                         }
                     }
-                    if (diff < ssd)
+                    // among equal differences the smallest shift, so that
+                    // frames without motion (e.g. flat ones) have no flow
+                    if (diff < ssd || (diff == ssd && dx * dx + dy * dy < best.Item1 * best.Item1 + best.Item2 * best.Item2))
                     {
                         ssd = diff;
                         best = (dx, dy);
