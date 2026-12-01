@@ -70,5 +70,17 @@ namespace aima.test
             Assert.NotNull(solution);
             Assert.Empty(solution);
         }
+
+        [Fact]
+        public void DoublesTennisProblemWithAnUnreachableGoal()
+        {
+            // the ball is not a location, so nobody can go there: the search
+            // over the joint states fails
+            PlanningProblem tennis = PlanningProblemFactory.doublesTennisProblem();
+            PlanningProblem problem = new PlanningProblem(tennis.getInitialState(), Utils.parse("At(A,Ball)"),
+                tennis.getActionSchemas());
+            Assert.True(aima.core.search.framework.SearchUtils.isFailure(
+                new aima.core.search.uninformed.BreadthFirstSearch().search(new ForwardPlan(problem))));
+        }
     }
 }
