@@ -314,6 +314,20 @@ namespace aima.test
             Assert.All(gm.getResponsibilities(), row => Assert.Equal(1, row.Sum(), 9));
         }
 
+        [Fact]
+        public void EMGettersBeforeFitThrow()
+        {
+            NaiveBayesEM nb = new NaiveBayesEM(2);
+            Assert.Throws<InvalidOperationException>(() => nb.getResponsibilities());
+            Assert.Throws<InvalidOperationException>(() => nb.getWeights());
+            Assert.Throws<InvalidOperationException>(() => nb.getProbabilities());
+            GaussianMixtureEM gm = new GaussianMixtureEM(2);
+            Assert.Throws<InvalidOperationException>(() => gm.getResponsibilities());
+            Assert.Throws<InvalidOperationException>(() => gm.getWeights());
+            Assert.Throws<InvalidOperationException>(() => gm.getMeans());
+            Assert.Throws<InvalidOperationException>(() => gm.getCovariances());
+        }
+
         private static List<List<AssignmentProposition>> Umbrellas(params bool[] values)
         {
             return values.Select(v => new List<AssignmentProposition>
