@@ -117,8 +117,8 @@ namespace aima.core.learning.deep
      * <br>
      * <br>
      * A one-dimensional convolution layer: each channel of the input is
-     * convolved with the kernel of its unit (the same size of the input, as
-     * the "same" mode of numpy). The kernels start as Gaussian kernels with
+     * convolved with the kernel of its unit as in equation (21.8), the output
+     * having the size of the input. The kernels start as Gaussian kernels with
      * standard deviation 0.1, as in aima-python.
      *
      * @author Donato Meoli
@@ -151,33 +151,33 @@ namespace aima.core.learning.deep
         }
 
         /**
-         * @return the convolution of x with k, of the size of x and centered
-         *         on it; a kernel longer than x fits in no position of it, and,
-         *         as Figure 21.4 applies the kernel only where it fits, gives
-         *         the empty vector.
+         * The convolution of equation (21.8), z_i = sum_{j=1..l} k_j
+         * x_{j+i-(l+1)/2} for a kernel of length l. As in the book (footnote 4
+         * of chapter 21), the kernel is not flipped, i.e., this is the
+         * cross-correlation of signal processing, and as in Figure 21.5 the
+         * input is padded with zeros, so that z is as long as x also when k
+         * is longer than x. For an even l, (l+1)/2 is rounded down: the kernel
+         * covers one element more to the right of x_i than to the left, as the
+         * "same" padding of the deep-learning libraries.
+         *
+         * @return the convolution of x with k, of the length of x.
          */
         public static double[] convolve(double[] x, double[] k)
         {
-            if (k.Length > x.Length)
-            {
-                return new double[0];
-            }
-            int n = x.Length;
-            int offset = (Math.Min(x.Length, k.Length) - 1) / 2;
-            double[] full = new double[x.Length + k.Length - 1];
-            for (int t = 0; t < full.Length; t++)
+            int left = (k.Length - 1) / 2;
+            double[] z = new double[x.Length];
+            for (int i = 0; i < x.Length; i++)
             {
                 for (int j = 0; j < k.Length; j++)
                 {
-                    if (t - j >= 0 && t - j < x.Length)
+                    int t = i + j - left;
+                    if (t >= 0 && t < x.Length)
                     {
-                        full[t] += x[t - j] * k[j];
+                        z[i] += k[j] * x[t];
                     }
                 }
             }
-            double[] same = new double[n];
-            Array.Copy(full, offset, same, 0, n);
-            return same;
+            return z;
         }
 
         /**

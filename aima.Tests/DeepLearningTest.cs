@@ -115,7 +115,7 @@ namespace aima.test
         [Fact]
         public void ConvolutionPoolingAndNormalization()
         {
-            // the convolution of numpy in the "same" mode
+            // equation (21.8) with zero padding, on symmetric kernels
             Assert.Equal(new[] { 3.0, 6, 9, 12, 9 },
                 ConvLayer1D.convolve(new[] { 1.0, 2, 3, 4, 5 }, new[] { 1.0, 1, 1 }).Select(v => Math.Round(v, 9)));
             Assert.Equal(new[] { 2.0, 4, 6 },
@@ -259,9 +259,25 @@ namespace aima.test
             // zero padding
             Assert.Equal(new[] { 8.0 / 3, 4, 4, 4, 8.0 / 3 }.Select(v => Math.Round(v, 9)),
                 ConvLayer1D.convolve(new[] { 4.0, 4, 4, 4, 4 }, new[] { 1.0 / 3, 1.0 / 3, 1.0 / 3 }).Select(v => Math.Round(v, 9)));
-            // a kernel longer than the input fits nowhere (Figure 21.4)
-            Assert.Empty(ConvLayer1D.convolve(new[] { 1.0, 2 }, new[] { 1.0, 1, 1 }));
-            Assert.Empty(new ConvLayer1D(1, 3).forward(new[] { new[] { 1.0 } })[0]);
+            // a kernel longer than the input: equation (21.8) with zero padding
+            // still gives one value for each input
+            Assert.Equal(new[] { 3.0, 3 }, ConvLayer1D.convolve(new[] { 1.0, 2 }, new[] { 1.0, 1, 1 }));
+            Assert.Equal(new[] { 26.0, 20, 14 }, ConvLayer1D.convolve(new[] { 1.0, 2, 3 }, new[] { 1.0, 2, 3, 4, 5 }));
+            Assert.Equal(ConvLayer1D.gaussianKernel(3, 0.1)[1],
+                Assert.Single(new ConvLayer1D(1, 3).forward(new[] { new[] { 1.0 } })[0]), 12);
+        }
+
+        [Fact]
+        public void ConvolutionWithAnAsymmetricKernel()
+        {
+            // z_i = sum_j k_j x_{j+i-(l+1)/2} (equation 21.8): the kernel is not
+            // flipped
+            Assert.Equal(new[] { -2.0, -2, -2, 3 }, ConvLayer1D.convolve(new[] { 1.0, 2, 3, 4 }, new[] { 1.0, 0, -1 }));
+            // an even kernel covers one element more to the right of x_i than
+            // to the left
+            Assert.Equal(new[] { -1.0, -1, -1, 4 }, ConvLayer1D.convolve(new[] { 1.0, 2, 3, 4 }, new[] { 1.0, -1 }));
+            double[][] layer = new ConvLayer1D(new[] { new[] { 1.0, 0, -1 } }).forward(new[] { new[] { 1.0, 2, 3, 4 } });
+            Assert.Equal(new[] { -2.0, -2, -2, 3 }, layer[0]);
         }
 
         [Fact]
