@@ -7,7 +7,7 @@ namespace aima.core.util
      * initialization and can add new items whenever needed.
      * 
      * @author Shobhit Lamba
-     * @author R. Lunde
+     * @author Ruediger Lunde
      * @author Mike Stampone
      */
     public class LabeledGraph<VertexLabelType, EdgeLabelType>

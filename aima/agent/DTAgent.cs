@@ -30,7 +30,7 @@ namespace aima.core.agent
      *
      * @author Donato Meoli
      * @author Ritwik Sharma
-     * @author samagra
+     * @author Samagra Sharma
      */
     public abstract class DTAgent : AbstractAgent
     {

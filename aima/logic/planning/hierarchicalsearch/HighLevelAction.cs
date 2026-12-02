@@ -40,7 +40,7 @@ namespace aima.core.logic.planning.hierarchicalsearch
      * for the refinements of Go(Home, SFO).
      *
      * @author Donato Meoli
-     * @author samagra
+     * @author Samagra Sharma
      * @author Ruediger Lunde
      */
     public class HighLevelAction : ActionSchema

@@ -5,7 +5,7 @@ namespace aima.core.util
      * distinct elements of it.
      *
      * @author Donato Meoli
-     * @author samagra
+     * @author Samagra Sharma
      */
     public class PermutationGenerator
     {

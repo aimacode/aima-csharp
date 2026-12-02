@@ -6,7 +6,7 @@ namespace aima.core.environment.eightpuzzle
     /**
      * @author Shobhit Lamba
      * @author Ravi Mohan
-     * @author R. Lunde
+     * @author Ruediger Lunde
      */
     public class EightPuzzleBoard
     {

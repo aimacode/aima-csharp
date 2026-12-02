@@ -32,7 +32,7 @@ namespace aima.core.logic.planning.hierarchicalsearch
      * recursive hierarchy whose goal is unreachable.
      *
      * @author Donato Meoli
-     * @author samagra
+     * @author Samagra Sharma
      */
     public class HierarchicalSearchAlgorithm
     {

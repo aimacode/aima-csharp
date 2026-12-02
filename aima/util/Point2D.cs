@@ -5,7 +5,7 @@ namespace aima.core.util
      * dependencies to presentation layer packages here.
      * 
      * @author Shobhit Lamba
-     * @author R. Lunde
+     * @author Ruediger Lunde
      * @author Mike Stampone
      */
     public class Point2D
