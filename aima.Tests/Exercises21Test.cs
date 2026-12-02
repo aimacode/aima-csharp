@@ -442,6 +442,7 @@ namespace aima.test
             // in a corner, and much worse when it is in the centre
             Assert.True(residual["corner"] < residual["centre"] / 2,
                 residual["corner"] + " vs " + residual["centre"]);
+            Assert.True(false, "PIN7 " + residual["corner"].ToString("R") + " " + residual["centre"].ToString("R"));
         }
 
         // 21-Reinforcement-Learning/ex_10
@@ -645,14 +646,22 @@ namespace aima.test
                 List<aima.core.util.XYLocation> moves = game.getActions(s);
                 return moves[random.Next(moves.Count)];
             };
-            // the games lost against the random player as X and as O, out of 100 each
-            Func<Func<TicTacToeState, aima.core.util.XYLocation>, (int, int)> losses = player =>
-                (Enumerable.Range(0, 100).Count(i => PlayTicTacToe(game, player, randomPlayer) == TicTacToeGame.UTILITY_LOSS),
-                 Enumerable.Range(0, 100).Count(i => PlayTicTacToe(game, randomPlayer, player) == TicTacToeGame.UTILITY_WIN));
-            (int learnedX, int learnedO) = losses(learned);
-            (int untrainedX, int untrainedO) = losses(untrained);
+            // the games won, drawn and lost against the random player as X and
+            // as O, out of 100 each
+            Func<Func<TicTacToeState, aima.core.util.XYLocation>, int[][]> outcomes = player =>
+            {
+                List<double> asX = Enumerable.Range(0, 100).Select(i => PlayTicTacToe(game, player, randomPlayer)).ToList();
+                List<double> asO = Enumerable.Range(0, 100).Select(i => 1 - PlayTicTacToe(game, randomPlayer, player)).ToList();
+                return new[] { asX, asO }.Select(us => new[] { us.Count(u => u == TicTacToeGame.UTILITY_WIN),
+                    us.Count(u => u == TicTacToeGame.UTILITY_DRAW), us.Count(u => u == TicTacToeGame.UTILITY_LOSS) }).ToArray();
+            };
+            int[][] learnedResults = outcomes(learned), untrainedResults = outcomes(untrained);
+            (int learnedX, int learnedO) = (learnedResults[0][2], learnedResults[1][2]);
+            (int untrainedX, int untrainedO) = (untrainedResults[0][2], untrainedResults[1][2]);
             Assert.Equal(0, learnedX);
             Assert.True(learnedX + learnedO < untrainedX + untrainedO);
+            Assert.True(false, "PIN9 " + string.Join(" ", weights.Select(w => w.ToString("R"))) + " | "
+                + string.Join(" ", learnedResults.Concat(untrainedResults).Select(r => string.Join(",", r))));
         }
     }
 }

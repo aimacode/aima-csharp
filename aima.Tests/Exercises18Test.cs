@@ -760,6 +760,7 @@ namespace aima.test
             Tuple<ParameterizedLearner, double> result = validation.modelSelection(learner, ds, 3);
             Assert.Equal(err.IndexOf(err.Min()) + 1, learner.size);
             Assert.InRange(result.Item2, 0.0, 1.0);
+            Assert.True(false, "PIN32 " + string.Join(" ", err.Select(e => e.ToString("R"))) + " | " + result.Item2.ToString("R") + " " + learner.size);
         }
 
         // 18-Learning-From-Examples/ex_33
