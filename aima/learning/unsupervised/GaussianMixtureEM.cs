@@ -55,25 +55,14 @@ namespace aima.core.learning.unsupervised
             covariances = Enumerable.Range(0, k).Select(i => all.copy()).ToArray();
             responsibilities = new double[n][];
             double previous = double.NegativeInfinity;
+            if (maxIterations <= 0)
+            {
+                // no iteration: the responsibilities of the initial parameters
+                expectation(X);
+            }
             for (int iteration = 0; iteration < maxIterations; iteration++)
             {
-                // E-step
-                logLikelihood = 0;
-                for (int j = 0; j < n; j++)
-                {
-                    responsibilities[j] = new double[k];
-                    double sum = 0;
-                    for (int i = 0; i < k; i++)
-                    {
-                        responsibilities[j][i] = weights[i] * density(X[j], means[i], covariances[i]);
-                        sum += responsibilities[j][i];
-                    }
-                    for (int i = 0; i < k; i++)
-                    {
-                        responsibilities[j][i] /= sum;
-                    }
-                    logLikelihood += Math.Log(sum);
-                }
+                expectation(X);
                 // M-step
                 for (int i = 0; i < k; i++)
                 {
@@ -99,6 +88,27 @@ namespace aima.core.learning.unsupervised
             }
         }
 
+        // E-step: the responsibilities and the log likelihood of the data
+        private void expectation(List<double[]> X)
+        {
+            logLikelihood = 0;
+            for (int j = 0; j < X.Count; j++)
+            {
+                responsibilities[j] = new double[k];
+                double sum = 0;
+                for (int i = 0; i < k; i++)
+                {
+                    responsibilities[j][i] = weights[i] * density(X[j], means[i], covariances[i]);
+                    sum += responsibilities[j][i];
+                }
+                for (int i = 0; i < k; i++)
+                {
+                    responsibilities[j][i] /= sum;
+                }
+                logLikelihood += Math.Log(sum);
+            }
+        }
+
         public double[] getWeights()
         {
             return (double[])weights.Clone();
@@ -115,7 +125,9 @@ namespace aima.core.learning.unsupervised
         }
 
         /**
-         * @return for each point, P(C = i | x) for each component i.
+         * @return for each point, P(C = i | x) for each component i, at the
+         *         last E-step (with no iteration, those of the initial
+         *         parameters).
          */
         public double[][] getResponsibilities()
         {
@@ -258,29 +270,14 @@ namespace aima.core.learning.unsupervised
             theta = startProbabilities.Select(t => (double[])t.Clone()).ToArray();
             responsibilities = new double[n][];
             double previous = double.NegativeInfinity;
+            if (maxIterations <= 0)
+            {
+                // no iteration: the responsibilities of the initial parameters
+                expectation(X);
+            }
             for (int iteration = 0; iteration < maxIterations; iteration++)
             {
-                double logLikelihood = 0;
-                for (int j = 0; j < n; j++)
-                {
-                    responsibilities[j] = new double[k];
-                    double sum = 0;
-                    for (int i = 0; i < k; i++)
-                    {
-                        double p = weights[i];
-                        for (int f = 0; f < d; f++)
-                        {
-                            p *= X[j][f] ? theta[i][f] : 1 - theta[i][f];
-                        }
-                        responsibilities[j][i] = p;
-                        sum += p;
-                    }
-                    for (int i = 0; i < k; i++)
-                    {
-                        responsibilities[j][i] /= sum;
-                    }
-                    logLikelihood += Math.Log(sum);
-                }
+                double logLikelihood = expectation(X);
                 for (int i = 0; i < k; i++)
                 {
                     double count = 0;
@@ -325,9 +322,42 @@ namespace aima.core.learning.unsupervised
             return theta.Select(t => (double[])t.Clone()).ToArray();
         }
 
+        /**
+         * @return for each example, P(C = i | x) for each class i, at the
+         *         last E-step (with no iteration, those of the initial
+         *         parameters).
+         */
         public double[][] getResponsibilities()
         {
             return responsibilities.Select(r => (double[])r.Clone()).ToArray();
+        }
+
+        // E-step: the responsibilities, and the log likelihood of the data
+        private double expectation(List<bool[]> X)
+        {
+            int d = X[0].Length;
+            double logLikelihood = 0;
+            for (int j = 0; j < X.Count; j++)
+            {
+                responsibilities[j] = new double[k];
+                double sum = 0;
+                for (int i = 0; i < k; i++)
+                {
+                    double p = weights[i];
+                    for (int f = 0; f < d; f++)
+                    {
+                        p *= X[j][f] ? theta[i][f] : 1 - theta[i][f];
+                    }
+                    responsibilities[j][i] = p;
+                    sum += p;
+                }
+                for (int i = 0; i < k; i++)
+                {
+                    responsibilities[j][i] /= sum;
+                }
+                logLikelihood += Math.Log(sum);
+            }
+            return logLikelihood;
         }
 
         public override string ToString()
