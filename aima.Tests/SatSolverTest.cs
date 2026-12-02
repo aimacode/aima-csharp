@@ -153,6 +153,30 @@ namespace aima.test
             Assert.True(cdcl.isSatisfiable(parser.parse("(A | ~A) & (A | B)")));
         }
 
+        [Fact]
+        public void CDCLWithRepeatedLiteralsAndTautologies()
+        {
+            // test_cdcl_repeated_literals_and_tautologies of aima-python: a
+            // repeated literal would take both watches of its clause, and a
+            // tautology would watch the two literals of one symbol
+            PropositionSymbol a = new PropositionSymbol("A");
+            PropositionSymbol b = new PropositionSymbol("B");
+            Clause aab = new Clause(new Literal(a), new Literal(a), new Literal(b));
+            Assert.Equal(2, aab.getNumberLiterals());
+            Assert.True(new Clause(new Literal(a), new Literal(a, false)).isTautology());
+            CDCL cdcl = new CDCL();
+            Assert.Null(cdcl.solve(new HashSet<Clause> { new Clause(new Literal(a), new Literal(a)),
+                new Clause(new Literal(a, false)) }));
+            Model model = cdcl.solve(new HashSet<Clause> { new Clause(new Literal(a), new Literal(a, false)) });
+            Assert.NotNull(model);
+            Assert.Equal(new[] { a }, model.getAssignedSymbols());
+            model = cdcl.solve(new HashSet<Clause> { aab, new Clause(new Literal(a, false), new Literal(a, false)),
+                new Clause(new Literal(b, false), new Literal(new PropositionSymbol("C")), new Literal(b, false)),
+                new Clause(new Literal(a), new Literal(a, false), new Literal(new PropositionSymbol("C"))) });
+            Assert.NotNull(model);
+            Assert.True(model.satisfies(cnf("(A | B) & ~A & (~B | C)")));
+        }
+
         public static IEnumerable<object[]> Restarts()
         {
             yield return new object[] { RestartStrategies.NO_RESTART };
