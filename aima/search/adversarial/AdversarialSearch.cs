@@ -21,6 +21,13 @@ namespace aima.core.search.adversarial
         ///     Returns the action which appears to be the best for the player to move
         ///     in the given state.
         /// </summary>
+        /// <remarks>
+        ///     The book defines no decision in a terminal state (MINIMAX-SEARCH takes the argmax over
+        ///     ACTIONS(state), which is empty there), and the other ports return their failure value (None,
+        ///     null, nothing or the caller's noAction). Here the failure is an exception instead of
+        ///     <c>default(A)</c>, since for a value type the default may be a legal action (e.g., the column
+        ///     0 of Connect Four), and the caller could not tell it from a decision.
+        /// </remarks>
         /// <exception cref="ArgumentException">If the state is terminal or has no legal actions.</exception>
         A makeDecision(S state);
 
