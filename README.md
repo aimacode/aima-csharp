@@ -304,7 +304,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Authors
 
-In order of the lines they wrote in the current files: [Donato Meoli](https://github.com/dmeoli), [Shobhit Lamba](https://github.com/ShobhitLamba), [Federico Stella](https://github.com/ilceltico), [manu4rhyme](https://github.com/manu4rhyme); see also [all the contributors](https://github.com/aimacode/aima-csharp/graphs/contributors).
+In order of the lines they wrote in the current files: [Donato Meoli](https://github.com/dmeoli), [Shobhit Lamba](https://github.com/ShobhitLamba), [Federico Stella](https://github.com/ilceltico); see also [all the contributors](https://github.com/aimacode/aima-csharp/graphs/contributors).
 
 ## Other aimacode projects
 
