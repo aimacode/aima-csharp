@@ -295,6 +295,13 @@ namespace aima.test
             Assert.Equal(new[] { 0.6, 0.4 }, nb.getWeights());
             Assert.Equal(new[] { 0.2, 0.7 }, nb.getProbabilities()[0]);
             Assert.Equal(new[] { 0.9, 0.1 }, nb.getProbabilities()[1]);
+            // the responsibilities are those of the initial parameters, e.g.,
+            // the first example is in the first class with probability
+            // 0.6 * 0.2 * 0.3 / (0.6 * 0.2 * 0.3 + 0.4 * 0.9 * 0.9) = 0.1
+            double[][] r = nb.getResponsibilities();
+            Assert.Equal(3, r.Length);
+            Assert.Equal(0.036 / (0.036 + 0.324), r[0][0], 9);
+            Assert.All(r, row => Assert.Equal(1, row.Sum(), 9));
 
             List<double[]> points = new List<double[]> { new[] { 0.0, 0 }, new[] { 1.0, 0 }, new[] { 10.0, 0 } };
             GaussianMixtureEM gm = new GaussianMixtureEM(2, maxIterations: 0, random: new Random(3));
@@ -303,6 +310,8 @@ namespace aima.test
             // the means start at data points, the second the farthest from the first
             Assert.All(gm.getMeans(), m => Assert.Contains(points, p => p.SequenceEqual(m)));
             Assert.NotEqual(gm.getMeans()[0], gm.getMeans()[1]);
+            Assert.Equal(3, gm.getResponsibilities().Length);
+            Assert.All(gm.getResponsibilities(), row => Assert.Equal(1, row.Sum(), 9));
         }
 
         private static List<List<AssignmentProposition>> Umbrellas(params bool[] values)
