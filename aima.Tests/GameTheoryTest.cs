@@ -167,7 +167,22 @@ namespace aima.test
             var result = Mechanisms.vickreyAuction(new List<(string, double)> { ("a", 10), ("b", 8), ("c", 5) });
             Assert.Equal("a", result.winner);
             Assert.Equal(8, result.price);
-            Assert.Equal(7, Mechanisms.vickreyAuction(new List<(string, double)> { ("a", 7) }).price);
+            // a single bidder pays the reserve price, 0 by default
+            Assert.Equal(0, Mechanisms.vickreyAuction(new List<(string, double)> { ("a", 7) }).price);
+        }
+
+        [Fact]
+        public void VickreyAuctionWithReservePrice()
+        {
+            Assert.Equal(5, Mechanisms.vickreyAuction(new List<(string, double)> { ("a", 10) }, 5).price);
+            // a bid below the reserve price is not taken
+            Assert.Null(Mechanisms.vickreyAuction(new List<(string, double)> { ("a", 4) }, 5).winner);
+            // the second highest bid is below the reserve price, which the
+            // winner pays
+            var result = Mechanisms.vickreyAuction(new List<(string, double)> { ("a", 10), ("b", 3) }, 5);
+            Assert.Equal("a", result.winner);
+            Assert.Equal(5, result.price);
+            Assert.Equal(8, Mechanisms.vickreyAuction(new List<(string, double)> { ("a", 10), ("b", 8) }, 5).price);
         }
 
         [Fact]
