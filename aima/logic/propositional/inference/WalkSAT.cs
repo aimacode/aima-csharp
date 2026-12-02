@@ -54,6 +54,11 @@ namespace aima.core.logic.propositional.inference
         public Model walkSAT(IReadOnlySet<Clause> clauses, double p, int maxFlips)
         {
             assertLegalProbability(p);
+            // an empty clause is never satisfied, and has no symbol to flip
+            if (clauses.Any(c => c.isFalse()))
+            {
+                return null;
+            }
 
             // model <- a random assignment of true/false to the symbols in
             // clauses
