@@ -760,7 +760,11 @@ namespace aima.test
             Tuple<ParameterizedLearner, double> result = validation.modelSelection(learner, ds, 3);
             Assert.Equal(err.IndexOf(err.Min()) + 1, learner.size);
             Assert.InRange(result.Item2, 0.0, 1.0);
-            Assert.True(false, "PIN32 " + string.Join(" ", err.Select(e => e.ToString("R"))) + " | " + result.Item2.ToString("R") + " " + learner.size);
+            // the errors that System.Random gives with these seeds; the book fixes no outcome
+            double[] expected = { 11 / 18.0, 11 / 18.0, 11 / 18.0, 0.5, 11 / 18.0, 11 / 18.0 };
+            Assert.All(expected.Zip(err), p => Assert.Equal(p.First, p.Second, 12));
+            Assert.Equal(4, learner.size);
+            Assert.Equal(0.25, result.Item2, 12);
         }
 
         // 18-Learning-From-Examples/ex_33

@@ -442,7 +442,9 @@ namespace aima.test
             // in a corner, and much worse when it is in the centre
             Assert.True(residual["corner"] < residual["centre"] / 2,
                 residual["corner"] + " vs " + residual["centre"]);
-            Assert.True(false, "PIN7 " + residual["corner"].ToString("R") + " " + residual["centre"].ToString("R"));
+            // the residuals that System.Random gives with this seed; the book fixes no outcome
+            Assert.Equal(0.00688078620053221, residual["corner"], 12);
+            Assert.Equal(0.04617658580894957, residual["centre"], 12);
         }
 
         // 21-Reinforcement-Learning/ex_10
@@ -660,8 +662,13 @@ namespace aima.test
             (int untrainedX, int untrainedO) = (untrainedResults[0][2], untrainedResults[1][2]);
             Assert.Equal(0, learnedX);
             Assert.True(learnedX + learnedO < untrainedX + untrainedO);
-            Assert.True(false, "PIN9 " + string.Join(" ", weights.Select(w => w.ToString("R"))) + " | "
-                + string.Join(" ", learnedResults.Concat(untrainedResults).Select(r => string.Join(",", r))));
+            // the weights and the games that System.Random gives with this seed; the book fixes
+            // no outcome
+            double[] expected = { 0.03334435694588033, 0.09024824525589724, 0.36763698009135853, -0.09593397794290383,
+                0.5514228511328255, -0.08140711383819976, 0.06720727833091683, -1.278650908229834 };
+            Assert.All(expected.Zip(weights), p => Assert.Equal(p.First, p.Second, 12));
+            Assert.Equal(new[] { new[] { 98, 2, 0 }, new[] { 93, 7, 0 } }, learnedResults);
+            Assert.Equal(new[] { new[] { 96, 3, 1 }, new[] { 64, 17, 19 } }, untrainedResults);
         }
     }
 }
