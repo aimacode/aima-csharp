@@ -474,14 +474,15 @@ namespace aima.test
         // over the visited nonterminal cells, after 300 trials of each agent
         // from random starts
         private static double[] DueErrors(CellWorld<double> cw, HashSet<Cell<double>> terminals,
-            Dictionary<Cell<double>, ActionEnum> pi, Func<Cell<double>, double[]> features, Random random)
+            Dictionary<Cell<double>, ActionEnum> pi, Func<Cell<double>, double[]> features, Random random,
+            double alpha = 0.05, int trials = 300)
         {
             List<Cell<double>> starts = cw.getCells().Where(c => !terminals.Contains(c)).ToList();
             Dictionary<Cell<double>, double> truth =
                 PolicyEvaluation(new CellWorldEnvironment(cw, starts[0], terminals, random), pi);
             PassiveDUEAgent<Cell<double>, ActionEnum> tabular = new PassiveDUEAgent<Cell<double>, ActionEnum>(pi, 1.0);
-            LinearDUEAgent linear = new LinearDUEAgent(pi, features, 3, 0.05);
-            for (int i = 0; i < 300; i++)
+            LinearDUEAgent linear = new LinearDUEAgent(pi, features, 3, alpha);
+            for (int i = 0; i < trials; i++)
             {
                 Cell<double> start = starts[random.Next(starts.Count)];
                 new CellWorldEnvironment(cw, start, terminals, random).executeTrial(tabular);
@@ -536,7 +537,7 @@ namespace aima.test
             // as in the community answer: the mean absolute errors (tabular,
             // linear) w.r.t. the true utilities, with the features (1, x, y)
             // scaled to [0, 1]
-            Random random = new Random(7);
+            Random rng = new Random(7);
             Dictionary<string, double[]> errors = new Dictionary<string, double[]>();
             foreach ((string name, int gx, int gy) in new[] { ("corner", 10, 10), ("centre", 5, 5) })
             {
@@ -545,12 +546,21 @@ namespace aima.test
                 goal.setContent(1.0);
                 HashSet<Cell<double>> terminals = new HashSet<Cell<double>> { goal };
                 errors[name] = DueErrors(cw, terminals, OptimalPolicy(cw, terminals, 0.999, out _),
-                    c => new[] { 1, (c.getX() - 1) / 9.0, (c.getY() - 1) / 9.0 }, random);
+                    c => new[] { 1, (c.getX() - 1) / 9.0, (c.getY() - 1) / 9.0 }, rng);
             }
-            CellWorldEnvironment cwe = CellWorldEnvironment.createForFig17_1(random);
+            CellWorldEnvironment cwe = CellWorldEnvironment.createForFig17_1(rng);
             CellWorld<double> world = cwe.getCellWorld();
             errors["4x3"] = DueErrors(world, new HashSet<Cell<double>> { world.getCellAt(4, 3), world.getCellAt(4, 2) },
-                cwe.getPolicyOfFig17_2(), c => new[] { 1, (c.getX() - 1) / 3.0, (c.getY() - 1) / 2.0 }, random);
+                cwe.getPolicyOfFig17_2(), c => new[] { 1, (c.getX() - 1) / 3.0, (c.getY() - 1) / 2.0 }, rng);
+            foreach ((double alpha, int trials) in new[] { (0.01, 300), (0.05, 1000), (0.01, 1000) })
+            {
+                CellWorld<double> cw = new CellWorld<double>(10, 10, -0.04);
+                Cell<double> goal = cw.getCellAt(10, 10);
+                goal.setContent(1.0);
+                HashSet<Cell<double>> terminals = new HashSet<Cell<double>> { goal };
+                errors["corner " + alpha + " " + trials] = DueErrors(cw, terminals, OptimalPolicy(cw, terminals, 0.999, out _),
+                    c => new[] { 1, (c.getX() - 1) / 9.0, (c.getY() - 1) / 9.0 }, new Random(7), alpha, trials);
+            }
             Assert.True(false, string.Join(" ", errors.Select(e => e.Key + " " + string.Join(" ",
                 e.Value.Select(v => v.ToString("R"))))));
         }
