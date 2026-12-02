@@ -7,7 +7,7 @@ namespace aima.core.nlp.data.grammars
      * demonstrating CYK-PARSE.
      *
      * @author Donato Meoli
-     * @author Jonathon
+     * @author Jonathon Belotti
      */
     public class ProbCNFGrammarExamples
     {

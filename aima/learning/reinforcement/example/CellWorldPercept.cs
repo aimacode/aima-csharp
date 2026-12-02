@@ -7,7 +7,7 @@ namespace aima.core.learning.reinforcement.example
      * the cell, its content.
      *
      * @author Donato Meoli
-     * @author oreilly
+     * @author Ciaran O'Reilly
      */
     public class CellWorldPercept : PerceptStateReward<Cell<double>>
     {

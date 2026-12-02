@@ -33,7 +33,7 @@ namespace aima.core.probability
      * decision node of D are the actions of the agent.
      *
      * @author Donato Meoli
-     * @author samagra
+     * @author Samagra Sharma
      */
     public abstract class InformationGatheringAgent : AbstractAgent
     {

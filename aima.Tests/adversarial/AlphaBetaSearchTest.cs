@@ -7,6 +7,7 @@ namespace aima.test.adversarial
 {
     /**
      * @author Federico Stella
+     * @author Donato Meoli
      */
     public class AlphaBetaSearchTest
     {

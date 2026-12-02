@@ -7,7 +7,7 @@ namespace aima.core.environment.nqueens
      * the board.
      * 
      * @author Donato Meoli
-     * @author R. Lunde
+     * @author Ruediger Lunde
      */
     public class AttackingPairsHeuristic : HeuristicFunction
     {

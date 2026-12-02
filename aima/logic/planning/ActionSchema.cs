@@ -17,7 +17,7 @@ namespace aima.core.logic.planning
      * of section 10.2 (4th Edition: section 11.2) can search with it.
      *
      * @author Donato Meoli
-     * @author samagra
+     * @author Samagra Sharma
      * @author Ruediger Lunde
      */
     public class ActionSchema : aima.core.agent.Action

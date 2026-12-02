@@ -12,7 +12,7 @@ namespace aima.core.logic.planning
      * sorted, so that equal states have equal lists of fluents.
      *
      * @author Donato Meoli
-     * @author samagra
+     * @author Samagra Sharma
      * @author Ruediger Lunde
      */
     public class State

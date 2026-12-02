@@ -8,7 +8,7 @@ namespace aima.core.probability
      *
      * @author Donato Meoli
      * @author Ritwik Sharma
-     * @author samagra
+     * @author Samagra Sharma
      */
     public interface BeliefState
     {

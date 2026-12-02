@@ -49,7 +49,7 @@ namespace aima.core.learning.inductive
      * a given maximum.
      *
      * @author Donato Meoli
-     * @author samagra
+     * @author Samagra Sharma
      */
     public class CrossValidation
     {
