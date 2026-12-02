@@ -331,9 +331,22 @@ namespace aima.test
             Assert.Equal(umbrella.getTransitionModel().getRowPackedCopy(), same.getTransitionModel().getRowPackedCopy());
             Assert.Equal(umbrella.getPrior().getRowPackedCopy(), same.getPrior().getRowPackedCopy());
             Assert.Equal(umbrella.getSensorModel()[true].getRowPackedCopy(), same.getSensorModel()[true].getRowPackedCopy());
-            // no transition can be estimated without two observations
-            Assert.Throws<ArgumentException>(() => BaumWelch.learn(umbrella, Umbrellas(), 5));
-            Assert.Throws<ArgumentException>(() => BaumWelch.learn(umbrella, Umbrellas(true), 5));
+            // without observations the model is returned unchanged
+            HiddenMarkovModel unchanged = BaumWelch.learn(umbrella, Umbrellas(), 5);
+            Assert.Equal(umbrella.getTransitionModel().getRowPackedCopy(), unchanged.getTransitionModel().getRowPackedCopy());
+            Assert.Equal(umbrella.getPrior().getRowPackedCopy(), unchanged.getPrior().getRowPackedCopy());
+            Assert.Equal(umbrella.getSensorModel()[true].getRowPackedCopy(), unchanged.getSensorModel()[true].getRowPackedCopy());
+            // as test_baum_welch_without_observations_with_one_and_without_iterations
+            // of aima-python: with a single observation there is no transition
+            // to count, while the prior is the filtered P(R_1 | u_1) =
+            // <9/11, 2/11> and the umbrella is always seen
+            HiddenMarkovModel one = BaumWelch.learn(umbrella, Umbrellas(true), 5);
+            Assert.Equal(umbrella.getTransitionModel().getRowPackedCopy(), one.getTransitionModel().getRowPackedCopy());
+            Assert.Equal(9.0 / 11, one.getPrior().get(0, 0), 12);
+            Assert.Equal(2.0 / 11, one.getPrior().get(1, 0), 12);
+            Assert.Equal(1.0, one.getSensorModel()[true].get(0, 0), 12);
+            Assert.Equal(1.0, one.getSensorModel()[true].get(1, 1), 12);
+            Assert.Equal(0.0, one.getSensorModel()[false].get(0, 0), 12);
         }
     }
 }
