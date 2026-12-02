@@ -410,6 +410,93 @@ namespace aima.test
             return X.Select((r, k) => Math.Pow(r.Select((x, i) => x * theta[i]).Sum() - ys[k], 2)).Sum();
         }
 
+        // direct utility estimation with the linear function approximation
+        // U(s) = theta . features(s): at the end of each trial theta moves
+        // by Widrow-Hoff on the reward-to-go of each visited state, gamma = 1
+        private class LinearDUEAgent : ReinforcementAgent<Cell<double>, ActionEnum>
+        {
+            private readonly Dictionary<Cell<double>, ActionEnum> pi;
+            private readonly Func<Cell<double>, double[]> features;
+            private readonly double alpha;
+            private readonly List<Cell<double>> states = new List<Cell<double>>();
+            private readonly List<double> rewards = new List<double>();
+            public double[] theta;
+
+            public LinearDUEAgent(Dictionary<Cell<double>, ActionEnum> pi, Func<Cell<double>, double[]> features,
+                int n, double alpha)
+            {
+                this.pi = pi;
+                this.features = features;
+                this.alpha = alpha;
+                theta = new double[n];
+            }
+
+            public double Utility(Cell<double> s)
+            {
+                return theta.Zip(features(s), (t, f) => t * f).Sum();
+            }
+
+            public override ActionEnum? act(PerceptStateReward<Cell<double>> percept)
+            {
+                states.Add(percept.state());
+                rewards.Add(percept.reward());
+                if (pi.TryGetValue(percept.state(), out ActionEnum action))
+                {
+                    return action;
+                }
+                for (int i = 0; i < states.Count; i++)
+                {
+                    double error = rewards.Skip(i).Sum() - Utility(states[i]);
+                    double[] f = features(states[i]);
+                    for (int j = 0; j < theta.Length; j++)
+                    {
+                        theta[j] += alpha * error * f[j];
+                    }
+                }
+                states.Clear();
+                rewards.Clear();
+                return null;
+            }
+
+            public override Dictionary<Cell<double>, double> getUtility()
+            {
+                return new Dictionary<Cell<double>, double>();
+            }
+
+            public override void reset()
+            {
+                theta = new double[theta.Length];
+            }
+        }
+
+        // the mean absolute errors of the tabular and of the linear DUE
+        // estimates w.r.t. the utilities of the policy, and their mean gap,
+        // over the visited nonterminal cells, after 300 trials of each agent
+        // from random starts
+        private static double[] DueErrors(CellWorld<double> cw, HashSet<Cell<double>> terminals,
+            Dictionary<Cell<double>, ActionEnum> pi, Func<Cell<double>, double[]> features, Random random)
+        {
+            List<Cell<double>> starts = cw.getCells().Where(c => !terminals.Contains(c)).ToList();
+            Dictionary<Cell<double>, double> truth =
+                PolicyEvaluation(new CellWorldEnvironment(cw, starts[0], terminals, random), pi);
+            PassiveDUEAgent<Cell<double>, ActionEnum> tabular = new PassiveDUEAgent<Cell<double>, ActionEnum>(pi, 1.0);
+            LinearDUEAgent linear = new LinearDUEAgent(pi, features, 3, 0.05);
+            for (int i = 0; i < 300; i++)
+            {
+                Cell<double> start = starts[random.Next(starts.Count)];
+                new CellWorldEnvironment(cw, start, terminals, random).executeTrial(tabular);
+                new CellWorldEnvironment(cw, start, terminals, random).executeTrial(linear);
+            }
+            Dictionary<Cell<double>, double> U = tabular.getUtility();
+            List<Cell<double>> seen = U.Keys.Where(c => !terminals.Contains(c)).ToList();
+            return new[]
+            {
+                seen.Average(c => Math.Abs(U[c] - truth[c])),
+                seen.Average(c => Math.Abs(linear.Utility(c) - truth[c])),
+                seen.Average(c => Math.Abs(linear.Utility(c) - U[c]))
+            };
+        }
+
         // 21-Reinforcement-Learning/ex_7
         [Fact]
         public void Ch21Ex7TabularAndLinearDirectUtilityEstimation()
@@ -445,6 +532,41 @@ namespace aima.test
             // the residuals that System.Random gives with this seed; the book fixes no outcome
             Assert.Equal(0.00688078620053221, residual["corner"], 12);
             Assert.Equal(0.04617658580894957, residual["centre"], 12);
+
+            // as in the community answer: the mean absolute errors (tabular,
+            // linear) w.r.t. the true utilities, with the features (1, x, y)
+            // scaled to [0, 1]
+            Random rng = new Random(7);
+            Dictionary<string, double[]> errors = new Dictionary<string, double[]>();
+            foreach ((string name, int gx, int gy) in new[] { ("corner", 10, 10), ("centre", 5, 5) })
+            {
+                CellWorld<double> cw = new CellWorld<double>(10, 10, -0.04);
+                Cell<double> goal = cw.getCellAt(gx, gy);
+                goal.setContent(1.0);
+                HashSet<Cell<double>> terminals = new HashSet<Cell<double>> { goal };
+                errors[name] = DueErrors(cw, terminals, OptimalPolicy(cw, terminals, 0.999, out _),
+                    c => new[] { 1, (c.getX() - 1) / 9.0, (c.getY() - 1) / 9.0 }, rng);
+            }
+            CellWorldEnvironment cwe = CellWorldEnvironment.createForFig17_1(rng);
+            CellWorld<double> world = cwe.getCellWorld();
+            errors["4x3"] = DueErrors(world, new HashSet<Cell<double>> { world.getCellAt(4, 3), world.getCellAt(4, 2) },
+                cwe.getPolicyOfFig17_2(), c => new[] { 1, (c.getX() - 1) / 3.0, (c.getY() - 1) / 2.0 }, rng);
+            // U is about linear in x and y with the goal in the corner, not in
+            // the middle: there the linear estimates are better than the
+            // tabular ones and close to them, elsewhere worse
+            Assert.True(errors["corner"][1] < errors["corner"][0]);
+            Assert.True(errors["centre"][1] > errors["centre"][0]);
+            Assert.True(errors["4x3"][1] > errors["4x3"][0]);
+            Assert.True(errors["corner"][2] < errors["centre"][2] / 2);
+            // the errors that System.Random gives with this seed; they cannot
+            // equal those of aima-python, (0.044, 0.020), (0.030, 0.145) and
+            // (0.076, 0.117)
+            Assert.Equal(0.025843327257733157, errors["corner"][0], 12);
+            Assert.Equal(0.017352727694922174, errors["corner"][1], 12);
+            Assert.Equal(0.02086142206264032, errors["centre"][0], 12);
+            Assert.Equal(0.16438014334210116, errors["centre"][1], 12);
+            Assert.Equal(0.041057102088330986, errors["4x3"][0], 12);
+            Assert.Equal(0.1251700913555492, errors["4x3"][1], 12);
         }
 
         // 21-Reinforcement-Learning/ex_10
