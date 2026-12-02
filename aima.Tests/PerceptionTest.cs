@@ -298,6 +298,43 @@ namespace aima.test
         }
 
         [Fact]
+        public void OpticalFlowWithNoShiftAllowed()
+        {
+            // with a largest shift of 0 only the frames as they are compared,
+            // as the test of sum_squared_difference with max_shift=0 in
+            // aima-julia: a moved frame has no flow and the difference it
+            // leaves
+            Random random = new Random(4);
+            double[,] pic = new double[6, 6];
+            for (int i = 0; i < 6; i++)
+            {
+                for (int j = 0; j < 6; j++)
+                {
+                    pic[i, j] = random.Next(256);
+                }
+            }
+            Assert.Equal((0, 0), ImageProcessing.sumSquaredDifference(pic, pic, out double ssd, 0));
+            Assert.Equal(0, ssd);
+            double[,] moved = new double[6, 6];
+            double expected = 0;
+            for (int i = 0; i < 6; i++)
+            {
+                for (int j = 0; j < 6; j++)
+                {
+                    moved[i, j] = pic[(i + 5) % 6, j];
+                    expected += (pic[i, j] - moved[i, j]) * (pic[i, j] - moved[i, j]);
+                }
+            }
+            Assert.Equal((0, 0), ImageProcessing.sumSquaredDifference(pic, moved, out ssd, 0));
+            Assert.Equal(expected, ssd);
+            Assert.True(ssd > 0);
+            // with a shift of 1 allowed the motion of one row is found
+            Assert.Equal((-1, 0), ImageProcessing.sumSquaredDifference(pic, moved, out ssd, 1));
+            Assert.Equal(0, ssd);
+            Assert.Throws<ArgumentException>(() => ImageProcessing.sumSquaredDifference(pic, pic, out ssd, -1));
+        }
+
+        [Fact]
         public void SegmentationOfASinglePixelAndOfAConstantImage()
         {
             double[,] pixel = { { 42 } };
