@@ -20,28 +20,32 @@ namespace aima.core.gametheory
     public static class Mechanisms
     {
         /**
+         * A sealed-bid second-price auction (Section 18.4): a bid below the
+         * reserve price of the seller is not taken, and the highest bidder
+         * wins and pays the second highest bid, but never less than the
+         * reserve; so a single bidder pays the reserve price, 0 by default.
+         *
          * @return the highest bidder (the first one in case of ties) and the
-         *         price it pays, the second highest bid (its own bid if it is
-         *         the only bidder); with no bids nothing is sold, and the
-         *         winner is default(B) at price 0 (the book does not discuss
-         *         this case).
+         *         price it pays; if no bid reaches the reserve price nothing
+         *         is sold, and the winner is default(B) at price 0.
          */
-        public static (B winner, double price) vickreyAuction<B>(List<(B bidder, double bid)> bids)
+        public static (B winner, double price) vickreyAuction<B>(List<(B bidder, double bid)> bids, double reserve = 0)
         {
-            if (bids.Count == 0)
+            List<(B bidder, double bid)> valid = bids.Where(b => b.bid >= reserve).ToList();
+            if (valid.Count == 0)
             {
                 return (default(B), 0.0);
             }
-            (B bidder, double bid) winner = bids[0];
-            foreach ((B bidder, double bid) b in bids)
+            (B bidder, double bid) winner = valid[0];
+            foreach ((B bidder, double bid) b in valid)
             {
                 if (b.bid > winner.bid)
                 {
                     winner = b;
                 }
             }
-            List<double> ranked = bids.Select(b => b.bid).OrderByDescending(x => x).ToList();
-            double price = ranked.Count > 1 ? ranked[1] : ranked[0];
+            List<double> ranked = valid.Select(b => b.bid).OrderByDescending(x => x).ToList();
+            double price = ranked.Count > 1 ? Math.Max(reserve, ranked[1]) : reserve;
             return (winner.bidder, price);
         }
 
