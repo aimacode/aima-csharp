@@ -51,7 +51,10 @@ namespace aima.core.learning.unsupervised
             int d = X[0].Length;
             weights = Enumerable.Repeat(1.0 / k, k).ToArray();
             means = initialMeans(X);
-            Matrix all = covariance(X, Enumerable.Repeat(1.0, n).ToArray(), mean(X), n - 1);
+            // regularized as the covariances of the M-step, so that a feature
+            // constant in the data does not make it singular
+            Matrix all = covariance(X, Enumerable.Repeat(1.0, n).ToArray(), mean(X), n - 1)
+                .plus(Matrix.identity(d, d).times(1e-6));
             covariances = Enumerable.Range(0, k).Select(i => all.copy()).ToArray();
             responsibilities = new double[n][];
             double previous = double.NegativeInfinity;
