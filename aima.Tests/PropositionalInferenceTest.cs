@@ -440,6 +440,32 @@ namespace aima.test
             }
         }
 
+        [Theory]
+        [InlineData("False", false)]
+        [InlineData("True", true)]
+        [InlineData("A & False", false)]
+        [InlineData("A | False", true)]
+        [InlineData("A | True", true)]
+        [InlineData("~False", true)]
+        public void TheConstantsTrueAndFalseInsideASentence(string sentence, bool satisfiable)
+        {
+            IReadOnlySet<Clause> clauses = ConvertToConjunctionOfClauses.apply(parser.parse(sentence)).getClauses();
+            // False drops out of a clause and True makes it a tautology, so the
+            // CNF has the empty clause exactly when the sentence is unsatisfiable
+            Assert.Equal(!satisfiable, clauses.Any(c => c.isFalse()));
+            foreach (bool optimized in new[] { false, true })
+            {
+                Assert.Equal(satisfiable, newDPLL(optimized).solve(clauses) != null);
+            }
+            Assert.Equal(satisfiable, new CDCL().solve(clauses) != null);
+            foreach (double p in new[] { 0.0, 0.5, 1.0 })
+            {
+                Assert.Equal(satisfiable, new WalkSAT(new Random(1)).walkSAT(clauses, p, 100) != null);
+            }
+            // a sentence is unsatisfiable when it entails False
+            Assert.Equal(!satisfiable, new PLResolution().isEntailed(kbOf(sentence), PropositionSymbol.FALSE));
+        }
+
         [Fact]
         public void SATPlanReturnsTheEmptyPlanWhenTheGoalHoldsInitially()
         {
