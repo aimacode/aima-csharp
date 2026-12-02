@@ -26,15 +26,24 @@ namespace aima.test
         [Fact]
         public void Convolution()
         {
-            // the "same" mode of scipy.signal.convolve2d
+            // equation (21.8) along both dimensions, the kernel not flipped:
+            // the extra column of [1, -1] lies to the right, z_{i,j} = x_{i,j} -
+            // x_{i,j+1}
             double[,] image = { { 1, 2, 3 }, { 4, 5, 6 } };
             double[,] c = ImageProcessing.convolve2D(image, new double[,] { { 1, -1 } });
-            Assert.Equal(new double[] { 1, 1, 1 }, Row(c, 0));
-            Assert.Equal(new double[] { 4, 1, 1 }, Row(c, 1));
+            Assert.Equal(new double[] { -1, -1, 3 }, Row(c, 0));
+            Assert.Equal(new double[] { -1, -1, 6 }, Row(c, 1));
+            // an impulse gives the kernel rotated by 180 degrees
             double[,] box = ImageProcessing.convolve2D(new double[,] { { 0, 0, 0 }, { 0, 1, 0 }, { 0, 0, 0 } },
                 new double[,] { { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 } });
-            Assert.Equal(new double[] { 1, 2, 3 }, Row(box, 0));
-            Assert.Equal(new double[] { 7, 8, 9 }, Row(box, 2));
+            Assert.Equal(new double[] { 9, 8, 7 }, Row(box, 0));
+            Assert.Equal(new double[] { 3, 2, 1 }, Row(box, 2));
+            // a kernel larger than the image: the result has the size of the
+            // image
+            double[,] big = ImageProcessing.convolve2D(new double[,] { { 1, 2 } },
+                new double[,] { { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 } });
+            Assert.Equal(new double[] { 3, 3 }, Row(big, 0));
+            Assert.Equal(1, big.GetLength(0));
             double[,] g = ImageProcessing.gaussianKernel2D();
             Assert.Equal(1, g.Cast<double>().Sum(), 12);
             Assert.True(g[1, 1] > g[0, 1] && g[0, 1] > g[0, 0]);
@@ -63,9 +72,11 @@ namespace aima.test
                 Assert.Equal(0, values.Min(), 9);
                 Assert.Equal(255, values.Max(), 9);
                 // the rows inside are the same, and the response at the step
-                // differs from the one in the flat region
+                // differs from the one in the flat region (at column 2, the
+                // last before the step: the kernel [1, -1], not flipped, gives
+                // x_{i,2} - x_{i,3} there)
                 Assert.Equal(Row(edges, 2), Row(edges, 3));
-                Assert.NotEqual(edges[2, 0], edges[2, 3]);
+                Assert.NotEqual(edges[2, 0], edges[2, 2]);
             }
         }
 
@@ -244,7 +255,9 @@ namespace aima.test
                 double[,] edges = detector(gray);
                 Assert.Equal(edges[5, 2], edges[5, 9], 9);
                 Assert.Equal(edges[5, 2], edges[6, 3], 9);
-                Assert.NotEqual(edges[5, 2], edges[5, 6], 9);
+                // at column 5, the last before the step (eq. 21.8, the kernel
+                // not flipped)
+                Assert.NotEqual(edges[5, 2], edges[5, 5], 9);
             }
             // the 1 x 1 identity kernel leaves the image as it is
             double[,] picture = { { 1, 2 }, { 3, 4 } };

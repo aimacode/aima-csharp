@@ -53,9 +53,15 @@ namespace aima.core.perception
         }
 
         /**
+         * The convolution of equation (21.8) along both dimensions, i.e.,
+         * z_{i,j} = sum_{p,q} k_{p,q} x_{p+i-(P+1)/2, q+j-(Q+1)/2} for a
+         * kernel of P rows and Q columns, with the conventions of
+         * ConvLayer1D.convolve: the kernel is not flipped, the image is padded
+         * with zeros, and the extra element of an even side of the kernel lies
+         * below and to the right.
+         *
          * @return the two-dimensional convolution of the image with the
-         *         kernel, of the size of the image and centered on it (the
-         *         "same" mode of scipy).
+         *         kernel, of the size of the image.
          */
         public static double[,] convolve2D(double[,] image, double[,] kernel)
         {
@@ -63,25 +69,23 @@ namespace aima.core.perception
             int N = image.GetLength(1);
             int P = kernel.GetLength(0);
             int Q = kernel.GetLength(1);
-            int offsetRow = (P - 1) / 2;
-            int offsetCol = (Q - 1) / 2;
+            int top = (P - 1) / 2;
+            int left = (Q - 1) / 2;
             double[,] result = new double[M, N];
             for (int i = 0; i < M; i++)
             {
                 for (int j = 0; j < N; j++)
                 {
-                    int fi = i + offsetRow;
-                    int fj = j + offsetCol;
                     double sum = 0;
                     for (int p = 0; p < P; p++)
                     {
                         for (int q = 0; q < Q; q++)
                         {
-                            int r = fi - p;
-                            int c = fj - q;
+                            int r = i + p - top;
+                            int c = j + q - left;
                             if (r >= 0 && r < M && c >= 0 && c < N)
                             {
-                                sum += image[r, c] * kernel[p, q];
+                                sum += kernel[p, q] * image[r, c];
                             }
                         }
                     }
