@@ -114,16 +114,19 @@ namespace aima.core.learning.unsupervised
 
         public double[] getWeights()
         {
+            checkFitted();
             return (double[])weights.Clone();
         }
 
         public double[][] getMeans()
         {
+            checkFitted();
             return means.Select(m => (double[])m.Clone()).ToArray();
         }
 
         public Matrix[] getCovariances()
         {
+            checkFitted();
             return covariances.Select(c => c.copy()).ToArray();
         }
 
@@ -134,7 +137,17 @@ namespace aima.core.learning.unsupervised
          */
         public double[][] getResponsibilities()
         {
+            checkFitted();
             return responsibilities.Select(r => (double[])r.Clone()).ToArray();
+        }
+
+        // the parameters exist only once fit has run
+        private void checkFitted()
+        {
+            if (responsibilities == null)
+            {
+                throw new InvalidOperationException("call fit first");
+            }
         }
 
         /**
@@ -313,6 +326,7 @@ namespace aima.core.learning.unsupervised
 
         public double[] getWeights()
         {
+            checkFitted();
             return (double[])weights.Clone();
         }
 
@@ -322,6 +336,7 @@ namespace aima.core.learning.unsupervised
          */
         public double[][] getProbabilities()
         {
+            checkFitted();
             return theta.Select(t => (double[])t.Clone()).ToArray();
         }
 
@@ -332,7 +347,17 @@ namespace aima.core.learning.unsupervised
          */
         public double[][] getResponsibilities()
         {
+            checkFitted();
             return responsibilities.Select(r => (double[])r.Clone()).ToArray();
+        }
+
+        // the parameters exist only once fit has run
+        private void checkFitted()
+        {
+            if (responsibilities == null)
+            {
+                throw new InvalidOperationException("call fit first");
+            }
         }
 
         // E-step: the responsibilities, and the log likelihood of the data
