@@ -257,17 +257,25 @@ namespace aima.core.perception
 
         /**
          * The sum of squared differences for optical flow: the shift (dx, dy)
-         * of the second frame, cyclic and between -30 and 30 in each
-         * direction, that best matches the first one, the smallest such shift
-         * when several match equally well.
+         * of the second frame, cyclic and between -maxShift and maxShift in
+         * each direction, that best matches the first one, the smallest such
+         * shift when several match equally well.
          *
          * @param ssd
          *            on return, the sum of squared differences of the best
          *            shift.
+         * @param maxShift
+         *            the largest shift tried in each direction, 30 by
+         *            default; with 0 only the frames as they are compared.
          * @return the best shift, by rows and columns.
          */
-        public static (int dx, int dy) sumSquaredDifference(double[,] pic1, double[,] pic2, out double ssd)
+        public static (int dx, int dy) sumSquaredDifference(double[,] pic1, double[,] pic2, out double ssd,
+            int maxShift = 30)
         {
+            if (maxShift < 0)
+            {
+                throw new ArgumentException("The largest shift cannot be negative.");
+            }
             int rows = pic1.GetLength(0);
             int cols = pic1.GetLength(1);
             if (rows != pic2.GetLength(0) || cols != pic2.GetLength(1))
@@ -276,9 +284,9 @@ namespace aima.core.perception
             }
             ssd = double.PositiveInfinity;
             (int, int) best = (0, 0);
-            for (int dx = -30; dx <= 30; dx++)
+            for (int dx = -maxShift; dx <= maxShift; dx++)
             {
-                for (int dy = -30; dy <= 30; dy++)
+                for (int dy = -maxShift; dy <= maxShift; dy++)
                 {
                     double diff = 0;
                     for (int i = 0; i < rows; i++)
