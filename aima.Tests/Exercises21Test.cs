@@ -474,15 +474,14 @@ namespace aima.test
         // over the visited nonterminal cells, after 300 trials of each agent
         // from random starts
         private static double[] DueErrors(CellWorld<double> cw, HashSet<Cell<double>> terminals,
-            Dictionary<Cell<double>, ActionEnum> pi, Func<Cell<double>, double[]> features, Random random,
-            double alpha = 0.05, int trials = 300)
+            Dictionary<Cell<double>, ActionEnum> pi, Func<Cell<double>, double[]> features, Random random)
         {
             List<Cell<double>> starts = cw.getCells().Where(c => !terminals.Contains(c)).ToList();
             Dictionary<Cell<double>, double> truth =
                 PolicyEvaluation(new CellWorldEnvironment(cw, starts[0], terminals, random), pi);
             PassiveDUEAgent<Cell<double>, ActionEnum> tabular = new PassiveDUEAgent<Cell<double>, ActionEnum>(pi, 1.0);
-            LinearDUEAgent linear = new LinearDUEAgent(pi, features, 3, alpha);
-            for (int i = 0; i < trials; i++)
+            LinearDUEAgent linear = new LinearDUEAgent(pi, features, 3, 0.05);
+            for (int i = 0; i < 300; i++)
             {
                 Cell<double> start = starts[random.Next(starts.Count)];
                 new CellWorldEnvironment(cw, start, terminals, random).executeTrial(tabular);
@@ -552,17 +551,22 @@ namespace aima.test
             CellWorld<double> world = cwe.getCellWorld();
             errors["4x3"] = DueErrors(world, new HashSet<Cell<double>> { world.getCellAt(4, 3), world.getCellAt(4, 2) },
                 cwe.getPolicyOfFig17_2(), c => new[] { 1, (c.getX() - 1) / 3.0, (c.getY() - 1) / 2.0 }, rng);
-            foreach ((double alpha, int trials) in new[] { (0.01, 300), (0.05, 1000), (0.01, 1000) })
-            {
-                CellWorld<double> cw = new CellWorld<double>(10, 10, -0.04);
-                Cell<double> goal = cw.getCellAt(10, 10);
-                goal.setContent(1.0);
-                HashSet<Cell<double>> terminals = new HashSet<Cell<double>> { goal };
-                errors["corner " + alpha + " " + trials] = DueErrors(cw, terminals, OptimalPolicy(cw, terminals, 0.999, out _),
-                    c => new[] { 1, (c.getX() - 1) / 9.0, (c.getY() - 1) / 9.0 }, new Random(7), alpha, trials);
-            }
-            Assert.True(false, string.Join(" ", errors.Select(e => e.Key + " " + string.Join(" ",
-                e.Value.Select(v => v.ToString("R"))))));
+            // U is about linear in x and y with the goal in the corner, not in
+            // the middle: there the linear estimates are better than the
+            // tabular ones and close to them, elsewhere worse
+            Assert.True(errors["corner"][1] < errors["corner"][0]);
+            Assert.True(errors["centre"][1] > errors["centre"][0]);
+            Assert.True(errors["4x3"][1] > errors["4x3"][0]);
+            Assert.True(errors["corner"][2] < errors["centre"][2] / 2);
+            // the errors that System.Random gives with this seed; they cannot
+            // equal those of aima-python, (0.044, 0.020), (0.030, 0.145) and
+            // (0.076, 0.117)
+            Assert.Equal(0.025843327257733157, errors["corner"][0], 12);
+            Assert.Equal(0.017352727694922174, errors["corner"][1], 12);
+            Assert.Equal(0.02086142206264032, errors["centre"][0], 12);
+            Assert.Equal(0.16438014334210116, errors["centre"][1], 12);
+            Assert.Equal(0.041057102088330986, errors["4x3"][0], 12);
+            Assert.Equal(0.1251700913555492, errors["4x3"][1], 12);
         }
 
         // 21-Reinforcement-Learning/ex_10
