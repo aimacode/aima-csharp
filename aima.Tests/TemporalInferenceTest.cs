@@ -60,6 +60,56 @@ namespace aima.test
         }
 
         [Fact]
+        public void LikelihoodOnTheUmbrellaWorld()
+        {
+            // [Figure 14.2] the umbrella world, with the prior <0.5, 0.5> of Rain_0
+            HMMForwardBackward uw = new HMMForwardBackward(HMMExampleFactory.getUmbrellaWorldModel());
+            Assert.Equal(1.0, uw.likelihood(new List<List<AssignmentProposition>>()), 12);
+            Assert.Equal(0.55, uw.likelihood(new List<List<AssignmentProposition>> { Umbrella(true) }), 12);
+            // the unnormalized message after day 1 is <0.45, 0.1>, its
+            // prediction <0.345, 0.205>, and the umbrella of day 2 weights it
+            // to <0.3105, 0.041>
+            Assert.Equal(0.3515, uw.likelihood(new List<List<AssignmentProposition>> { Umbrella(true), Umbrella(true) }), 12);
+            // the likelihoods of all the evidence sequences of a given length
+            // sum to 1, and each is the sum over the hidden sequences of the
+            // joint probability
+            for (int t = 1; t <= 4; t++)
+            {
+                double total = 0;
+                for (int mask = 0; mask < 1 << t; mask++)
+                {
+                    List<List<AssignmentProposition>> ev = new List<List<AssignmentProposition>>();
+                    for (int i = 0; i < t; i++)
+                    {
+                        ev.Add(Umbrella((mask & (1 << i)) != 0));
+                    }
+                    total += uw.likelihood(ev);
+                }
+                Assert.Equal(1.0, total, 12);
+            }
+            double[,] transition = { { 0.7, 0.3 }, { 0.3, 0.7 } };
+            double[] sensorTrue = { 0.9, 0.2 };
+            bool[] umbrellas = { true, true, false, true };
+            double joint = 0;
+            for (int x = 0; x < 1 << (umbrellas.Length + 1); x++)
+            {
+                double p = 0.5;
+                for (int i = 0; i < umbrellas.Length; i++)
+                {
+                    int from = (x >> i) & 1, to = (x >> (i + 1)) & 1;
+                    p *= transition[from, to] * (umbrellas[i] ? sensorTrue[to] : 1 - sensorTrue[to]);
+                }
+                joint += p;
+            }
+            List<List<AssignmentProposition>> evidence = new List<List<AssignmentProposition>>();
+            foreach (bool u in umbrellas)
+            {
+                evidence.Add(Umbrella(u));
+            }
+            Assert.Equal(joint, uw.likelihood(evidence), 12);
+        }
+
+        [Fact]
         public void ForwardBackwardOnTheUmbrellaWorld()
         {
             HMMForwardBackward uw = new HMMForwardBackward(HMMExampleFactory.getUmbrellaWorldModel());
