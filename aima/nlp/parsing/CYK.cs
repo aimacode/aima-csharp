@@ -110,6 +110,51 @@ namespace aima.core.nlp.parsing
             return T;
         }
 
+        /**
+         * The inside algorithm (Section 23.3): the probability P(words) that
+         * the grammar assigns to the sentence, summed over all its parse trees
+         * with root S, by the dynamic program of CYK-PARSE with a sum in place
+         * of the max, so that P[X, i, k] is the probability that X derives the
+         * words i to k. A grammar that is not in Chomsky normal form is first
+         * converted with ChomskyNormalForm.toCNF, which keeps the probability
+         * of every sentence.
+         */
+        public double insideProbability(List<String> words, ProbGrammar grammar, String S = "S")
+        {
+            HashSet<String> symbols = new HashSet<String>(grammar.getNonterminals().Concat(grammar.getLexicalCategories()));
+            bool cnf = grammar.getNonterminals().All(X => grammar.rewritesFor(X)
+                .All(r => r.rhs.Count == 2 && r.rhs.All(symbols.Contains)));
+            return insideProbability(words, (cnf ? grammar : ChomskyNormalForm.toCNF(grammar, S)).toProbCNFGrammar(), S);
+        }
+
+        /**
+         * The inside algorithm on a grammar in Chomsky normal form.
+         */
+        public double insideProbability(List<String> words, ProbCNFGrammar grammar, String S = "S")
+        {
+            Dictionary<(String, int, int), double> P = new Dictionary<(String, int, int), double>();
+            for (int i = 1; i <= words.Count; i++)
+            {
+                foreach (Tuple<String, double> rule in grammar.getLexicalRules(words[i - 1]))
+                {
+                    P[(rule.Item1, i, i)] = P.GetValueOrDefault((rule.Item1, i, i)) + rule.Item2;
+                }
+            }
+            foreach ((int i, int j, int k) in subspans(words.Count))
+            {
+                foreach (Tuple<String, String, String, double> rule in grammar.getGrammarRules())
+                {
+                    double PYZ = P.GetValueOrDefault((rule.Item2, i, j)) * P.GetValueOrDefault((rule.Item3, j + 1, k))
+                        * rule.Item4;
+                    if (PYZ > 0)
+                    {
+                        P[(rule.Item1, i, k)] = P.GetValueOrDefault((rule.Item1, i, k)) + PYZ;
+                    }
+                }
+            }
+            return P.GetValueOrDefault((S, 1, words.Count));
+        }
+
         // function SUBSPANS(N) yields (i, j, k) tuples
         public static IEnumerable<(int, int, int)> subspans(int N)
         {

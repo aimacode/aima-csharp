@@ -90,6 +90,33 @@ namespace aima.test
         }
 
         [Fact]
+        public void InsideProbability()
+        {
+            // a sentence with one parse tree: the inside probability is that
+            // of CYK-PARSE
+            ProbGrammar chomsky = GrammarExamples.E_Prob_Chomsky();
+            new CYK().cykParse(Words("the robot is good"), chomsky.toProbCNFGrammar(),
+                out Dictionary<(string, int, int), double> P);
+            Assert.Equal(P[("S", 1, 4)], new CYK().insideProbability(Words("the robot is good"), chomsky), 12);
+            Assert.Equal(1 * (0.6 * 0.5 * 0.4) * (0.5 * 0.5 * 0.5),
+                new CYK().insideProbability(Words("the robot is good"), chomsky), 12);
+            // a grammar that is not in CNF is converted first: "he is" has the
+            // only parse S -> NP VP, NP -> Pronoun, VP -> Verb
+            ProbGrammar eProb = GrammarExamples.E_Prob();
+            Assert.Equal(0.6 * (0.2 * 0.3) * (0.3 * 0.5), new CYK().insideProbability(Words("he is"), eProb), 12);
+            // the PP attaches to the VP or to the NP: the probability is the
+            // sum of the two trees
+            double he = 0.2 * 0.3, is_ = 0.3 * 0.5, theRobot = 0.15 * 0.5 * 0.4;
+            double pp = 1 * 0.3 * (0.15 * 0.5 * 0.2);
+            double vpAttachment = 0.15 * (0.2 * is_ * theRobot) * pp;
+            double npAttachment = 0.2 * is_ * (0.15 * theRobot * pp);
+            Assert.Equal(0.6 * he * (vpAttachment + npAttachment),
+                new CYK().insideProbability(Words("he is the robot in the fence"), eProb), 12);
+            // a sentence the grammar does not generate
+            Assert.Equal(0.0, new CYK().insideProbability(Words("is he"), eProb));
+        }
+
+        [Fact]
         public void ChartParsing()
         {
             Chart chart = new Chart(GrammarExamples.E0());
