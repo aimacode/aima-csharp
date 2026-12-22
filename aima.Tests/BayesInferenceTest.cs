@@ -312,6 +312,22 @@ namespace aima.test
         }
 
         [Fact]
+        public void RejectionSamplingKeepsTheEventsConsistentWithTheEvidence()
+        {
+            var x = new Dictionary<RandomVariable, object>
+            {
+                { ExampleRV.CLOUDY_RV, true }, { ExampleRV.SPRINKLER_RV, false }, { ExampleRV.RAIN_RV, true }
+            };
+            Assert.True(RejectionSampling.isConsistent(x, new AssignmentProposition[0]));
+            Assert.True(RejectionSampling.isConsistent(x, Evidence(ExampleRV.SPRINKLER_RV, false)));
+            Assert.False(RejectionSampling.isConsistent(x, Evidence(ExampleRV.SPRINKLER_RV, true)));
+            Assert.False(RejectionSampling.isConsistent(x, new[]
+            {
+                new AssignmentProposition(ExampleRV.CLOUDY_RV, true), new AssignmentProposition(ExampleRV.RAIN_RV, false)
+            }));
+        }
+
+        [Fact]
         public void RejectionSamplingConvergesToTheExactPosterior()
         {
             BayesianNetwork bn = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
