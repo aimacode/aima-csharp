@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using aima.core.environment.twoply;
 using aima.core.gametheory;
 using Xunit;
 
@@ -377,6 +378,54 @@ namespace aima.test
             // a superadditive game with a large core: the point found is in it
             CooperativeGame<char> square = new CooperativeGame<char>("abc", c => c.Count * c.Count);
             Assert.True(square.isInCore(square.corePoint()));
+        }
+
+        // the game tree of the two-player zero-sum game of Figure 5.2, in the
+        // form of backwardInduction, with the actions named by the nodes they
+        // lead to
+        private static GameTree<string> AsTree(TwoPlyGame game, TwoPlyGameState state)
+        {
+            if (game.isTerminal(state))
+            {
+                double u = game.getUtility(state, TwoPlyGame.MAX);
+                return GameTree<string>.leaf(u, -u);
+            }
+            int player = game.getPlayer(state) == TwoPlyGame.MAX ? 0 : 1;
+            return GameTree<string>.decision(player, game.getActions(state)
+                .Select(a => (a.getToLocation(), AsTree(game, game.getResult(state, a)))).ToArray());
+        }
+
+        [Fact]
+        public void BackwardInduction()
+        {
+            // [Figure 5.2] on a zero-sum game backward induction is minimax:
+            // MAX plays a1 (to B) for the value 3, and MIN answers b1 (to E),
+            // c1 (to H) and d3 (to M)
+            TwoPlyGame game = new TwoPlyGame();
+            var (payoffs, strategy) = ExtensiveFormGame.backwardInduction(AsTree(game, game.getInitialState()));
+            Assert.Equal(new double[] { 3, -3 }, payoffs);
+            Assert.Equal(4, strategy.Count);
+            Assert.Equal("B", strategy[new string[0]]);
+            Assert.Equal("E", strategy[new[] { "B" }]);
+            Assert.Equal("H", strategy[new[] { "C" }]);
+            Assert.Equal("M", strategy[new[] { "D" }]);
+            // the prisoner's dilemma played in turn, Ali first: refusing never
+            // pays
+            GameTree<string> tree = GameTree<string>.decision(0,
+                ("testify", GameTree<string>.decision(1,
+                    ("testify", GameTree<string>.leaf(-5, -5)), ("refuse", GameTree<string>.leaf(0, -10)))),
+                ("refuse", GameTree<string>.decision(1,
+                    ("testify", GameTree<string>.leaf(-10, 0)), ("refuse", GameTree<string>.leaf(-1, -1)))));
+            (payoffs, strategy) = ExtensiveFormGame.backwardInduction(tree);
+            Assert.Equal(new double[] { -5, -5 }, payoffs);
+            Assert.Equal(3, strategy.Count);
+            Assert.Equal("testify", strategy[new string[0]]);
+            Assert.Equal("testify", strategy[new[] { "testify" }]);
+            Assert.Equal("testify", strategy[new[] { "refuse" }]);
+            // a leaf is its own solution
+            (payoffs, strategy) = ExtensiveFormGame.backwardInduction(GameTree<string>.leaf(1, 2));
+            Assert.Equal(new double[] { 1, 2 }, payoffs);
+            Assert.Empty(strategy);
         }
 
         [Fact]
