@@ -13,9 +13,10 @@ namespace aima.core.gametheory
      * player and payoff2 that of the column player when the row player plays
      * the strategy of the row and the column player that of the column. The
      * class holds dominance (strong or weak) and its iterated elimination,
-     * the pure strategy Nash equilibria, and the solution by linear
-     * programming of a zero-sum game, whose value and optimal mixed strategies
-     * exist by von Neumann's minimax theorem.
+     * the pure strategy Nash equilibria and the mixed ones by support
+     * enumeration, and the solution by linear programming of a zero-sum
+     * game, whose value and optimal mixed strategies exist by von Neumann's
+     * minimax theorem.
      *
      * @author Donato Meoli
      */
@@ -115,6 +116,156 @@ namespace aima.core.gametheory
                 }
             }
             return equilibria;
+        }
+
+        /**
+         * The Nash equilibria in mixed strategies of a two-player general-sum
+         * game, by support enumeration. For each pair of supports I and J of
+         * the same size k, the column strategy y on J must make the row player
+         * indifferent among the rows of I (&Sigma;<sub>j</sub> payoff1[i][j]
+         * y<sub>j</sub> = u for i in I) and the row strategy x on I must make
+         * the column player indifferent among the columns of J; the solution
+         * of these linear systems is an equilibrium if x and y are positive on
+         * I and J and no row (column) outside I (J) pays more than u (than w).
+         * Every equilibrium of a nondegenerate game, where a strategy with
+         * support of size k has at most k pure best responses, has supports
+         * of the same size, and so is found; in a degenerate game the
+         * equilibria are found only at the extreme points of the sets where
+         * they lie.
+         *
+         * @return the equilibria (x, y), the mixed strategies of the row and
+         *         of the column player, the pure equilibria included, in the
+         *         order of the size of the supports and then of the supports.
+         */
+        public static List<(double[] row, double[] col)> mixedNashEquilibria(double[][] payoff1, double[][] payoff2,
+            double tolerance = 1e-9)
+        {
+            int m = payoff1.Length;
+            int n = payoff1[0].Length;
+            double[][] payoff2T = transpose(payoff2);
+            List<(double[], double[])> equilibria = new List<(double[], double[])>();
+            for (int k = 1; k <= Math.Min(m, n); k++)
+            {
+                foreach (int[] I in combinations(m, k))
+                {
+                    foreach (int[] J in combinations(n, k))
+                    {
+                        double[] yJ = indifferent(payoff1, I, J, out double u);
+                        double[] xI = indifferent(payoff2T, J, I, out double w);
+                        if (yJ == null || xI == null || yJ.Min() <= tolerance || xI.Min() <= tolerance)
+                        {
+                            continue;
+                        }
+                        double[] x = new double[m];
+                        double[] y = new double[n];
+                        for (int i = 0; i < k; i++)
+                        {
+                            x[I[i]] = xI[i];
+                            y[J[i]] = yJ[i];
+                        }
+                        // no pure strategy outside the supports is a better
+                        // response
+                        bool rowBest = Enumerable.Range(0, m)
+                            .All(i => Enumerable.Range(0, n).Sum(j => payoff1[i][j] * y[j]) <= u + tolerance);
+                        bool colBest = Enumerable.Range(0, n)
+                            .All(j => Enumerable.Range(0, m).Sum(i => x[i] * payoff2[i][j]) <= w + tolerance);
+                        if (rowBest && colBest)
+                        {
+                            equilibria.Add((x, y));
+                        }
+                    }
+                }
+            }
+            return equilibria;
+        }
+
+        // the mix over the columns cols that makes the player whose payoffs
+        // are the rows of the matrix indifferent among the rows rows, with
+        // the common payoff u, or null if the system is singular
+        private static double[] indifferent(double[][] payoff, int[] rows, int[] cols, out double u)
+        {
+            int k = rows.Length;
+            double[,] A = new double[k + 1, k + 2];
+            for (int i = 0; i < k; i++)
+            {
+                for (int j = 0; j < k; j++)
+                {
+                    A[i, j] = payoff[rows[i]][cols[j]];
+                }
+                A[i, k] = -1;
+                A[k, i] = 1;
+            }
+            A[k, k + 1] = 1;
+            double[] solution = solveLinearSystem(A);
+            u = solution == null ? 0 : solution[k];
+            return solution?.Take(k).ToArray();
+        }
+
+        // Gaussian elimination with partial pivoting on the augmented matrix
+        // [A | b], or null if A is singular
+        private static double[] solveLinearSystem(double[,] Ab)
+        {
+            int n = Ab.GetLength(0);
+            for (int c = 0; c < n; c++)
+            {
+                int pivot = c;
+                for (int r = c + 1; r < n; r++)
+                {
+                    if (Math.Abs(Ab[r, c]) > Math.Abs(Ab[pivot, c]))
+                    {
+                        pivot = r;
+                    }
+                }
+                if (Math.Abs(Ab[pivot, c]) <= EPSILON)
+                {
+                    return null;
+                }
+                for (int j = 0; j <= n; j++)
+                {
+                    (Ab[c, j], Ab[pivot, j]) = (Ab[pivot, j], Ab[c, j]);
+                }
+                for (int r = 0; r < n; r++)
+                {
+                    if (r != c && Ab[r, c] != 0)
+                    {
+                        double factor = Ab[r, c] / Ab[c, c];
+                        for (int j = c; j <= n; j++)
+                        {
+                            Ab[r, j] -= factor * Ab[c, j];
+                        }
+                    }
+                }
+            }
+            double[] x = new double[n];
+            for (int i = 0; i < n; i++)
+            {
+                x[i] = Ab[i, n] / Ab[i, i];
+            }
+            return x;
+        }
+
+        // the subsets of size k of {0, ..., n - 1}, in lexicographic order
+        private static IEnumerable<int[]> combinations(int n, int k)
+        {
+            int[] c = Enumerable.Range(0, k).ToArray();
+            while (true)
+            {
+                yield return (int[])c.Clone();
+                int i = k - 1;
+                while (i >= 0 && c[i] == n - k + i)
+                {
+                    i--;
+                }
+                if (i < 0)
+                {
+                    yield break;
+                }
+                c[i]++;
+                for (int j = i + 1; j < k; j++)
+                {
+                    c[j] = c[j - 1] + 1;
+                }
+            }
         }
 
         /**

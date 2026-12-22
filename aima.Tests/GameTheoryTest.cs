@@ -72,6 +72,44 @@ namespace aima.test
         }
 
         [Fact]
+        public void MixedNashEquilibria()
+        {
+            // the prisoner's dilemma: only (testify, testify)
+            List<(double[] row, double[] col)> equilibria = NormalFormGame.mixedNashEquilibria(ALI, BO);
+            Assert.Single(equilibria);
+            AssertClose(new double[] { 1, 0 }, equilibria[0].row);
+            AssertClose(new double[] { 1, 0 }, equilibria[0].col);
+            // two-finger Morra as a general-sum game, with the payoff of O the
+            // negation of that of E: the unique equilibrium is the maximin
+            // one, [7/12, 5/12] for both
+            double[][] morra = G(new double[] { 2, -3 }, new double[] { -3, 4 });
+            equilibria = NormalFormGame.mixedNashEquilibria(morra, morra.Select(r => r.Select(x => -x).ToArray()).ToArray());
+            Assert.Single(equilibria);
+            AssertClose(new[] { 7.0 / 12, 5.0 / 12 }, equilibria[0].row);
+            AssertClose(new[] { 7.0 / 12, 5.0 / 12 }, equilibria[0].col);
+            // the coordination game: the two pure equilibria and a mixed one,
+            // in which each player is indifferent, 2 y_0 = y_1 and 2 x_0 = x_1
+            double[][] A = G(new double[] { 2, 0 }, new double[] { 0, 1 });
+            equilibria = NormalFormGame.mixedNashEquilibria(A, A);
+            Assert.Equal(3, equilibria.Count);
+            Assert.Equal(new double[] { 1, 0 }, equilibria[0].row);
+            Assert.Equal(new double[] { 1, 0 }, equilibria[0].col);
+            Assert.Equal(new double[] { 0, 1 }, equilibria[1].row);
+            Assert.Equal(new double[] { 0, 1 }, equilibria[1].col);
+            AssertClose(new[] { 1.0 / 3, 2.0 / 3 }, equilibria[2].row);
+            AssertClose(new[] { 1.0 / 3, 2.0 / 3 }, equilibria[2].col);
+            // every equilibrium found is one: no pure deviation pays
+            foreach ((double[] x, double[] y) in equilibria)
+            {
+                double value = Enumerable.Range(0, 2).Sum(i => Enumerable.Range(0, 2).Sum(j => x[i] * A[i][j] * y[j]));
+                double bestRow = Enumerable.Range(0, 2).Max(i => Enumerable.Range(0, 2).Sum(j => A[i][j] * y[j]));
+                double bestCol = Enumerable.Range(0, 2).Max(j => Enumerable.Range(0, 2).Sum(i => x[i] * A[i][j]));
+                Assert.Equal(value, bestRow, 9);
+                Assert.Equal(value, bestCol, 9);
+            }
+        }
+
+        [Fact]
         public void ZeroSumGames()
         {
             // two-finger Morra: value -1/12, both play [7/12, 5/12]
