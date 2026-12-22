@@ -99,6 +99,30 @@ namespace aima.core.probability.hmm.exact
         }
 
         /**
+         * The likelihood P(e<sub>1:t</sub>) of the evidence sequence
+         * (Section 14.2.1), by the forward recursion without the
+         * normalization: the message <b>l</b><sub>1:t</sub>(x<sub>t</sub>) =
+         * P(x<sub>t</sub>, e<sub>1:t</sub>) follows <b>l</b><sub>1:t+1</sub>
+         * = <b>O</b><sub>t+1</sub><b>T</b><sup>T</sup><b>l</b><sub>1:t</sub>,
+         * starting from the prior of X<sub>0</sub>, and the likelihood is the
+         * sum of the entries of the last message (1 when ev is empty).
+         */
+        public double likelihood(List<List<AssignmentProposition>> ev)
+        {
+            Matrix l = hmm.getPrior();
+            foreach (List<AssignmentProposition> e in ev)
+            {
+                l = hmm.getEvidence(e).times(hmm.getTransitionModel().transpose().times(l));
+            }
+            double sum = 0;
+            for (int i = 0; i < l.getRowDimension(); i++)
+            {
+                sum += l.get(i, 0);
+            }
+            return sum;
+        }
+
+        /**
          * One step of the backward message: <b>b</b><sub>k+1:t</sub> =
          * BACKWARD(<b>b</b><sub>k+2:t</sub>, e<sub>k+1</sub>).
          */
