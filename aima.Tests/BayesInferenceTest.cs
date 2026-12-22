@@ -151,6 +151,80 @@ namespace aima.test
                     new AssignmentProposition(ExampleRV.MARY_CALLS_RV, true)), EXACT);
         }
 
+        private static void AssertTrace(List<(RandomVariable var, ISet<RandomVariable> scope)> trace,
+            params (RandomVariable var, RandomVariable[] scope)[] expected)
+        {
+            Assert.Equal(expected.Length, trace.Count);
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.Equal(expected[i].var, trace[i].var);
+                Assert.True(trace[i].scope.SetEquals(expected[i].scope));
+            }
+        }
+
+        [Fact]
+        public void EliminationAskWithAnOrderAndATrace()
+        {
+            // [Section 13.3.2] the default order sums out Alarm, which makes
+            // f(B, E), and then Earthquake, which makes f(B)
+            BayesianNetwork bn = BayesNetExampleFactory.constructBurglaryAlarmNetwork();
+            RandomVariable[] X = { ExampleRV.BURGLARY_RV };
+            AssignmentProposition[] e = Evidence(ExampleRV.JOHN_CALLS_RV, true, ExampleRV.MARY_CALLS_RV, true);
+            var trace = new List<(RandomVariable var, ISet<RandomVariable> scope)>();
+            CategoricalDistribution d = new EliminationAsk().eliminationAsk(X, e, bn, null, trace);
+            AssertClose(new double[] { 0.2841718353643929, 0.7158281646356071 }, d.getValues(), EXACT);
+            AssertTrace(trace, (ExampleRV.ALARM_RV, new RandomVariable[] { ExampleRV.BURGLARY_RV, ExampleRV.EARTHQUAKE_RV }),
+                (ExampleRV.EARTHQUAKE_RV, new RandomVariable[] { ExampleRV.BURGLARY_RV }));
+            // summing out Earthquake first makes f(A, B) instead, with the
+            // same answer
+            trace.Clear();
+            d = new EliminationAsk().eliminationAsk(X, e, bn,
+                new RandomVariable[] { ExampleRV.EARTHQUAKE_RV, ExampleRV.ALARM_RV }, trace);
+            AssertClose(new double[] { 0.2841718353643929, 0.7158281646356071 }, d.getValues(), EXACT);
+            AssertTrace(trace, (ExampleRV.EARTHQUAKE_RV, new RandomVariable[] { ExampleRV.ALARM_RV, ExampleRV.BURGLARY_RV }),
+                (ExampleRV.ALARM_RV, new RandomVariable[] { ExampleRV.BURGLARY_RV }));
+            // with no evidence the calls are hidden too: summed out first they
+            // leave factors of Alarm alone, and every order gives the prior
+            RandomVariable[] hidden = { ExampleRV.EARTHQUAKE_RV, ExampleRV.ALARM_RV, ExampleRV.JOHN_CALLS_RV, ExampleRV.MARY_CALLS_RV };
+            foreach (IEnumerable<RandomVariable> permutation in Permutations(hidden))
+            {
+                List<RandomVariable> order = permutation.ToList();
+                trace.Clear();
+                d = new EliminationAsk().eliminationAsk(X, Evidence(), bn, order, trace);
+                AssertClose(0.001, d.getValues()[0], EXACT);
+                Assert.Equal(order, trace.Select(t => t.var).ToList());
+            }
+            trace.Clear();
+            new EliminationAsk().eliminationAsk(X, Evidence(), bn, new RandomVariable[]
+            {
+                ExampleRV.JOHN_CALLS_RV, ExampleRV.MARY_CALLS_RV, ExampleRV.ALARM_RV, ExampleRV.EARTHQUAKE_RV
+            }, trace);
+            AssertTrace(trace, (ExampleRV.JOHN_CALLS_RV, new RandomVariable[] { ExampleRV.ALARM_RV }),
+                (ExampleRV.MARY_CALLS_RV, new RandomVariable[] { ExampleRV.ALARM_RV }),
+                (ExampleRV.ALARM_RV, new RandomVariable[] { ExampleRV.BURGLARY_RV, ExampleRV.EARTHQUAKE_RV }),
+                (ExampleRV.EARTHQUAKE_RV, new RandomVariable[] { ExampleRV.BURGLARY_RV }));
+            Assert.Throws<ArgumentException>(() => new EliminationAsk().eliminationAsk(X,
+                Evidence(ExampleRV.JOHN_CALLS_RV, true), bn, new RandomVariable[] { ExampleRV.ALARM_RV }, null));
+        }
+
+        private static IEnumerable<IEnumerable<T>> Permutations<T>(IList<T> items)
+        {
+            if (items.Count == 0)
+            {
+                yield return Enumerable.Empty<T>();
+                yield break;
+            }
+            for (int i = 0; i < items.Count; i++)
+            {
+                T first = items[i];
+                List<T> rest = items.Where((_, k) => k != i).ToList();
+                foreach (IEnumerable<T> tail in Permutations(rest))
+                {
+                    yield return new[] { first }.Concat(tail);
+                }
+            }
+        }
+
         [Fact]
         public void EliminationAskWithANonBooleanVariable()
         {
