@@ -108,6 +108,30 @@ namespace aima.test
         }
 
         [Fact]
+        public void IsIndependentUpToRounding()
+        {
+            // Weather is independent of Cavity [Section 12.4]: each entry of
+            // the joint is a product such as 0.2 * 0.6, which the conditional
+            // distributions match only up to rounding
+            double[] weather = { 0.6, 0.1, 0.29, 0.01 };
+            double[] cavity = { 0.2, 0.8 };
+            double[] joint = new double[8];
+            for (int i = 0; i < 2; i++)
+            {
+                for (int j = 0; j < 4; j++)
+                {
+                    joint[4 * i + j] = cavity[i] * weather[j];
+                }
+            }
+            Assert.True(new FullJointDistribution(joint, ExampleRV.CAVITY_RV, ExampleRV.WEATHER_RV)
+                .isIndependent(ExampleRV.CAVITY_RV, ExampleRV.WEATHER_RV));
+            joint[0] = 0.2 * 0.6 + 0.01;
+            joint[1] = 0.2 * 0.1 - 0.01;
+            Assert.False(new FullJointDistribution(joint, ExampleRV.CAVITY_RV, ExampleRV.WEATHER_RV)
+                .isIndependent(ExampleRV.CAVITY_RV, ExampleRV.WEATHER_RV));
+        }
+
+        [Fact]
         public void EqualityOfDistributions()
         {
             Assert.Equal(Toothache(), Toothache());
