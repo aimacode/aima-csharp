@@ -264,6 +264,37 @@ namespace aima.test
     }
 
     /**
+     * A decision network on a Net whose decision node is a root, with the
+     * utility given as a function of the action and of the value of each
+     * parent of the utility node by name; the inference is ENUMERATION-ASK.
+     *
+     * @author Donato Meoli
+     */
+    public sealed class NetDecisionNetwork : DecisionNetwork
+    {
+        private readonly Func<object, Func<string, object>, double> utility;
+
+        public NetDecisionNetwork(Net net, string decision, string[] utilityParents,
+            Func<object, Func<string, object>, double> utility)
+            : base(net.bn, net.rv(decision), utilityParents.Select(p => (RandomVariable)net.rv(p)).ToArray(),
+                new EnumerationAsk())
+        {
+            this.utility = utility;
+        }
+
+        /** A decision node with the given actions, each with the same prior probability. */
+        public static Net.Spec decision(string name, params object[] actions)
+        {
+            return Net.D(name, "", actions, row => actions.Select(a => 1.0 / actions.Length).ToArray());
+        }
+
+        public override double getUtility(object action, Dictionary<RandomVariable, object> outcome)
+        {
+            return utility(action, name => outcome.First(kv => kv.Key.getName() == name).Value);
+        }
+    }
+
+    /**
      * Queries by name on a FullJointDistribution, as those of aima-python on a
      * JointProbDist.
      *
