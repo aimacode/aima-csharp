@@ -132,6 +132,25 @@ namespace aima.core.search.csp.solver.inference
             }
         }
 
+        /**
+         * REVISE(csp, Xi, Xj) on all the binary constraints between Xi and Xj:
+         * deletes from the domain of Xi the values with no support in the domain
+         * of Xj, and returns true iff the domain of Xi is revised.
+         */
+        public bool revise(CSP<VAR, VAL> csp, VAR xi, VAR xj)
+        {
+            DomainLog<VAR, VAL> log = new DomainLog<VAR, VAL>();
+            bool revised = false;
+            foreach (Constraint<VAR, VAL> constraint in csp.getConstraints(xi))
+            {
+                if (xj.Equals(csp.getNeighbor(xi, constraint)) && revise(xi, xj, constraint, csp, log))
+                {
+                    revised = true;
+                }
+            }
+            return revised;
+        }
+
         // function REVISE(csp, Xi, Xj) returns true iff we revise the domain of Xi
         private bool revise(VAR xi, VAR xj, Constraint<VAR, VAL> constraint, CSP<VAR, VAL> csp,
             DomainLog<VAR, VAL> log)
