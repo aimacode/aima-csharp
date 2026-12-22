@@ -463,5 +463,101 @@ namespace aima.test
                     sampler.ask(X, Evidence(ExampleRV.RAIN_RV, false), bn, 2000).getValues(), EXACT);
             }
         }
+
+        private static ISet<RandomVariable> Blanket(BayesianNetwork bn, RandomVariable X)
+        {
+            return new HashSet<RandomVariable>(bn.getNode(X).getMarkovBlanket().Select(n => n.getRandomVariable()));
+        }
+
+        [Fact]
+        public void MarkovBlanket()
+        {
+            // [Figure 13.2] the alarm screens the burglary from the calls
+            BayesianNetwork burglary = BayesNetExampleFactory.constructBurglaryAlarmNetwork();
+            Assert.True(Blanket(burglary, ExampleRV.ALARM_RV).SetEquals(new RandomVariable[]
+            {
+                ExampleRV.BURGLARY_RV, ExampleRV.EARTHQUAKE_RV, ExampleRV.JOHN_CALLS_RV, ExampleRV.MARY_CALLS_RV
+            }));
+            Assert.True(Blanket(burglary, ExampleRV.BURGLARY_RV).SetEquals(new RandomVariable[]
+            {
+                ExampleRV.EARTHQUAKE_RV, ExampleRV.ALARM_RV
+            }));
+            Assert.True(Blanket(burglary, ExampleRV.JOHN_CALLS_RV).SetEquals(new RandomVariable[] { ExampleRV.ALARM_RV }));
+            // [Figure 13.15a] Rain is in the blanket of Sprinkler as the other
+            // parent of WetGrass
+            BayesianNetwork sprinkler = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
+            Assert.True(Blanket(sprinkler, ExampleRV.SPRINKLER_RV).SetEquals(new RandomVariable[]
+            {
+                ExampleRV.CLOUDY_RV, ExampleRV.RAIN_RV, ExampleRV.WET_GRASS_RV
+            }));
+        }
+
+        [Fact]
+        public void DSeparationOnTheBurglaryAndSprinklerNetworks()
+        {
+            // [Figure 13.2] the causes of the alarm are independent until it,
+            // or a call it makes, is observed
+            BayesianNetwork bn = BayesNetExampleFactory.constructBurglaryAlarmNetwork();
+            Assert.True(DSeparation.isDSeparated(bn, ExampleRV.BURGLARY_RV, ExampleRV.EARTHQUAKE_RV));
+            Assert.False(DSeparation.isDSeparated(bn, ExampleRV.BURGLARY_RV, ExampleRV.EARTHQUAKE_RV, ExampleRV.ALARM_RV));
+            Assert.False(DSeparation.isDSeparated(bn, ExampleRV.BURGLARY_RV, ExampleRV.EARTHQUAKE_RV, ExampleRV.MARY_CALLS_RV));
+            Assert.False(DSeparation.isDSeparated(bn, ExampleRV.JOHN_CALLS_RV, ExampleRV.MARY_CALLS_RV));
+            Assert.True(DSeparation.isDSeparated(bn, ExampleRV.JOHN_CALLS_RV, ExampleRV.MARY_CALLS_RV, ExampleRV.ALARM_RV));
+            Assert.True(DSeparation.isDSeparated(bn, new[] { ExampleRV.BURGLARY_RV, ExampleRV.EARTHQUAKE_RV },
+                new[] { ExampleRV.JOHN_CALLS_RV, ExampleRV.MARY_CALLS_RV }, new[] { ExampleRV.ALARM_RV }));
+            // [Figure 13.15a] Sprinkler and Rain have the common cause Cloudy
+            // and the common effect WetGrass
+            bn = BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork();
+            Assert.False(DSeparation.isDSeparated(bn, ExampleRV.SPRINKLER_RV, ExampleRV.RAIN_RV));
+            Assert.True(DSeparation.isDSeparated(bn, ExampleRV.SPRINKLER_RV, ExampleRV.RAIN_RV, ExampleRV.CLOUDY_RV));
+            Assert.False(DSeparation.isDSeparated(bn, ExampleRV.SPRINKLER_RV, ExampleRV.RAIN_RV,
+                ExampleRV.CLOUDY_RV, ExampleRV.WET_GRASS_RV));
+            Assert.True(DSeparation.isDSeparated(bn, ExampleRV.CLOUDY_RV, ExampleRV.WET_GRASS_RV,
+                ExampleRV.SPRINKLER_RV, ExampleRV.RAIN_RV));
+        }
+
+        [Fact]
+        public void DSeparationImpliesIndependence()
+        {
+            // whenever X and Y are d-separated by Z, P(X | y, z) = P(X | z)
+            // for all the values of positive probability
+            foreach (BayesianNetwork bn in new[] { BayesNetExampleFactory.constructBurglaryAlarmNetwork(),
+                BayesNetExampleFactory.constructCloudySprinklerRainWetGrassNetwork() })
+            {
+                IList<RandomVariable> vars = bn.getVariablesInTopologicalOrder();
+                for (int i = 0; i < vars.Count; i++)
+                {
+                    for (int j = i + 1; j < vars.Count; j++)
+                    {
+                        RandomVariable X = vars[i], Y = vars[j];
+                        List<RandomVariable> others = vars.Where(v => !v.Equals(X) && !v.Equals(Y)).ToList();
+                        for (int mask = 0; mask < 1 << others.Count; mask++)
+                        {
+                            RandomVariable[] Z = others.Where((v, k) => (mask & (1 << k)) != 0).ToArray();
+                            if (!DSeparation.isDSeparated(bn, X, Y, Z))
+                            {
+                                continue;
+                            }
+                            for (int values = 0; values < 1 << (Z.Length + 1); values++)
+                            {
+                                AssignmentProposition[] z = Z.Select((v, k) =>
+                                    new AssignmentProposition(v, (values & (1 << k)) != 0)).ToArray();
+                                AssignmentProposition[] yz = z.Append(
+                                    new AssignmentProposition(Y, (values & (1 << Z.Length)) != 0)).ToArray();
+                                CategoricalDistribution givenYZ = new EnumerationAsk().ask(new[] { X }, yz, bn);
+                                if (givenYZ.getSum() == 0)
+                                {
+                                    // impossible evidence, e.g., wet grass with no
+                                    // sprinkler and no rain
+                                    continue;
+                                }
+                                CategoricalDistribution givenZ = new EnumerationAsk().ask(new[] { X }, z, bn);
+                                AssertClose(givenZ.getValues(), givenYZ.getValues(), EXACT);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
