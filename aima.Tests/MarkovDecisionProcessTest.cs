@@ -142,6 +142,45 @@ namespace aima.test
         }
 
         [Fact]
+        public void ValueIterationSequence()
+        {
+            ValueIteration<Cell<double>, CellWorldAction> vi = new ValueIteration<Cell<double>, CellWorldAction>(0.9);
+            List<Dictionary<Cell<double>, double>> V = vi.valueIterationSequence(mdp, 3);
+            Assert.Equal(4, V.Count);
+            Assert.All(cw.getCells(), s => Assert.Equal(0.0, V[0][s]));
+            // V_1 is the reward of each state, and V_2(3,3) = -0.04 + 0.9 (0.8
+            // * 1 - 0.1 * 0.04 - 0.1 * 0.04)
+            Assert.All(cw.getCells(), s => Assert.Equal(mdp.reward(s), V[1][s]));
+            AssertClose(-0.04 + 0.9 * (0.8 - 0.008), V[2][cw.getCellAt(3, 3)], 1e-12);
+            // with the default reward the sequence tends to the result of
+            // valueIteration
+            Dictionary<Cell<double>, double> U = vi.valueIteration(mdp, 1e-9);
+            Dictionary<Cell<double>, double> V300 = vi.valueIterationSequence(mdp, 300)[300];
+            Assert.All(cw.getCells(), s => AssertClose(U[s], V300[s], 1e-6));
+
+            // [Figure 17.3] the utilities of the 4 x 3 world for gamma = 1,
+            // with the rewards on the transitions: -0.04 for each step and +1
+            // or -1 for the one into a terminal state
+            Cell<double>[] terminals = { cw.getCellAt(4, 3), cw.getCellAt(4, 2) };
+            Func<Cell<double>, CellWorldAction, Cell<double>, double> reward = (s, a, s1) =>
+                mdp.reward(s) + (Array.IndexOf(terminals, s1) >= 0 ? mdp.reward(s1) : 0);
+            Dictionary<Cell<double>, double> W = new ValueIteration<Cell<double>, CellWorldAction>(1.0)
+                .valueIterationSequence(mdp, 200, reward)[200];
+            Assert.Equal(0.0, W[cw.getCellAt(4, 3)]);
+            Assert.Equal(0.0, W[cw.getCellAt(4, 2)]);
+            double[,] expected =
+            {
+                { 1, 3, 0.812 }, { 2, 3, 0.868 }, { 3, 3, 0.918 },
+                { 1, 2, 0.762 }, { 3, 2, 0.660 },
+                { 1, 1, 0.705 }, { 2, 1, 0.655 }, { 3, 1, 0.611 }, { 4, 1, 0.388 }
+            };
+            for (int i = 0; i < expected.GetLength(0); i++)
+            {
+                Assert.Equal(expected[i, 2], Math.Round(W[cw.getCellAt((int)expected[i, 0], (int)expected[i, 1])], 3));
+            }
+        }
+
+        [Fact]
         public void PolicyIterationForFigure17_2()
         {
             // Figure 17.2 (a), from any initial policy
