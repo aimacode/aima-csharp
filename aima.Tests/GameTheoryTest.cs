@@ -358,6 +358,28 @@ namespace aima.test
         }
 
         [Fact]
+        public void CorePoint()
+        {
+            // in the glove market the core is the single point that gives
+            // everything to 3
+            CooperativeGame<int> gloves = new CooperativeGame<int>(new[] { 1, 2, 3 }, Gloves);
+            Dictionary<int, double> x = gloves.corePoint();
+            Assert.Equal(0.0, x[1], 9);
+            Assert.Equal(0.0, x[2], 9);
+            Assert.Equal(1.0, x[3], 9);
+            Assert.True(gloves.isInCore(x));
+            Assert.False(gloves.isCoreEmpty());
+            // in the majority game some pair always gets less than 1, so the
+            // core is empty
+            CooperativeGame<int> majority = new CooperativeGame<int>(new[] { 1, 2, 3 }, c => c.Count >= 2 ? 1.0 : 0.0);
+            Assert.Null(majority.corePoint());
+            Assert.True(majority.isCoreEmpty());
+            // a superadditive game with a large core: the point found is in it
+            CooperativeGame<char> square = new CooperativeGame<char>("abc", c => c.Count * c.Count);
+            Assert.True(square.isInCore(square.corePoint()));
+        }
+
+        [Fact]
         public void ContractNetBreaksTiesInFavourOfTheFirstAgent()
         {
             var agents = new List<string> { "first", "second" };

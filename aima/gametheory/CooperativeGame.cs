@@ -12,9 +12,10 @@ namespace aima.core.gametheory
      * v, which gives the value of each coalition. It computes the Shapley
      * value, the fair division that pays each player the average, over all
      * the orderings of the players, of its marginal contribution v(C &cup;
-     * {i}) - v(C) to the players before it, and checks whether a division of
+     * {i}) - v(C) to the players before it, checks whether a division of
      * the value is in the core, i.e., whether no coalition would be better off
-     * on its own.
+     * on its own, and finds a division in the core, if there is one, by
+     * linear programming.
      *
      * @author Donato Meoli
      */
@@ -98,6 +99,71 @@ namespace aima.core.gametheory
                 }
             }
             return true;
+        }
+
+        /**
+         * A payoff in the core, or null if the core is empty. Since a payoff
+         * in the core gives each player i at least v({i}), it is written as
+         * x<sub>i</sub> = v({i}) + z<sub>i</sub> with z &ge; 0, and z solves
+         * the linear program min &Sigma;<sub>i</sub> z<sub>i</sub> s.t.
+         * z(C) &ge; v(C) - &Sigma;<sub>i in C</sub> v({i}) for every nonempty
+         * coalition C, the grand coalition included: the core is nonempty if
+         * and only if the minimum of &Sigma;<sub>i</sub> x<sub>i</sub> is
+         * v(N), and then every optimal x is in the core. The program is the
+         * dual of max &Sigma;<sub>C</sub> (v(C) - &Sigma;<sub>i in C</sub>
+         * v({i})) y<sub>C</sub> s.t. &Sigma;<sub>C &ni; i</sub> y<sub>C</sub>
+         * &le; 1 for each player i, y &ge; 0, whose right-hand sides are
+         * nonnegative, so that the simplex method of NormalFormGame solves it
+         * from the slack basis and returns z as its dual solution.
+         */
+        public Dictionary<P, double> corePoint()
+        {
+            int n = players.Count;
+            if (n == 0)
+            {
+                return new Dictionary<P, double>();
+            }
+            double[] single = players.Select(p => value(new[] { p })).ToArray();
+            int coalitions = (1 << n) - 1;
+            double[,] A = new double[n, coalitions];
+            double[] c = new double[coalitions];
+            for (int mask = 1; mask <= coalitions; mask++)
+            {
+                List<P> coalition = new List<P>();
+                double excess = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    if ((mask & (1 << i)) != 0)
+                    {
+                        coalition.Add(players[i]);
+                        A[i, mask - 1] = 1;
+                        excess -= single[i];
+                    }
+                }
+                c[mask - 1] = excess + value(coalition);
+            }
+            NormalFormGame.simplex(A, Enumerable.Repeat(1.0, n).ToArray(), c, out double[] z, out double _);
+            Dictionary<P, double> x = new Dictionary<P, double>();
+            for (int i = 0; i < n; i++)
+            {
+                x[players[i]] = single[i] + z[i];
+            }
+            double total = x.Values.Sum();
+            double grand = value(players);
+            if (total > grand + TOLERANCE * Math.Max(1, Math.Abs(grand)))
+            {
+                return null;
+            }
+            return x;
+        }
+
+        /**
+         * @return true if the core is empty, i.e., if every division of v(N)
+         *         leaves some coalition that would be better off on its own.
+         */
+        public bool isCoreEmpty()
+        {
+            return corePoint() == null;
         }
 
         private static IEnumerable<List<P>> permutations(List<P> items)
