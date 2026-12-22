@@ -88,7 +88,11 @@ namespace aima.core.probability.bayes.approx
 
         // END-BayesSampleInference
 
-        private bool isConsistent(Dictionary<RandomVariable, object> x, AssignmentProposition[] e)
+        /**
+         * @return true if the event x is consistent with the evidence e, i.e.,
+         *         it gives every variable of e its observed value.
+         */
+        public static bool isConsistent(Dictionary<RandomVariable, object> x, AssignmentProposition[] e)
         {
             foreach (AssignmentProposition ap in e)
             {
