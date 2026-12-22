@@ -56,6 +56,28 @@ namespace aima.core.probability.bayes.exact
          */
         public CategoricalDistribution eliminationAsk(RandomVariable[] X, AssignmentProposition[] e, BayesianNetwork bn)
         {
+            return eliminationAsk(X, e, bn, null, null);
+        }
+
+        /**
+         * The ELIMINATION-ASK algorithm with a given elimination order and a
+         * trace of the factors it creates (Section 13.3.2).
+         *
+         * @param eliminationOrder
+         *            the hidden variables, each once, in the order in which
+         *            they are summed out; the factors of all the variables are
+         *            then made first, and the product and the sum over each
+         *            variable follow. If null, the order is that of ORDER, as
+         *            in the figure.
+         * @param trace
+         *            if not null, each elimination appends to it the pair of
+         *            the variable summed out and the scope (the set of the
+         *            variables) of the factor that it creates.
+         * @return a distribution over the query variables.
+         */
+        public CategoricalDistribution eliminationAsk(RandomVariable[] X, AssignmentProposition[] e, BayesianNetwork bn,
+            IList<RandomVariable> eliminationOrder, List<(RandomVariable var, ISet<RandomVariable> scope)> trace)
+        {
             // the evidence on query variables is applied to the result, as
             // MAKE-FACTOR would remove them from the factors
             AssignmentProposition[] eOnX = ProbUtil.splitEvidence(X, e, true);
@@ -66,15 +88,34 @@ namespace aima.core.probability.bayes.exact
 
             // factors <- []
             List<Factor> factors = new List<Factor>();
-            // for each V in ORDER(vars) do
-            foreach (RandomVariable V in order(bn, VARS))
+            if (eliminationOrder == null)
             {
-                // factors <- [MAKE-FACTOR(V, e)] + factors
-                factors.Insert(0, makeFactor(V, e, bn));
-                // if V is a hidden variable then factors <- SUM-OUT(V, factors)
-                if (hidden.Contains(V))
+                // for each V in ORDER(vars) do
+                foreach (RandomVariable V in order(bn, VARS))
                 {
-                    factors = sumOut(V, factors);
+                    // factors <- [MAKE-FACTOR(V, e)] + factors
+                    factors.Insert(0, makeFactor(V, e, bn));
+                    // if V is a hidden variable then factors <- SUM-OUT(V, factors)
+                    if (hidden.Contains(V))
+                    {
+                        factors = sumOut(V, factors, trace);
+                    }
+                }
+            }
+            else
+            {
+                if (eliminationOrder.Count != hidden.Count || !hidden.SetEquals(eliminationOrder))
+                {
+                    throw new ArgumentException("The elimination order must list each hidden variable once: "
+                        + string.Join(", ", hidden) + ".");
+                }
+                foreach (RandomVariable V in VARS)
+                {
+                    factors.Add(makeFactor(V, e, bn));
+                }
+                foreach (RandomVariable V in eliminationOrder)
+                {
+                    factors = sumOut(V, factors, trace);
                 }
             }
             // return NORMALIZE(POINTWISE-PRODUCT(factors))
@@ -154,7 +195,8 @@ namespace aima.core.probability.bayes.exact
             return fn.getCPT().getFactorFor(evidence.ToArray());
         }
 
-        private List<Factor> sumOut(RandomVariable rv, List<Factor> factors)
+        private List<Factor> sumOut(RandomVariable rv, List<Factor> factors,
+            List<(RandomVariable var, ISet<RandomVariable> scope)> trace)
         {
             List<Factor> summedOutFactors = new List<Factor>();
             List<Factor> toMultiply = new List<Factor>();
@@ -171,7 +213,9 @@ namespace aima.core.probability.bayes.exact
                     summedOutFactors.Add(f);
                 }
             }
-            summedOutFactors.Add(pointwiseProduct(toMultiply).sumOut(rv));
+            Factor summedOut = pointwiseProduct(toMultiply).sumOut(rv);
+            summedOutFactors.Add(summedOut);
+            trace?.Add((rv, new HashSet<RandomVariable>(summedOut.getArgumentVariables())));
             return summedOutFactors;
         }
 
