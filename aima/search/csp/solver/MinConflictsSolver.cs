@@ -115,6 +115,26 @@ namespace aima.core.search.csp.solver
             return result;
         }
 
+        /**
+         * CONFLICTS(csp, var, v, current): the number of constraints on var that
+         * the current assignment violates once var is set to value.
+         */
+        public static int conflicts(CSP<VAR, VAL> csp, VAR var, VAL value, Assignment<VAR, VAL> current)
+        {
+            Assignment<VAR, VAL> testAssignment = current.clone();
+            testAssignment.add(var, value);
+            return countConflicts(testAssignment, csp.getConstraints(var));
+        }
+
+        /**
+         * The value v for var that minimizes CONFLICTS(csp, var, v, current), ties
+         * broken at random.
+         */
+        public VAL minConflictsValue(CSP<VAR, VAL> csp, VAR var, Assignment<VAR, VAL> current)
+        {
+            return getMinConflictValueFor(var, current, csp);
+        }
+
         private VAL getMinConflictValueFor(VAR var, Assignment<VAR, VAL> assignment, CSP<VAR, VAL> csp)
         {
             List<Constraint<VAR, VAL>> constraints = csp.getConstraints(var);

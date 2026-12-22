@@ -168,6 +168,43 @@ namespace aima.test
         }
 
         [Fact]
+        public void ReviseRemovesTheValuesWithoutSupport()
+        {
+            var csp = new CSP<Variable, String>(variables);
+            csp.setDomain(X, new Domain<String>("red", "green"));
+            csp.setDomain(Y, new Domain<String>("red"));
+            csp.setDomain(Z, new Domain<String>("red"));
+            csp.addConstraint(new NotEqualConstraint<Variable, String>(X, Y));
+            var ac3 = new AC3Strategy<Variable, String>();
+            Assert.False(ac3.revise(csp, Y, X));
+            Assert.True(ac3.revise(csp, X, Y));
+            Assert.Equal(new Domain<String>("green"), csp.getDomain(X));
+            Assert.Equal(new Domain<String>("red"), csp.getDomain(Y));
+            // X and Z share no constraint
+            Assert.False(ac3.revise(csp, Z, X));
+        }
+
+        [Fact]
+        public void MinConflictsCountsTheViolatedConstraints()
+        {
+            var csp = new MapCSP();
+            var current = new Assignment<Variable, String>();
+            foreach (Variable var in csp.getVariables())
+            {
+                current.add(var, MapCSP.RED);
+            }
+            // SA has 5 neighbors, all red, and T none
+            Assert.Equal(5, MinConflictsSolver<Variable, String>.conflicts(csp, MapCSP.SA, MapCSP.RED, current));
+            Assert.Equal(0, MinConflictsSolver<Variable, String>.conflicts(csp, MapCSP.SA, MapCSP.GREEN, current));
+            Assert.Equal(0, MinConflictsSolver<Variable, String>.conflicts(csp, MapCSP.T, MapCSP.RED, current));
+            String value = new MinConflictsSolver<Variable, String>(10, new Random(4)).minConflictsValue(csp, MapCSP.SA,
+                current);
+            Assert.NotEqual(MapCSP.RED, value);
+            // the current assignment is not changed
+            Assert.Equal(MapCSP.RED, current.getValue(MapCSP.SA));
+        }
+
+        [Fact]
         public void MinConflictsColorsAustralia()
         {
             var csp = new MapCSP();
