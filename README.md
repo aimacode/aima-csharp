@@ -145,16 +145,19 @@ The table has one row per algorithm, in the order of the book, and the same rows
 | 12.1 | [DT-AGENT](https://github.com/aimacode/aima-pseudocode/blob/master/md/DT-Agent.md) | [`DTAgent`](aima/agent/DTAgent.cs) | [`DTAgentTest.cs`](aima.Tests/DTAgentTest.cs) |
 | §12.3 | Enumerate-Joint-Ask | [`FullJointDistribution`](aima/probability/full/FullJointDistribution.cs) | [`FullJointDistributionTest.cs`](aima.Tests/FullJointDistributionTest.cs) |
 | 13.11 | [ENUMERATION-ASK](https://github.com/aimacode/aima-pseudocode/blob/master/md/Enumeration-Ask.md) | [`EnumerationAsk`](aima/probability/bayes/exact/EnumerationAsk.cs) | [`BayesInferenceTest.cs`](aima.Tests/BayesInferenceTest.cs) |
-| 13.13 | [ELIMINATION-ASK](https://github.com/aimacode/aima-pseudocode/blob/master/md/Elimination-Ask.md) | [`EliminationAsk`](aima/probability/bayes/exact/EliminationAsk.cs) | [`BayesInferenceTest.cs`](aima.Tests/BayesInferenceTest.cs) |
+| 13.13 | [ELIMINATION-ASK](https://github.com/aimacode/aima-pseudocode/blob/master/md/Elimination-Ask.md) | [`EliminationAsk`](aima/probability/bayes/exact/EliminationAsk.cs), [`eliminationAsk`](aima/probability/bayes/exact/EliminationAsk.cs) | [`BayesInferenceTest.cs`](aima.Tests/BayesInferenceTest.cs) |
 | 13.16 | [PRIOR-SAMPLE](https://github.com/aimacode/aima-pseudocode/blob/master/md/Prior-Sample.md) | [`PriorSample`](aima/probability/bayes/approx/PriorSample.cs) | [`BayesInferenceTest.cs`](aima.Tests/BayesInferenceTest.cs) |
 | 13.17 | [REJECTION-SAMPLING](https://github.com/aimacode/aima-pseudocode/blob/master/md/Rejection-Sampling.md) | [`RejectionSampling`](aima/probability/bayes/approx/RejectionSampling.cs) | [`BayesInferenceTest.cs`](aima.Tests/BayesInferenceTest.cs) |
 | 13.18 | [LIKELIHOOD-WEIGHTING](https://github.com/aimacode/aima-pseudocode/blob/master/md/Likelihood-Weighting.md) | [`LikelihoodWeighting`](aima/probability/bayes/approx/LikelihoodWeighting.cs) | [`BayesInferenceTest.cs`](aima.Tests/BayesInferenceTest.cs) |
 | 13.20 | [GIBBS-ASK](https://github.com/aimacode/aima-pseudocode/blob/master/md/Gibbs-Ask.md) | [`GibbsAsk`](aima/probability/bayes/approx/GibbsAsk.cs) | [`BayesInferenceTest.cs`](aima.Tests/BayesInferenceTest.cs) |
+| §13.2.1 | D-Separation | [`isDSeparated`](aima/probability/bayes/DSeparation.cs) | [`BayesInferenceTest.cs`](aima.Tests/BayesInferenceTest.cs) |
+| §13.2.1 | Markov-Blanket | [`getMarkovBlanket`](aima/probability/bayes/impl/AbstractNode.cs) | [`BayesInferenceTest.cs`](aima.Tests/BayesInferenceTest.cs) |
 | §13.2.3 | Hybrid-Bayesian-Network | [`ContinuousBayesNode`](aima/probability/bayes/hybrid/ContinuousBayesNode.cs) | [`HybridAndDiscreteBayesNetTest.cs`](aima.Tests/HybridAndDiscreteBayesNetTest.cs) |
 | — | Read-BIF | [`BIFReader`](aima/probability/bayes/BIFReader.cs) | [`HybridAndDiscreteBayesNetTest.cs`](aima.Tests/HybridAndDiscreteBayesNetTest.cs) |
 | 14.4 | [FORWARD-BACKWARD](https://github.com/aimacode/aima-pseudocode/blob/master/md/Forward-Backward.md) | [`HMMForwardBackward`](aima/probability/hmm/exact/HMMForwardBackward.cs) | [`TemporalInferenceTest.cs`](aima.Tests/TemporalInferenceTest.cs) |
 | 14.6 | [FIXED-LAG-SMOOTHING](https://github.com/aimacode/aima-pseudocode/blob/master/md/Fixed-Lag-Smoothing.md) | [`FixedLagSmoothing`](aima/probability/hmm/exact/FixedLagSmoothing.cs) | [`TemporalInferenceTest.cs`](aima.Tests/TemporalInferenceTest.cs) |
 | 14.17 | [PARTICLE-FILTERING](https://github.com/aimacode/aima-pseudocode/blob/master/md/Particle-Filtering.md) | [`ParticleFiltering`](aima/probability/bayes/approx/ParticleFiltering.cs) | [`TemporalInferenceTest.cs`](aima.Tests/TemporalInferenceTest.cs) |
+| §14.2.1 | HMM-Likelihood | [`likelihood`](aima/probability/hmm/exact/HMMForwardBackward.cs) | [`TemporalInferenceTest.cs`](aima.Tests/TemporalInferenceTest.cs) |
 | §14.2.3 | Viterbi | [`Viterbi`](aima/probability/hmm/exact/Viterbi.cs) | [`TemporalModelsTest.cs`](aima.Tests/TemporalModelsTest.cs) |
 | §14.4 | Kalman-Filter | [`KalmanFilter`](aima/probability/kalman/KalmanFilter.cs) | [`TemporalModelsTest.cs`](aima.Tests/TemporalModelsTest.cs) |
 | §14.5.3 | DBN-Unrolling | [`DBNUnrolling`](aima/probability/bayes/exact/DBNUnrolling.cs) | [`TemporalModelsTest.cs`](aima.Tests/TemporalModelsTest.cs) |
@@ -165,7 +168,7 @@ The table has one row per algorithm, in the order of the book, and the same rows
 | 15.15 | [GENERATE-MARKOV-LETTERS](https://github.com/aimacode/aima-pseudocode/blob/master/md/generate-markov-letters.md) | [`GenerateMarkovLetters`](aima/probability/programming/GenerateMarkovLetters.cs) | [`ProbabilisticProgrammingTest.cs`](aima.Tests/ProbabilisticProgrammingTest.cs) |
 | 16.9 | [INFORMATION-GATHERING-AGENT](https://github.com/aimacode/aima-pseudocode/blob/master/md/Information-Gathering-Agent.md) | [`InformationGatheringAgent`](aima/probability/InformationGatheringAgent.cs) | [`InformationGatheringAgentTest.cs`](aima.Tests/InformationGatheringAgentTest.cs) |
 | §16.5 | Decision-Network | [`DecisionNetwork`](aima/probability/DecisionNetwork.cs) | [`InformationGatheringAgentTest.cs`](aima.Tests/InformationGatheringAgentTest.cs) |
-| 17.6 | [VALUE-ITERATION](https://github.com/aimacode/aima-pseudocode/blob/master/md/Value-Iteration.md) | [`ValueIteration`](aima/probability/mdp/search/ValueIteration.cs) | [`MarkovDecisionProcessTest.cs`](aima.Tests/MarkovDecisionProcessTest.cs) |
+| 17.6 | [VALUE-ITERATION](https://github.com/aimacode/aima-pseudocode/blob/master/md/Value-Iteration.md) | [`ValueIteration`](aima/probability/mdp/search/ValueIteration.cs), [`valueIterationSequence`](aima/probability/mdp/search/ValueIteration.cs) | [`MarkovDecisionProcessTest.cs`](aima.Tests/MarkovDecisionProcessTest.cs) |
 | 17.9 | [POLICY-ITERATION](https://github.com/aimacode/aima-pseudocode/blob/master/md/Policy-Iteration.md) | [`PolicyIteration`](aima/probability/mdp/search/PolicyIteration.cs) | [`MarkovDecisionProcessTest.cs`](aima.Tests/MarkovDecisionProcessTest.cs) |
 | 17.16 | [POMDP-VALUE-ITERATION](https://github.com/aimacode/aima-pseudocode/blob/master/md/POMDP-Value-Iteration.md) | [`POMDPValueIteration`](aima/probability/mdp/search/POMDPValueIteration.cs) | [`MarkovDecisionProcessTest.cs`](aima.Tests/MarkovDecisionProcessTest.cs) |
 | §17.1 | Sequential-Decision-Environment | [`CellWorldFactory`](aima/environment/cellworld/CellWorldFactory.cs) | [`MarkovDecisionProcessTest.cs`](aima.Tests/MarkovDecisionProcessTest.cs) |
@@ -175,9 +178,11 @@ The table has one row per algorithm, in the order of the book, and the same rows
 | §18.2.1 | Dominant-Strategy | [`dominantStrategy`](aima/gametheory/NormalFormGame.cs) | [`GameTheoryTest.cs`](aima.Tests/GameTheoryTest.cs) |
 | §18.2.1 | Iterated-Dominance | [`iteratedDominance`](aima/gametheory/NormalFormGame.cs) | [`GameTheoryTest.cs`](aima.Tests/GameTheoryTest.cs) |
 | §18.2.1 | Pure-Nash-Equilibria | [`pureNashEquilibria`](aima/gametheory/NormalFormGame.cs) | [`GameTheoryTest.cs`](aima.Tests/GameTheoryTest.cs) |
+| §18.2.1 | Mixed-Nash-Equilibria | [`mixedNashEquilibria`](aima/gametheory/NormalFormGame.cs) | [`GameTheoryTest.cs`](aima.Tests/GameTheoryTest.cs) |
 | §18.2.1 | Zero-Sum-Game | [`solveZeroSumGame`](aima/gametheory/NormalFormGame.cs) | [`GameTheoryTest.cs`](aima.Tests/GameTheoryTest.cs) |
+| §18.2.4 | Backward-Induction | [`backwardInduction`](aima/gametheory/ExtensiveFormGame.cs), [`GameTree`](aima/gametheory/ExtensiveFormGame.cs) | [`GameTheoryTest.cs`](aima.Tests/GameTheoryTest.cs) |
 | §18.3.2 | Shapley-Value | [`shapleyValue`](aima/gametheory/CooperativeGame.cs) | [`GameTheoryTest.cs`](aima.Tests/GameTheoryTest.cs) |
-| §18.3.2 | Core | [`isInCore`](aima/gametheory/CooperativeGame.cs) | [`GameTheoryTest.cs`](aima.Tests/GameTheoryTest.cs) |
+| §18.3.2 | Core | [`isInCore`](aima/gametheory/CooperativeGame.cs), [`corePoint`](aima/gametheory/CooperativeGame.cs), [`isCoreEmpty`](aima/gametheory/CooperativeGame.cs) | [`GameTheoryTest.cs`](aima.Tests/GameTheoryTest.cs) |
 | §18.4.1 | Contract-Net-Protocol | [`contractNet`](aima/gametheory/Mechanisms.cs) | [`GameTheoryTest.cs`](aima.Tests/GameTheoryTest.cs) |
 | §18.4.2 | Vickrey-Auction | [`vickreyAuction`](aima/gametheory/Mechanisms.cs) | [`GameTheoryTest.cs`](aima.Tests/GameTheoryTest.cs) |
 | §18.4.3 | Voting | [`SocialChoice`](aima/gametheory/SocialChoice.cs) | [`GameTheoryTest.cs`](aima.Tests/GameTheoryTest.cs) |
@@ -228,6 +233,7 @@ The table has one row per algorithm, in the order of the book, and the same rows
 | §23.1.3 | N-Gram-Char-Model | [`NgramCharModel`](aima/nlp/text/TextModels.cs) | [`NaturalLanguageTest.cs`](aima.Tests/NaturalLanguageTest.cs) |
 | §23.3 | Chart-Parse | [`Chart`](aima/nlp/parsing/Chart.cs) | [`NaturalLanguageTest.cs`](aima.Tests/NaturalLanguageTest.cs) |
 | §23.3 | Parsing-As-Search | [`TextParsing`](aima/nlp/parsing/TextParsing.cs) | [`NaturalLanguageTest.cs`](aima.Tests/NaturalLanguageTest.cs) |
+| §23.3 | Inside-Algorithm | [`insideProbability`](aima/nlp/parsing/CYK.cs) | [`NaturalLanguageTest.cs`](aima.Tests/NaturalLanguageTest.cs) |
 | §23 | IR-System | [`IRSystem`](aima/nlp/text/IRSystem.cs) | [`NaturalLanguageTest.cs`](aima.Tests/NaturalLanguageTest.cs) |
 | — | Shift-Decoder | [`ShiftDecoder`](aima/nlp/text/Ciphers.cs) | [`NaturalLanguageTest.cs`](aima.Tests/NaturalLanguageTest.cs) |
 | — | Permutation-Decoder | [`PermutationDecoder`](aima/nlp/text/Ciphers.cs) | [`NaturalLanguageTest.cs`](aima.Tests/NaturalLanguageTest.cs) |
