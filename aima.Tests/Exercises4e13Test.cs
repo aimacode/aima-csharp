@@ -1137,23 +1137,28 @@ namespace aima.test
             var e = E("E", T, "C", T);
             List<string> hidden = net.variables.Where(v => v != "D" && !e.ContainsKey(v)).ToList();
             // a state is the string of the variables eliminated so far, an action
-            // eliminates one more, and its cost is the size of the table of the
-            // factor that the elimination creates
+            // eliminates one more, and its cost is the size of the table that the
+            // join step creates, i.e., of the product of the factors that mention
+            // the variable, before it is summed out
             Func<object, List<string>> eliminated = s => ((string)s).Select(c => c.ToString()).ToList();
+            Func<object, object, double> cost = (s1, s2) =>
+            {
+                var trace = new List<(string, ISet<string>)>();
+                List<string> done = eliminated(s2);
+                net.eliminate("D", T, e, done.Concat(hidden.Where(v => !done.Contains(v))), trace);
+                var (variable, scope) = trace[((string)s1).Length];
+                return Math.Pow(2, new HashSet<string>(scope) { variable }.Count);
+            };
             var problem = new Problem("",
                 new Actions(s => hidden.Where(v => !((string)s).Contains(v)).Select(v => (object)((string)s + v))),
-                new Result(), new Goal(s => ((string)s).Length == hidden.Count), new Cost((s1, s2) =>
-                {
-                    var trace = new List<(string, ISet<string>)>();
-                    List<string> done = eliminated(s2);
-                    net.eliminate("D", T, e, done.Concat(hidden.Where(v => !done.Contains(v))), trace);
-                    return Math.Pow(2, trace[((string)s1).Length].Item2.Count);
-                }));
+                new Result(), new Goal(s => ((string)s).Length == hidden.Count), new Cost(cost));
             var search = new UniformCostSearch();
             List<AAction> actions = search.search(problem);
-            // first A and then B, with cost 2 + 2 = 4, as in the authors' answer
+            // first A and then B, with cost 4 + 4 = 8, as in the authors' answer
             Assert.Equal("AB", ((Go)actions[actions.Count - 1]).to);
-            Assert.Equal(4, search.getMetrics().getDouble(QueueSearch.METRIC_PATH_COST));
+            Assert.Equal(8, search.getMetrics().getDouble(QueueSearch.METRIC_PATH_COST));
+            // first B and then A costs 8 + 4 = 12
+            Assert.Equal(12, cost("", "B") + cost("B", "BA"));
         }
 
         // 4e13-Probabilistic-Reasoning/ex_34
