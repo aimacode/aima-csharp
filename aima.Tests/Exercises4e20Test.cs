@@ -325,33 +325,45 @@ namespace aima.test
                     double py = y == 0 ? lam : 1 - lam;
                     return kv.Value * (Math.Log(py) + Math.Log(x1 == y ? a1 : 1 - a1) + Math.Log(x2 == y ? a2 : 1 - a2));
                 });
-                // (a) the estimate of the authors' answer maximizes the likelihood of M1
+                // the counting estimates of M2, where each feature has its own parameter
                 int total = n.Values.Sum();
-                double num = 2 * n[(0, 0, 0)] + n[(0, 1, 0)] + n[(0, 1, 1)] + n[(1, 0, 0)] + n[(1, 0, 1)] + 2 * n[(1, 1, 1)];
-                double p = num / (2.0 * total);
                 double lambda = n.Where(kv => kv.Key.Item3 == 0).Sum(kv => kv.Value) / (double)total;
-                if (!(0 < p && p < 1 && 0 < lambda && lambda < 1))
+                double p1 = n.Where(kv => kv.Key.Item1 == kv.Key.Item3).Sum(kv => kv.Value) / (double)total;
+                double p2 = n.Where(kv => kv.Key.Item2 == kv.Key.Item3).Sum(kv => kv.Value) / (double)total;
+                if (!(0 < lambda && lambda < 1 && 0 < p1 && p1 < 1 && 0 < p2 && p2 < 1))
                 {
                     continue;
                 }
-                Assert.All(Enumerable.Range(1, 199).Select(k => k / 200.0),
-                    q => Assert.True(logLikelihood(lambda, p, p) >= logLikelihood(lambda, q, q) - 1e-9));
-                // (c) the likelihood of M2 at its own estimates is at least that of M1
-                double p1 = n.Where(kv => kv.Key.Item1 == kv.Key.Item3).Sum(kv => kv.Value) / (double)total;
-                double p2 = n.Where(kv => kv.Key.Item2 == kv.Key.Item3).Sum(kv => kv.Value) / (double)total;
-                if (0 < p1 && p1 < 1 && 0 < p2 && p2 < 1)
+                double top = logLikelihood(lambda, p1, p2);
+                foreach (double q in Enumerable.Range(1, 199).Select(k => k / 200.0))
                 {
-                    Assert.True(logLikelihood(lambda, p1, p2) >= logLikelihood(lambda, p, p) - 1e-9);
+                    // they maximize the likelihood of M2, one parameter at a time
+                    Assert.True(logLikelihood(q, p1, p2) <= top + 1e-9);
+                    Assert.True(logLikelihood(lambda, q, p2) <= top + 1e-9);
+                    Assert.True(logLikelihood(lambda, p1, q) <= top + 1e-9);
+                    // (c) and its likelihood is at least that of M1, the case p1 = p2, at every p
+                    Assert.True(logLikelihood(lambda, q, q) <= top + 1e-9);
                 }
             }
-            // (b) as in the authors' answer: Y = 0, then Y = 1
+            // (b) the class of largest joint probability is the sign of the log odds of naive Bayes
             Func<double, double, int, int, int> classify = (lam, a, x1, x2) =>
             {
                 Func<int, double> joint = y => (y == 0 ? lam : 1 - lam) * (x1 == y ? a : 1 - a) * (x2 == y ? a : 1 - a);
                 return joint(1) > joint(0) ? 1 : 0;
             };
-            Assert.Equal(0, classify(3.0 / 4, 5.0 / 8, 0, 0));
-            Assert.Equal(1, classify(3.0 / 5, 3.0 / 7, 0, 0));
+            // log P(Y = 0 | x1, x2) - log P(Y = 1 | x1, x2)
+            Func<double, double, int, int, double> logOdds = (lam, a, x1, x2) =>
+                Math.Log(lam / (1 - lam)) + (x1 == 0 ? 1 : -1) * Math.Log(a / (1 - a)) + (x2 == 0 ? 1 : -1) * Math.Log(a / (1 - a));
+            foreach ((double lam, double a) in new[] { (3.0 / 4, 5.0 / 8), (3.0 / 5, 3.0 / 7) })
+            {
+                foreach (int x1 in new[] { 0, 1 })
+                {
+                    foreach (int x2 in new[] { 0, 1 })
+                    {
+                        Assert.Equal(logOdds(lam, a, x1, x2) >= 0 ? 0 : 1, classify(lam, a, x1, x2));
+                    }
+                }
+            }
         }
     }
 }

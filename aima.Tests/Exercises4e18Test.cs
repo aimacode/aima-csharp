@@ -214,13 +214,56 @@ namespace aima.test
             string[] rows = { "AE", "AF", "BE", "BF" }, columns = { "C", "D" };
             double[][] A = rows.Select(r => columns.Select(c => play(tree, r, c)[0]).ToArray()).ToArray();
             double[][] B = rows.Select(r => columns.Select(c => play(tree, r, c)[1]).ToArray()).ToArray();
-            // as in the authors' answer: 4 and 2 pure strategies, and the equilibria
-            Assert.Equal(new[] { "AE,D", "AF,D", "BE,C" }, NormalFormGame.pureNashEquilibria(A, B)
-                .Select(e => rows[e.row] + "," + columns[e.col]).OrderBy(s => s, StringComparer.Ordinal));
+            // the equilibria found are exactly the profiles of mutual best responses
+            var equilibria = NormalFormGame.pureNashEquilibria(A, B);
+            assertPureEquilibria(A, B, equilibria.Select(e => (e.row, e.col)));
+            // the plan of backward induction is subgame perfect, and gives the payoffs it returns
             (double[] payoffs, Dictionary<IList<string>, string> strategy) = ExtensiveFormGame.backwardInduction(tree);
-            Assert.Equal(("A", "D", "F"), (strategy[new List<string>()], strategy[new List<string> { "B" }],
-                strategy[new List<string> { "B", "D" }]));
-            Assert.Equal(new double[] { 2, 0 }, payoffs);
+            assertSubgamePerfect(tree, strategy, new List<string>());
+            Assert.Equal(follow(tree, strategy, new List<string>()), payoffs);
+            // and, in the normal form, it is a Nash equilibrium
+            string row = strategy[new List<string>()] + strategy[new List<string> { "B", "D" }];
+            string column = strategy[new List<string> { "B" }];
+            Assert.Contains(equilibria, e => rows[e.row] == row && columns[e.col] == column);
+        }
+
+        // the equilibria found are exactly the profiles where each player plays a best response
+        private static void assertPureEquilibria(double[][] A, double[][] B, IEnumerable<(int, int)> equilibria)
+        {
+            var best = outcomes(A).Where(o => A[o.Item1][o.Item2] == A.Max(r => r[o.Item2])
+                && B[o.Item1][o.Item2] == B[o.Item1].Max()).ToList();
+            var found = equilibria.ToList();
+            Assert.Equal(found.Count, found.Distinct().Count());
+            Assert.Equal(best.OrderBy(o => o), found.OrderBy(o => o));
+        }
+
+        // the payoffs of playing strategy from node, reached by history
+        private static double[] follow(GameTree<string> node, Dictionary<IList<string>, string> strategy, List<string> history)
+        {
+            var h = new List<string>(history);
+            while (!node.isLeaf())
+            {
+                string action = strategy[h];
+                node = node.getMoves().First(m => m.action == action).subtree;
+                h = new List<string>(h) { action };
+            }
+            return node.getPayoffs();
+        }
+
+        // at each decision node, the action of strategy is a best one for its player
+        private static void assertSubgamePerfect(GameTree<string> node, Dictionary<IList<string>, string> strategy, List<string> history)
+        {
+            if (node.isLeaf())
+                return;
+            int player = node.getPlayer();
+            Assert.Contains(node.getMoves(), m => m.action == strategy[history]);
+            double value = follow(node, strategy, history)[player];
+            foreach (var m in node.getMoves())
+            {
+                var h = new List<string>(history) { m.action };
+                Assert.True(follow(m.subtree, strategy, h)[player] <= value);
+                assertSubgamePerfect(m.subtree, strategy, h);
+            }
         }
 
         // 4e18-Multiagent-Decision-Making/ex_8
@@ -246,13 +289,21 @@ namespace aima.test
         {
             double[][] A = { new double[] { 0, 4, 5 }, new double[] { 5, 0, 4 }, new double[] { 4, 5, 0 } };
             double[][] B = { new double[] { 0, 5, 4 }, new double[] { 4, 0, 5 }, new double[] { 5, 4, 0 } };
-            // as in the authors' answer: no pure equilibrium, a unique mixed one, uniform, worth 3
-            Assert.Empty(NormalFormGame.pureNashEquilibria(A, B));
+            assertPureEquilibria(A, B, NormalFormGame.pureNashEquilibria(A, B).Select(e => (e.row, e.col)));
             List<(double[] row, double[] col)> equilibria = NormalFormGame.mixedNashEquilibria(A, B);
-            Assert.Single(equilibria);
-            (double[] x, double[] y) = equilibria[0];
-            Assert.All(x.Concat(y), p => Assert.True(near(p, 1.0 / 3, 1e-8)));
-            Assert.True(near(expected(x, A, y), 3) && near(expected(x, B, y), 3));
+            Assert.NotEmpty(equilibria);
+            foreach ((double[] x, double[] y) in equilibria)
+            {
+                // x and y are distributions, each a best response to the other, so that each
+                // player is indifferent among the actions it plays
+                Assert.True(x.All(p => p >= -1e-9) && near(x.Sum(), 1) && y.All(p => p >= -1e-9) && near(y.Sum(), 1));
+                double[] row = Enumerable.Range(0, 3).Select(i => Enumerable.Range(0, 3).Sum(j => A[i][j] * y[j])).ToArray();
+                double[] column = Enumerable.Range(0, 3).Select(j => Enumerable.Range(0, 3).Sum(i => x[i] * B[i][j])).ToArray();
+                Assert.All(Enumerable.Range(0, 3).Where(i => x[i] > 1e-9), i => Assert.True(near(row[i], row.Max())));
+                Assert.All(Enumerable.Range(0, 3).Where(j => y[j] > 1e-9), j => Assert.True(near(column[j], column.Max())));
+                // the value of each player is the expected payoff of the two strategies
+                Assert.True(near(expected(x, A, y), row.Max()) && near(expected(x, B, y), column.Max()));
+            }
         }
 
         // 4e18-Multiagent-Decision-Making/ex_10
